@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "aqua",
+  "description": "AQUA - AI-powered Quality & Unified Application Engineering",
+  "owner": {
+    "name": "PyMati",
+    "url": "https://github.com/PyMati"
+  },
+  "plugins": [
+    {
+      "name": "aqua",
+      "description": "Staged project workflow: discover, deploy setup, init and cold start, toolkit, agents, then a Spec Kit + Ponytail + security feature loop.",
+      "source": "./",
+      "category": "productivity"
+    }
+  ]
+}
