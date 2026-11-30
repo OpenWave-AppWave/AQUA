@@ -8,7 +8,7 @@ description: >
   aqua-feature needs to create or update tracker items.
 argument-hint: "[setup | off | sync <feature id> | status]"
 metadata:
-  author: "Antoni Łubisz (Jira extension)"
+  author: "Antoni Łubisz (Jira extension), https://github.com/lubisz03"
 ---
 
 # AQUA tracker extension (Jira, Trello)
