@@ -64,7 +64,7 @@ review) and a `DESIGN.md` that every UI feature builds against.
 ## Install
 
 ```
-/plugin marketplace add PyMati/aqua
+/plugin marketplace add OpenWave-AppWave/AQUA
 /plugin install aqua@aqua
 ```
 
