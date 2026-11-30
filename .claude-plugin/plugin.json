@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "AQUA - AI-powered Quality & Unified Application Engineering. A staged workflow that takes a project from idea to shipped features: stack research, deployment setup, cold start, toolkit and agents, then a feature loop built on GitHub Spec Kit, Ponytail and security skills.",
   "author": {
-    "name": "PyMati",
+    "name": "Mateusz Cieśliński",
     "url": "https://github.com/PyMati"
   },
   "license": "MIT",

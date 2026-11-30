@@ -115,7 +115,7 @@ skills/
 
 ## Authors
 
-- [PyMati](https://github.com/PyMati)
+- Mateusz Cieśliński ([PyMati](https://github.com/PyMati))
 - Antoni Łubisz, co-author (Jira extension)
 
 Third-party skills and plugins that AQUA recommends belong to their authors
