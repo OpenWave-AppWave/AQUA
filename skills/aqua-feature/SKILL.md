@@ -154,9 +154,14 @@ On the feature's full diff:
 3. `/security-review`
 4. the dependency audit if any package was added
 
-Use the security reviewer agent if the project has one. Fix every high and
-critical finding and re-run the check that found it. Record lower findings in
-the feature notes with a decision for each.
+If the project has a security reviewer agent, give it `differential-review`
+and the dependency audit. Run the other two steps in the main session. The
+Trail of Bits `semgrep` skill asks the user to approve its scan plan, and a
+subagent cannot ask the user anything. `/security-review` is the independent
+second pass, so it does not run in the agent that did the first.
+
+Fix every high and critical finding and re-run the check that found it.
+Record lower findings in the feature notes with a decision for each.
 
 ### 3.8 Review for excess
 
