@@ -6,6 +6,8 @@
     "name": "Mateusz Cieśliński",
     "url": "https://github.com/PyMati"
   },
+  "homepage": "https://github.com/OpenWave-AppWave/AQUA",
+  "repository": "https://github.com/OpenWave-AppWave/AQUA",
   "license": "MIT",
   "keywords": [
     "workflow",
@@ -15,11 +17,13 @@
     "scaffolding",
     "agents"
   ],
-  "contributors": [
-    {
-      "name": "Antoni Łubisz",
-      "role": "Co-author, Jira extension",
-      "url": "https://github.com/lubisz03"
-    }
-  ]
+  "metadata": {
+    "contributors": [
+      {
+        "name": "Antoni Łubisz",
+        "role": "Co-author, Jira extension",
+        "url": "https://github.com/lubisz03"
+      }
+    ]
+  }
 }
