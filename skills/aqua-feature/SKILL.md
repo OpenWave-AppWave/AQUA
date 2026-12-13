@@ -61,7 +61,8 @@ No Spec Kit, no research phase, no minimum question count.
    the change touches logic that can break.
 3. Security: if the change touches untrusted input, auth, secrets, file or
    network access, or dependencies, run the gate from section 3.7. Otherwise
-   run `/security-review` on the diff.
+   run `/security-review` on the diff. The security stack reference says what
+   to do before running it and what to do when it cannot run.
 4. UI change: check it in the browser against `DESIGN.md`.
 5. Run lint, typecheck, unit and smoke. All must pass.
 6. Commit with a message that says what changed and why. Add a line to
@@ -151,7 +152,8 @@ On the feature's full diff:
 
 1. `differential-review`
 2. a `semgrep` scan
-3. `/security-review`
+3. `/security-review`, or the review by hand that the security stack
+   reference describes when it cannot run
 4. the dependency audit if any package was added
 
 Use the security reviewer agent if the project has one. Fix every high and
