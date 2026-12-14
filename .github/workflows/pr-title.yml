@@ -2,15 +2,15 @@ name: pr-title
 
 # The title becomes the squash commit, and release-please reads it to pick the
 # next version. pull_request_target runs in this repository's context, so the
-# check also works for pull requests from forks. The job only reads the title:
-# it never checks out or runs code from the pull request.
+# check also works for pull requests from forks. The job reads only the title
+# from the event: it never checks out or runs code from the pull request, and
+# it uses no third-party action.
 
 on:
   pull_request_target:
     types: [opened, edited, synchronize, reopened]
 
-permissions:
-  pull-requests: read
+permissions: {}
 
 concurrency:
   group: pr-title-${{ github.event.pull_request.number }}
@@ -22,33 +22,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: amannn/action-semantic-pull-request@v6
+      - name: Check the title
+        # The title goes in through an environment variable, never into the
+        # script text, so a crafted title cannot inject shell code.
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          types: |
-            feat
-            fix
-            docs
-            test
-            ci
-            chore
-            refactor
-          scopes: |
-            router
-            adapt
-            discover
-            deploy
-            init
-            toolkit
-            agents
-            feature
-            finalize
-            tracker
-            protocol
-            plugin
-            evals
-            readme
-            site
-            deps
-          requireScope: false
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          types='feat|fix|docs|test|ci|chore|refactor'
+          scopes='router|adapt|discover|deploy|init|toolkit|agents|feature|finalize|tracker|protocol|plugin|evals|readme|site|deps|deps-dev'
+          pattern="^(${types})(\((${scopes})\))?!?: [^[:space:]]"
+          if [[ "$TITLE" =~ $pattern ]]; then
+            echo "Title OK: $TITLE"
+          else
+            echo "::error::The title must look like 'type(scope): description'."
+            echo "Types: ${types//|/, }"
+            echo "Scopes (optional): ${scopes//|/, }"
+            echo "Add ! before the colon for a breaking change. Got: $TITLE"
+            exit 1
+          fi
