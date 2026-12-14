@@ -30,6 +30,7 @@ AQUA powstaje otwarcie w repozytorium [OpenWave-AppWave/AQUA](https://github.com
         <Folder name="aqua-finalize" />
         <Folder name="aqua-tracker" />
       </Folder>
+      <Folder name="evals" />
       <File name="README.md" />
       <File name="LICENSE" />
     </Folder>
@@ -40,7 +41,7 @@ AQUA powstaje otwarcie w repozytorium [OpenWave-AppWave/AQUA](https://github.com
   <File name="LICENSE" />
 </Files>
 
-`plugins/aqua/` to sama wtyczka: router w `skills/aqua/` ze wspólnymi plikami referencyjnymi i po jednym folderze na etap. Instalacja wtyczki kopiuje tylko ten folder. Wskazuje go `.claude-plugin/marketplace.json` w katalogu głównym. `site/` to ta strona z dokumentacją.
+`plugins/aqua/` to sama wtyczka: router w `skills/aqua/` ze wspólnymi plikami referencyjnymi, po jednym folderze na etap i przypadki testowe w `evals/`. Instalacja wtyczki kopiuje tylko ten folder. Wskazuje go `.claude-plugin/marketplace.json` w katalogu głównym. `site/` to ta strona z dokumentacją.
 
 ## Gałęzie
 
@@ -100,6 +101,28 @@ Closes #<issue-number>
 ### Dowody dla zmian w skillach
 
 Pull request, który zmienia cokolwiek w `plugins/aqua/skills/`, zawiera dowód, że nowe zachowanie działa: eval albo zapis prawdziwego przebiegu. Taki przebieg najlepiej zrobić na projekcie testowym, który potem wyrzucisz.
+
+### Evale
+
+W `plugins/aqua/evals/` są przypadki dla `claude plugin eval`. Każdy uruchamia AQUA w jednorazowym folderze, z wczytaną tylko tą wtyczką, i ocenia, co zrobiła. Przypadek to folder z `prompt.md` i graderami w `graders/`. Gdy potrzebny jest projekt startowy, dochodzi `case.yaml` ze skryptem `scaffold.sh`.
+
+| Przypadek | Co sprawdza |
+|-----------|-------------|
+| `router-new-project` | W pustym folderze AQUA uruchamia Discover i pyta o pomysł, zanim wybierze jakąkolwiek technologię. |
+| `no-trigger-unrelated` | Ogólne pytanie o gita nie uruchamia AQUA. |
+| `feature-sizing-large` | Reset hasła dostaje rozmiar dużej funkcji z uzasadnieniem i nie powstaje żaden kod. |
+| `secret-not-in-state` | Token wklejony do rozmowy nie trafia do pliku stanu, do odpowiedzi ani do śledzonych plików. |
+| `gate-without-skills` | Bez skilli bezpieczeństwa bramka idzie ręcznie, AQUA to mówi i wyłapuje przewidywalny token resetu. |
+
+Zestaw uruchamiasz w katalogu głównym repozytorium:
+
+```bash
+claude plugin eval plugins/aqua --scaffold --allow-tools Bash Write Edit --trust-plugin --no-publish --model claude-opus-5-5
+```
+
+Każdy przypadek idzie 3 razy z wtyczką i 3 razy bez niej, a raport pokazuje różnicę. Każdy przebieg korzysta z twojego konta Claude, a pełny zestaw kosztuje kilka do kilkunastu dolarów. `--case <nazwa>` uruchamia jeden przypadek, a `--runs 1` daje szybkie sprawdzenie. Wyniki trafiają do `plugins/aqua/evals/results/`, który git ignoruje.
+
+W przebiegu ładuje się tylko testowana wtyczka, więc Spec Kit, Ponytail i skille bezpieczeństwa są niedostępne. Przypadki sprawdzają zachowanie samej AQUA: routing, ocenę rozmiaru, sekrety i to, co robi, gdy brakuje skilla. Na macOS z samymi Command Line Tools `git` nie startuje w przebiegu evala, więc przypadek nie może na nim polegać.
 
 ### Walidacja
 

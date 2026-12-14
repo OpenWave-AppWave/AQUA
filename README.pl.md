@@ -228,6 +228,7 @@ plugins/aqua/          plugin: do cache pluginów trafia tylko ten folder
     aqua-feature/      etap 6
     aqua-finalize/     etap 7
     aqua-tracker/      rozszerzenie o Jirę i Trello
+  evals/               przypadki dla `claude plugin eval`
 site/                  strona z dokumentacją, nie należy do pluginu
 ```
 
