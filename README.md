@@ -4,8 +4,8 @@
 
 English | [Polski](README.pl.md)
 
-AQUA is a Claude Code plugin that walks a project from an idea to shipped
-features, one stage at a time. You decide. AQUA researches the options, asks
+AQUA is a Claude Code plugin that walks a project from an idea, or from the
+code you already have, to shipped features, one stage at a time. You decide. AQUA researches the options, asks
 you the questions that matter, sets things up, and refuses to skip the tests
 and the security review.
 
@@ -19,7 +19,9 @@ It leans on three existing tools instead of reinventing them:
 
 ```mermaid
 flowchart TD
-    start(["/aqua"]) --> s1["1. aqua-discover<br/>goal, problem, stack"]
+    start(["/aqua"]) -- new project --> s1["1. aqua-discover<br/>goal, problem, stack"]
+    start -- existing code --> s0["0. aqua-adapt<br/>survey, safe check run,<br/>Spec Kit, queue"]
+    s0 --> s4
     s1 --> s2["2. aqua-deploy<br/>Docker, hosting, account access"]
     s2 --> s3["3. aqua-init<br/>final stack, scaffold, cold start"]
     s3 --> s4["4. aqua-toolkit<br/>packages, skills, MCP servers"]
@@ -52,13 +54,14 @@ flowchart TD
 
 | # | Skill | What happens | Minimum questions |
 |---|-------|--------------|:-:|
+| 0 | `aqua-adapt` | For a project that already has code, in place of stages 1 to 3. AQUA reads the project, runs its own checks safely, adds Spec Kit and its own files on one branch, and queues what is missing. | as needed |
 | 1 | `aqua-discover` | You state the goal and the problem. If you have stack preferences, AQUA uses them. If not, it researches, recommends, and you choose. | as needed |
 | 2 | `aqua-deploy` | Docker or not, where the app will run, and access to your hosting accounts so AQUA can do the setup for you. Skipped for projects that are not deployed, such as a library. | 3 |
 | 3 | `aqua-init` | You confirm the final stack. AQUA scaffolds the repo, adds Spec Kit, Ponytail, tests and containers, then runs a cold start to prove it all works. | as needed |
 | 4 | `aqua-toolkit` | AQUA researches the base packages, skills, plugins and MCP servers this project needs. You pick. | 5 |
 | 5 | `aqua-agents` | AQUA creates a small team of project subagents and wires each one to the skills it needs. | 3 |
 | 6 | `aqua-feature` | The feature loop. It repeats for every change. | 3 per large feature |
-| 7 | `aqua-finalize` | AQUA writes CLAUDE.md, AGENTS.md, the README and a decision record from what was built. | as needed |
+| 7 | `aqua-finalize` | AQUA writes CLAUDE.md, AGENTS.md, the README and a decision record from what was built. In an adapted project it updates only `.aqua/AQUA.md` unless you ask. | as needed |
 | + | `aqua-tracker` | Optional. Syncs large features with Jira or Trello. | as needed |
 
 `/aqua` is the entry point. It reads `.aqua/state.json` in your project and
@@ -116,16 +119,67 @@ Then, in an empty project directory:
 /aqua I want to build <your idea>
 ```
 
+In a project that already has code, run `/aqua` there instead. See
+[Existing project](#existing-project).
+
 ### What AQUA expects
 
 AQUA checks for the tools below and offers to set up what is missing. It
 installs nothing without your approval.
 
 - Git, and the runtime for the stack you choose
-- [`uv`](https://docs.astral.sh/uv/) for the Spec Kit CLI (`specify`)
+- [`uv`](https://docs.astral.sh/uv/) for the Spec Kit CLI (`specify`), and for joining separate repositories
+- Python 3 and bash, for adapting an existing project
 - Ponytail, installed from `DietrichGebert/ponytail`
 - Docker, if you choose to containerize
 - For the tracker extension: the Atlassian MCP server (Jira) or a Trello MCP server
+
+## Existing project
+
+Run `/aqua` in a project that already has code. AQUA adapts it instead of
+building it from scratch. Nothing in your folder changes without your yes:
+the checks run in a temporary copy, and the setup is made on a separate
+branch.
+
+1. It reads the project and shows what it found: the parts, the stack, the
+   commands and where they come from, the deploy setup, your existing Claude
+   Code, Cursor or Spec Kit setup, and red flags such as a committed key.
+2. You approve one run plan. AQUA runs your own install, lint, build and
+   tests in a temporary copy of your default branch, the way CI would: from
+   the lockfile, without your `.env` files, with every key that points at a
+   remote database or service set to empty, and never your deploy, migrate
+   or seed scripts. The plan lists those keys, and every command AQUA runs
+   later keeps them empty. Whatever already fails is recorded, and later
+   features must not add new failures.
+3. It asks a few questions: whether only you or the whole team works through
+   AQUA, how changes land, and what to work on first.
+4. You approve one change plan. On a new branch, `aqua/adapt`, AQUA adds
+   only its own files: `.aqua/`, Spec Kit, and one line in CLAUDE.md. For
+   the whole team it also turns the plugin on in `.claude/settings.json`,
+   and each teammate installs it once with
+   `claude plugin install aqua@aqua --scope project`. If only you use AQUA,
+   the line goes into your own CLAUDE.local.md instead, though `.aqua/` and
+   Spec Kit are still committed, so teammates see the Spec Kit skills. Your
+   code, CI, deploy and instruction files stay as they are.
+5. Fixes and missing tooling become a queue of features. You merge the
+   branch, or open a pull request. Once it is merged, `/aqua` continues:
+   first the toolkit and agents stages if you chose them, then the queue.
+   `/aqua <change>` puts your change first.
+
+Some projects need more:
+
+- **Spec Kit already set up.** AQUA keeps your constitution, specs and
+  templates, and adds only what is missing.
+- **No git yet.** AQUA writes a `.gitignore` and makes the first commit after
+  you agree.
+- **Frontend and backend in separate repositories.** Run `/aqua` in the
+  folder that holds both. AQUA offers to join them into one repository that
+  keeps each one's full history, or to keep them apart. It then offers a
+  feature that puts a shared API contract between them, so a change on one
+  side cannot silently break the other.
+
+The final summary lists the exact commands that undo the setup. After a
+join, the original repositories stay in `<folder>-before-aqua`.
 
 ## Secrets
 
@@ -142,7 +196,9 @@ file or a tracker issue. The full rules are in
 .claude-plugin/        plugin and marketplace manifests
 skills/
   aqua/                router + shared references (protocol, state, secrets,
-                       security stack, design stack, testing cadence)
+                       security stack, design stack, testing cadence,
+                       Spec Kit setup, API contract)
+  aqua-adapt/          stage 0 for existing projects + scripts
   aqua-discover/       stage 1
   aqua-deploy/         stage 2
   aqua-init/           stage 3

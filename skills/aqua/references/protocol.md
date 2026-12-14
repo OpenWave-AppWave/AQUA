@@ -58,6 +58,15 @@ Read `.aqua/state.json` at the start of a stage and write it at the end. The
 schema is in `state.md`. The file is committed to the repo and never contains
 secrets.
 
+## Git
+
+Every stage that commits follows the project's git rules, recorded in the
+state file. Follow `git.conventions`: commit style, sign-off, changesets, PR
+template. When `git.landing` is `pr`, every change, small ones and setup
+stages too, starts on a new branch from the up-to-date default branch and
+closes as a pull request with the template filled in. Commit the state file
+in the same change that updated it.
+
 ## Secrets
 
 Read `secrets.md` before asking for or touching any credential.
@@ -68,7 +77,8 @@ Read `secrets.md` before asking for or touching any credential.
   what is next. A few lines.
 - Report failures as failures. If the cold start, a test run or a scan fails,
   show the relevant output and stop to fix it. Never mark a stage `done` on a
-  failed check.
+  failed check. In an adapted project, `testing.md` defines when a check with
+  known failures counts as failed.
 - Actions that reach outside the machine (creating a remote repo, pushing,
   deploying, creating tracker issues, spending money on a host) need the
   user's go-ahead. A standing permission recorded in the state file

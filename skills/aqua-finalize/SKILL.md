@@ -1,7 +1,7 @@
 ---
 name: aqua-finalize
 description: >
-  AQUA stage 7: write the project's durable instructions and docs from what
+  AQUA stage 7. Writes the project's durable instructions and docs from what
   was actually decided and built: CLAUDE.md, AGENTS.md, README and the
   workflow notes. Use at the end of an AQUA setup or feature batch, and
   whenever conventions, commands, agents or architecture changed.
@@ -16,7 +16,15 @@ the agents in `.claude/agents/`. Write from what is there, not from what was
 planned. Verify every command by running it before you write it down.
 
 If a file below already exists, update it in place and keep what the user
-wrote by hand.
+wrote by hand. In a file AQUA did not create, write only between
+`<!-- AQUA START -->` and `<!-- AQUA END -->` markers, adding them the first
+time, and never touch another tool's block.
+
+**Adapted project** (`adapt` in the state): AQUA's instructions live in
+`.aqua/AQUA.md`, imported by one line from CLAUDE.md or CLAUDE.local.md.
+Update that file from `../aqua-adapt/templates/AQUA.md`, and leave
+CLAUDE.md, AGENTS.md, README and `docs/aqua.md` alone unless the user asks
+for them. Then run the check below.
 
 ## CLAUDE.md
 
@@ -68,7 +76,9 @@ links. Generated from `decisions` and `features.history` in the state file.
 
 ## Check
 
-1. Run every command written into the docs and confirm it works.
+1. Run every command written into the docs and confirm it works, as
+   `../aqua/references/testing.md` defines. Skip checks marked `declined`, `not run` or
+   `mutating`, and name them.
 2. Confirm no secret, token or private URL appears in any of the files.
 3. Confirm the files agree with each other and with the state file.
 4. Set `stages.finalize` to `done` and commit.

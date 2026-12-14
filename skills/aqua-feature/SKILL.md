@@ -1,7 +1,7 @@
 ---
 name: aqua-feature
 description: >
-  AQUA stage 6: build a feature or a change in an AQUA project. Sizes the
+  AQUA stage 6. Builds a feature or a change in an AQUA project. Sizes the
   work first. A small change takes a lean path under Ponytail. A large feature
   gets research, at least 3 questions, the full GitHub Spec Kit flow, a
   security gate and tests, with optional Jira or Trello sync. Use for any
@@ -14,10 +14,16 @@ argument-hint: "<feature description> | queue <feature; feature; ...> | next"
 
 First read, relative to this skill's directory:
 `../aqua/references/protocol.md`, `../aqua/references/testing.md`,
-`../aqua/references/security-stack.md`, and for UI work
-`../aqua/references/design-stack.md`. Then load `.aqua/state.json`.
+`../aqua/references/security-stack.md`, for UI work
+`../aqua/references/design-stack.md`, and for work on an API between parts
+`../aqua/references/contract.md`. Then load `.aqua/state.json`.
 
-If stages 1 to 5 are not done, say which are missing and hand back to `aqua`.
+If any of stages 1 to 5 is still `pending`, put the request first in
+`features.queue`, say which stage runs first, and hand back to `aqua`.
+Stages marked `done` or `skipped` are fine.
+
+Branches, commits and pull requests follow the Git section of the
+protocol.
 
 Three things carry every feature: **Spec Kit** for the shape of the work,
 **Ponytail** for how little code it takes, and the **security stack** for
@@ -29,7 +35,9 @@ whether it is safe to ship.
 - Several requests, or `queue ...`: size each one, write them to
   `features.queue` in order, show the queue, and work through it from the
   top. The queue is what allows the full e2e suite to be batched.
-- `next`: take the first item in the queue.
+- `next`: take the first item in the queue. An item with `spec` continues
+  that existing spec: skip 3.1, 3.2 and 3.4 (3.3 still opens the tracker
+  issue), run `speckit-analyze` on it, and implement its unchecked tasks.
 
 ## 1. Size it
 
@@ -56,7 +64,8 @@ is still unclear, treat it as large.
 No Spec Kit, no research phase, no minimum question count.
 
 1. Turn on Ponytail (invoke the `ponytail` skill). Read the code the change
-   touches and every place it must reach.
+   touches and every place it must reach. In an adapted project, run the
+   before-checks `testing.md` asks for now, before the first edit.
 2. Make the smallest change that fully solves it. Add or adjust a test when
    the change touches logic that can break.
 3. Security: if the change touches untrusted input, auth, secrets, file or
@@ -64,7 +73,8 @@ No Spec Kit, no research phase, no minimum question count.
    run `/security-review` on the diff. The security stack reference says what
    to do before running it and what to do when it cannot run.
 4. UI change: check it in the browser against `DESIGN.md`.
-5. Run lint, typecheck, unit and smoke. All must pass.
+5. Run lint, typecheck, unit and smoke. All must pass as `testing.md`
+   defines.
 6. Commit with a message that says what changed and why. Add a line to
    `features.history`. If a tracker is on and the change came from an issue,
    update that issue. Do not create new issues for small changes.
@@ -73,6 +83,10 @@ If the change grows past the "small" criteria while you work, stop, say so,
 and restart it as large.
 
 ## 3. Large feature: full path
+
+This path needs the `speckit-*` skills listed in
+`../aqua/references/speckit.md`. If one is missing, say so and stop. Small
+changes still work.
 
 ### 3.1 Research
 
@@ -89,6 +103,8 @@ agent, or parallel research threads, for:
   `find-skills` for this specific kind of work
 - security implications: what an attacker would try against this feature
 - for UI: reference patterns and the parts of `DESIGN.md` that apply
+- for an API between parts: the contract and what changes in it, as
+  `contract.md` describes
 
 Give the user a short brief: the recommended approach, the alternatives worth
 knowing, the packages and skills you propose to use, and the risks.
@@ -127,9 +143,11 @@ Run the full Spec Kit flow. Do not skip the gates on a large feature.
    answer to `speckit-plan`, which this session runs. Ponytail applies to
    the plan: every new dependency, abstraction, service or table in the plan
    needs a reason tied to a requirement. Remove what has none. Run
-   `sharp-edges` over new API or config surface.
+   `sharp-edges` over new API or config surface. When the API between parts
+   changes, the plan changes the contract first.
 6. `speckit-tasks`. Each user-facing behaviour gets a test task. E2E coverage
-   for the feature is part of the task list.
+   for the feature is part of the task list, unless the project has no e2e
+   runner yet (see `testing.md`).
 7. `speckit-analyze` before any code is written. Resolve what it finds in the
    spec, plan or tasks, not later in code.
 
@@ -142,7 +160,8 @@ If a tracker is on, sync the tasks from `tasks.md` as child issues through
 
 ### 3.6 Implement
 
-Run `speckit-implement` with Ponytail on. Delegate to the project agents
+In an adapted project, first run the before-checks `testing.md` asks for.
+Then run `speckit-implement` with Ponytail on. Delegate to the project agents
 where they exist: implementer for tasks, designer for UI, in parallel only
 for tasks marked independent. Tests are written with the code, not after.
 Install a package only when the task that needs it is reached, and run the
@@ -179,7 +198,8 @@ from the design stack reference.
 Follow `testing.md` exactly, through the `test-runner` agent where it
 exists:
 
-1. lint, typecheck, full unit suite, smoke tests. Every time.
+1. lint, typecheck, the contract check if set, full unit suite, smoke
+   tests. Every time.
 2. the feature's own new e2e specs.
 3. add 1 to `features.largeSinceE2E`. Run the **full e2e suite** if the
    counter has reached 3 or no further large feature is queued, then reset
@@ -197,7 +217,7 @@ Nothing is closed on a red run.
    entry with spec path, tracker key and test results.
 4. Tracker: move the issues to done or review and add the summary comment.
 5. If the feature introduced a convention, a command or a new part of the
-   architecture, update CLAUDE.md and AGENTS.md through `aqua-finalize`.
+   architecture, update the project's instructions through `aqua-finalize`.
 6. Summarise for the user: what was built, test results, security findings
    and their status, what was deferred, what is next in the queue.
 

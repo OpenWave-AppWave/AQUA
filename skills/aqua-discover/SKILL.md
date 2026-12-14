@@ -1,7 +1,7 @@
 ---
 name: aqua-discover
 description: >
-  AQUA stage 1: define the project. Captures the goal, the problem being
+  AQUA stage 1. Defines the project. Captures the goal, the problem being
   solved and the users, then settles the technology direction: takes the
   user's stack preferences, or researches options and presents recommendations
   for the user to choose from. Use at the start of a new AQUA project or to
@@ -15,6 +15,10 @@ First read `../aqua/references/protocol.md` and `../aqua/references/state.md`
 (paths relative to this skill's directory). Load `.aqua/state.json` if it
 exists. If it does not, create `.aqua/` and the state file at the end of this
 stage.
+
+In an adapted project (`adapt` in the state), the stack is what the code
+already uses. Revise only the project definition, and keep `stack.status`
+at `final`. A stack change there is a feature, not a decision made here.
 
 ## 1. Goal and problem
 
@@ -65,6 +69,9 @@ else. Fewer moving parts beats a fashionable stack.
 Write to the state file: `project`, `language`, and `stack` with
 `status: "proposed"`. The stack becomes final in stage 3, after the deployment
 target is known, because hosting can change the answer.
+
+In an adapted project, write only `project`, keep `stack` as it is, and stop
+here instead of continuing to `aqua-deploy`.
 
 Set `stages.discover` to `done`, summarise the definition and the proposed
 stack in a few lines, and continue to `aqua-deploy`.

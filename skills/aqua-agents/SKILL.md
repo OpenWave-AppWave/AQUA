@@ -1,7 +1,7 @@
 ---
 name: aqua-agents
 description: >
-  AQUA stage 5: create the project's subagents. Designs a small team of
+  AQUA stage 5. Creates the project's subagents. Designs a small team of
   agents, each with one job, the skills it uses and the tools it may touch,
   and writes them to .claude/agents. Use after aqua-toolkit, or when an AQUA
   project needs an agent added, changed or removed.
@@ -35,6 +35,13 @@ handoff cost, and an agent with a vague job gets used for nothing.
 
 For each proposed agent state: its one job, the skills it uses, its tools,
 its model, and what it hands back.
+
+In an adapted project (`adapt` in the state), propose the team as one
+bundle the user can take, trim or decline, with your recommended answer to
+each open decision. The minimum in section 2 does not apply: one approval
+of the bundle is enough. If the toolkit stage was put off, build the agents
+from the skills installed in this session and say so. Claude Code asks
+before writing into `.claude/agents/`, so say so in the bundle.
 
 ## 2. Questions (minimum 3)
 
@@ -72,8 +79,12 @@ has it, `skills`. Replace every placeholder with project facts:
 - the stack and the real commands from `commands` in the state file
 - the skills it must use, by exact name, taken from `toolkit.skills`. Name
   only skills that are installed.
-- the project's paths: source, tests, specs, `DESIGN.md`
+- the project's paths: source, tests, specs, `DESIGN.md`, and each part's
+  path from `parts` when there are several
 - what it must return, in a fixed shape, so the main session can act on it
+
+If `.claude/agents/<name>.md` already exists and AQUA did not write it, ask
+whether to name AQUA's agent `aqua-<name>` or skip it. Never overwrite it.
 
 Rules for every agent:
 

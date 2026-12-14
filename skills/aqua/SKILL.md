@@ -3,10 +3,12 @@ name: aqua
 description: >
   AQUA (AI-powered Quality & Unified Application Engineering): the entry point
   and router for a staged project workflow. Use when the user says "aqua",
-  wants to start a new project from an idea, asks "what's next" in an AQUA
-  project, or wants to resume AQUA. Reads .aqua/state.json and runs the next
-  stage: discover, deploy, init, toolkit, agents, feature loop, finalize.
-argument-hint: "[status | next | <stage> | <project idea>]"
+  wants to start a new project from an idea, wants to bring an existing
+  project into AQUA, asks "what's next" in an AQUA project, or wants to
+  resume AQUA. Reads .aqua/state.json and runs the next stage: adapt for
+  existing code, or discover, deploy, init, then toolkit, agents, feature
+  loop, finalize.
+argument-hint: "[status | next | <stage> | <project idea or change>]"
 ---
 
 # AQUA
@@ -23,6 +25,7 @@ It defines how AQUA asks questions, researches, handles secrets and reports.
 
 | # | Skill | What it does | Minimum questions |
 |---|-------|--------------|-------------------|
+| 0 | `aqua-adapt` | For existing code, in place of stages 1 to 3: survey, a safe run of the project's own checks, Spec Kit and Ponytail, a queue of what is missing. | as needed |
 | 1 | `aqua-discover` | Goal, problem, users. Stack preferences, or research and recommendations. | as needed |
 | 2 | `aqua-deploy` | Containerize or not, hosting target, access to hosting accounts. Optional by project type. | 3 |
 | 3 | `aqua-init` | Final stack decision, scaffold the repo, Spec Kit and Ponytail, cold start. | as needed |
@@ -34,25 +37,53 @@ It defines how AQUA asks questions, researches, handles secrets and reports.
 
 Stages 1 to 5 run once, in order. Stage 6 repeats for every feature. Stage 7
 runs after the first features land and again whenever conventions change.
+An existing project starts at stage 0 instead of 1 to 3, and its toolkit and
+agents stages ask only as many questions as needed.
 
 ## Routing
 
-1. Look for `.aqua/state.json` in the current project root.
-2. **No state file.** If the directory holds an existing codebase, say so and
-   ask whether to adopt it (fill the state from what exists, then continue at
-   the first stage that is not already satisfied) or start elsewhere. Otherwise
-   start `aqua-discover`, passing along any idea given in the arguments.
-3. **State file exists.** Pick by argument:
-   - `status`: print each stage with its status, the feature queue, the count
-     of large features since the last full e2e run, and tracker status.
+1. Look for `.aqua/state.json` in the current folder, then in each folder
+   above it up to the git root. With the argument `discard`, whatever the
+   state: if the branch `aqua/adapt` exists, discard it; otherwise say
+   there is nothing to discard. Discarding first clears what a run left,
+   as `aqua-adapt` section 0 does (every worktree under an `aqua-adapt.`
+   temp folder, `git worktree prune`, and the folder when it is in this
+   session's scratchpad; any other worktree on the branch is the user's:
+   ask), then `git branch -D aqua/adapt`. `discard` is never work.
+2. **No state file.**
+   - If the branch `aqua/adapt` exists, AQUA's setup is waiting there. If
+     its state says `stages.adapt` is `done`, it waits for review: with
+     `status`, print that state as below, then offer to merge it (or point
+     to its pull request) or to discard it. Otherwise resume it with
+     `aqua-adapt` and say in one line that `/aqua discard` drops it
+     instead.
+   - If the folder holds code (source files or a package manifest, here or
+     one folder down), run `aqua-adapt`. Pass along an argument only if it
+     describes work; `adapt`, `next` and stage names are not. With
+     `status`, only say that AQUA is not set up here and that `/aqua`
+     adapts the project.
+   - Otherwise start `aqua-discover`, passing along any idea given in the
+     arguments.
+3. **State file exists.** If `stages.adapt` is set and not `done`, continue
+   `aqua-adapt`. Otherwise pick by argument:
+   - `status`: print each stage with its status as stored, the feature queue, the count
+     of large features since the last full e2e run, and tracker status. In an
+     adapted project also print `adapt.forUser` and every check in `checks`
+     that is not `pass`. End with what `next` would run, by the rule below:
+     never `finalize`, which runs only when named or when a feature calls
+     for it.
    - a stage name: run that stage skill, even if it was done before (re-running
      a stage revises its decisions, it does not wipe later stages).
-   - `next` or no argument: run the first stage whose status is `pending`. If
-     stages 1 to 5 are done, go to `aqua-feature`.
-   - anything else: treat it as a feature request and hand it to `aqua-feature`.
+   - `next` or no argument: run the first of stages 1 to 5 whose status is
+     `pending`. Stages that are `done` or `skipped` are passed over. When none
+     is pending, go to `aqua-feature`.
+   - anything else: a feature request. If one of stages 1 to 5 is
+     `pending`, put the request first in `features.queue`, say which stage
+     runs first, and run it. Otherwise hand it to `aqua-feature`.
 4. After a stage finishes, update the state file, give a two or three line
    summary of what was decided, and continue into the next stage in the same
-   turn unless that stage needs input the user has not given yet.
+   turn unless that stage needs input the user has not given yet. The
+   exception is `aqua-adapt`: its own summary ends the turn.
 
 Do not skip a stage silently. A stage that does not apply (for example stage 2
 for a library) is marked `skipped` with a one-line reason.

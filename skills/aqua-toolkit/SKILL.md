@@ -1,9 +1,9 @@
 ---
 name: aqua-toolkit
 description: >
-  AQUA stage 4: research the base packages, agent skills, plugins and MCP
-  servers that will make building this specific project easier, then let the
-  user choose. Covers security skills and, for UI projects, design skills.
+  AQUA stage 4. Researches the base packages, agent skills, plugins and MCP
+  servers that will make building this specific project easier, then lets
+  the user choose. Covers security skills and, for UI projects, design skills.
   Use after aqua-init, or when an AQUA project needs its toolkit revisited.
 ---
 
@@ -16,6 +16,14 @@ then `.aqua/state.json`.
 
 The goal is a short, justified toolkit. Every item must earn its place for
 this project. A long list is a failure of this stage.
+
+In an adapted project (`adapt` in the state), the code already has its
+packages. Install none here: every package candidate goes to "add when the
+feature that needs it arrives". Cover skills, plugins and MCP servers, and
+keep what the project's `.claude/` and `.mcp.json` already hold. The
+minimum in section 3 does not apply: ask only questions whose answer
+changes what gets installed now, and nothing the project already settles,
+such as its dependency policy, or that a queued feature will decide.
 
 ## 1. Research
 
@@ -81,8 +89,14 @@ Install only what the user chose.
 - Skills and plugins: install from the original source at the chosen scope.
   Slash commands such as `/plugin install` are typed by the user, so hand
   them the exact lines. Afterwards confirm each one is visible in the session.
-- MCP servers: write the project `.mcp.json` entry with secrets referenced by
-  environment variable name.
+  When only the user works through AQUA here (`adapt.who` is `me`), offer
+  plugins at local scope (`--scope local`, this project only, not shared).
+  User scope, such as `npx skills add -g`, reaches every project on the
+  machine: say so when asking, and use it only with that yes.
+- MCP servers: add them with `claude mcp add --scope project <name> …`,
+  secrets referenced by environment variable name. Never open an existing
+  `.mcp.json` directly: it can hold literal tokens. When `adapt.who` is
+  `me`, use `--scope local` instead, which is not shared.
 - For UI projects, now run the design system setup from the design stack
   reference and write `DESIGN.md`.
 

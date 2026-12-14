@@ -18,7 +18,9 @@ and read a skill's source before proposing an install.
 1. **Init.** Pick the visual direction once (`ui-ux-pro-max` to explore,
    `frontend-design` or `impeccable` to commit) and write it down as
    `DESIGN.md` with tokens: colour, type, spacing, radius, motion. Ask the
-   user about brand constraints before choosing.
+   user about brand constraints before choosing. In an existing project with
+   a theme, tokens or a component library, write `DESIGN.md` from what is
+   there instead of choosing a new direction.
 2. **Each UI feature.** Build against `DESIGN.md`. Do not invent new tokens
    in a feature. If the feature needs one, add it to `DESIGN.md` first.
 3. **Before closing a UI feature.** Review with `web-design-guidelines` and an
