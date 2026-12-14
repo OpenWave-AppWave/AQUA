@@ -56,7 +56,7 @@ export function InstallCommand({
       <pre className="px-4 py-3.5 font-mono text-[0.8125rem] leading-6 text-aq-strong sm:text-[0.875rem] sm:leading-7">
         {commands.map((c) => (
           // Wraps on narrow screens with a hanging indent, so no part of a command is hidden.
-          <code key={c} className="block whitespace-pre-wrap pl-[2ch] -indent-[2ch] sm:whitespace-pre">
+          <code key={c} className="block whitespace-pre-wrap pl-[2ch] indent-[-2ch] sm:whitespace-pre">
             <span className="select-none text-aq-muted">&gt; </span>
             {c}
           </code>

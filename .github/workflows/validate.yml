@@ -1,0 +1,83 @@
+name: validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  plugin:
+    name: Plugin and marketplace
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # Validation needs no login or API key. The version is pinned so a new
+      # release cannot change the result of an old commit; bump it on purpose.
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code@2.1.346
+      - name: Validate the plugin
+        run: claude plugin validate plugins/aqua --strict
+      - name: Validate the marketplace
+        run: claude plugin validate . --strict
+
+  scripts:
+    name: Skill scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # shellcheck and python3 come with the ubuntu-latest image.
+      # Warnings and errors fail; info and style notes do not.
+      - name: Shell scripts
+        run: |
+          shellcheck --version
+          find plugins/aqua/skills -name '*.sh' -print0 | xargs -0 -r shellcheck --severity=warning
+      - name: Python scripts
+        run: |
+          python3 --version
+          find plugins/aqua/skills -name '*.py' -print0 | xargs -0 -r python3 -m py_compile
+
+  dependencies:
+    name: Plugin dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # The plugin ships no packages today. If one is added, it must come with a
+      # lockfile and pass npm audit at every severity.
+      - name: Audit npm packages in the plugin
+        run: |
+          found=0
+          while IFS= read -r -d '' manifest; do
+            found=1
+            dir=$(dirname "$manifest")
+            if [ ! -f "$dir/package-lock.json" ]; then
+              echo "::error file=$manifest::$manifest has no package-lock.json"
+              exit 1
+            fi
+            echo "npm audit in $dir"
+            (cd "$dir" && npm audit)
+          done < <(find plugins -name package.json -not -path '*/node_modules/*' -print0)
+          if [ "$found" = 0 ]; then echo "No package.json under plugins/: nothing to audit."; fi

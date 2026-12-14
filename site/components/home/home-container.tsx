@@ -25,7 +25,7 @@ export function HomeContainer({ children, ref: _ref, ...props }: ComponentProps<
     >
       <a
         href="#content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[60] focus:rounded-full focus:bg-aq-strong focus:px-5 focus:py-2.5 focus:text-[0.9375rem] focus:font-semibold focus:text-aq-base"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-60 focus:rounded-full focus:bg-aq-strong focus:px-5 focus:py-2.5 focus:text-[0.9375rem] focus:font-semibold focus:text-aq-base"
       >
         {skipLabel[lang] ?? skipLabel.en}
       </a>

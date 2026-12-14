@@ -1,0 +1,57 @@
+name: site
+
+on:
+  pull_request:
+    paths:
+      - "site/**"
+      - ".github/workflows/site.yml"
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - ".github/workflows/site.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Lint, typecheck and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: site
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          # npm 11 (Node 24) wrote the lockfile; npm 10 reads it as out of sync.
+          node-version-file: site/.nvmrc
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - name: Install
+        run: npm ci
+      # Any known vulnerability, at any severity, fails the check.
+      - name: Audit dependencies
+        run: npm audit
+      - name: Lint
+        run: npx eslint .
+      # Same rule as the suggestCanonicalClasses warning in Tailwind CSS IntelliSense.
+      - name: Canonical Tailwind classes
+        run: npm run lint:classes
+      # tsc needs the route types (PageProps, LayoutProps) that Next.js generates.
+      - name: Generate route types
+        run: npx next typegen
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Build
+        run: npm run build
