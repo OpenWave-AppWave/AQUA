@@ -213,6 +213,18 @@ plugins/aqua/          the plugin: only this folder goes into the plugin cache
 site/                  documentation site, not part of the plugin
 ```
 
+## Contributing
+
+AQUA is open source, but not open contribution. Report bugs and suggest
+changes in an issue, using the issue forms. Pull requests come from the
+maintainers. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Security
+
+Report a vulnerability by email to office@appwave.dev, never in a public
+issue. The policy, and what AQUA does on your machine, are in
+[`.github/SECURITY.md`](.github/SECURITY.md).
+
 ## Authors
 
 - Mateusz Cieśliński ([PyMati](https://github.com/PyMati))

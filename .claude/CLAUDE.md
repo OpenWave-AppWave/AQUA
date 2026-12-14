@@ -1,0 +1,38 @@
+# Working on AQUA
+
+AQUA is a Claude Code plugin. The repository root holds the marketplace (`.claude-plugin/marketplace.json`). The plugin itself is in `plugins/aqua/`, with its own `.claude-plugin/plugin.json`, `skills/`, README.md and LICENSE. The website is in `site/`.
+
+## Rules
+
+- Never add CLAUDE.md at the repository root or in `plugins/aqua/`. Maintainer conventions live here, in `.claude/CLAUDE.md`. A CLAUDE.md in `plugins/aqua/` makes `claude plugin validate plugins/aqua --strict` fail.
+- Text in `plugins/aqua/skills/` is agent behavior. A change there is `feat` or `fix`, never `docs`.
+- Stage skills read shared files from `plugins/aqua/skills/aqua/references/`. Keep those references one level deep.
+- Keep each SKILL.md under 500 lines and each description under 1024 characters.
+- Every third-party skill named in a reference file has its source repository next to it.
+- README.md and README.pl.md change together.
+
+## Branches and pull requests
+
+- Branch: `<type>/<issue-number>-<short-description>`, for example `fix/3-plugin-manifest-strict`.
+- PR title: `<type>(<scope>): <description>`. Types: feat, fix, docs, test, ci, chore, refactor.
+- Scope is optional. Scopes: router, adapt, discover, deploy, init, toolkit, agents, feature, finalize, tracker, protocol, plugin, evals, readme, site, deps. `.github/workflows/pr-title.yml` checks the title.
+- Breaking change: add `!` after the type or scope.
+- Merge by squash, so the PR title becomes the commit on main. Never push to main.
+- Pull requests come from maintainers only. See CONTRIBUTING.md.
+
+## Before opening a PR
+
+Run both:
+
+```
+claude plugin validate plugins/aqua --strict
+claude plugin validate . --strict
+```
+
+The first checks the plugin, the second checks the marketplace.
+
+CI runs the same two checks on every pull request (`validate.yml`). A pull request that changes `site/` also runs `site.yml`: `npm ci`, `npm audit`, `eslint`, `npm run lint:classes`, `tsc --noEmit` and `next build`, on the Node version in `site/.nvmrc`. Run them in `site/` before you push.
+
+## Releases
+
+release-please opens the release PR. AQUA follows Semantic Versioning, and while the version is below 1.0.0 a breaking change raises the minor version. Never edit the version in `plugins/aqua/.claude-plugin/plugin.json`, or the changelog, by hand.

@@ -1,0 +1,29 @@
+name: Question
+description: Ask how AQUA works or how to use it.
+labels: [question]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: What you want to know, and what you already tried or read.
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Stage
+      options:
+        - aqua (router)
+        - aqua-adapt
+        - aqua-discover
+        - aqua-deploy
+        - aqua-init
+        - aqua-toolkit
+        - aqua-agents
+        - aqua-feature
+        - aqua-finalize
+        - aqua-tracker
+        - Not sure
+    validations:
+      required: false
