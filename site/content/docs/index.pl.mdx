@@ -1,0 +1,85 @@
+---
+title: Czym jest AQUA
+description: AQUA to wtyczka do Claude Code, która prowadzi projekt od pomysłu albo od istniejącego kodu do przetestowanych funkcji, etap po etapie.
+icon: BookOpen
+---
+
+AQUA to wtyczka do Claude Code, która prowadzi projekt od pomysłu albo od kodu, który już masz, do gotowych funkcji. Etap po etapie. Wpisujesz `/aqua`, a AQUA sprawdza, na czym stoi projekt, i uruchamia kolejny krok. Decyzje podejmujesz ty. AQUA szuka opcji, zadaje tylko pytania, od których coś zależy, przygotowuje środowisko i nie pozwala pominąć testów ani przeglądu bezpieczeństwa.
+
+Nazwa to skrót od AI-powered Quality & Unified Application Engineering. Kod AQUA jest otwarty, na licencji MIT.
+
+## Dla kogo
+
+AQUA jest dla programistów, którzy już pracują w Claude Code i chcą mieć stałą ścieżkę od „mam pomysł” do działającego, przetestowanego projektu. Wybór stacku, hostingu i narzędzi zostaje po twojej stronie.
+
+Sprawdza się w dwóch sytuacjach:
+
+- **Nowy projekt.** Zacznij w pustym folderze od `/aqua Chcę zbudować <twój pomysł>`. Zobacz [pierwsze kroki](/pl/docs/quickstart).
+- **Kod, który już masz.** Uruchom `/aqua` w projekcie. AQUA przejmie go, zamiast budować od zera, a w twoim folderze nic się nie zmieni bez twojej zgody. Zobacz [istniejący projekt](/pl/docs/existing-project).
+
+## Etapy w skrócie
+
+Wystarczy, że zapamiętasz jedną komendę: `/aqua`. Czyta plik `.aqua/state.json` w twoim projekcie i uruchamia to, co jest następne.
+
+```mermaid
+flowchart TD
+    start(["/aqua"]) -- nowy projekt --> s1["1. Discover<br/>cel, problem, stack"]
+    start -- istniejący kod --> s0["0. Adapt<br/>przegląd, bezpieczne kontrole, kolejka"]
+    s1 --> s2["2. Deploy<br/>Docker, hosting, dostęp"]
+    s2 --> s3["3. Init<br/>scaffold, cold start"]
+    s3 --> s4["4. Toolkit<br/>paczki, skille, MCP"]
+    s0 --> s4
+    s4 --> s5["5. Agents<br/>subagenci projektu"]
+    s5 --> size{"6. Feature<br/>mała czy duża?"}
+    size -- mała --> lean["Ponytail, kontrola diffa<br/>lint, unit, smoke"]
+    size -- duża --> full["Research, Spec Kit,<br/>bramka bezpieczeństwa, testy"]
+    lean --> more{"Coś jeszcze w kolejce?"}
+    full --> more
+    more -- "tak, następna pozycja" --> size
+    more -. "nie, gdy poprosisz" .-> s7["7. Finalize<br/>CLAUDE.md, AGENTS.md, README"]
+    full -. opcjonalnie .-> tracker["Tracker<br/>Jira albo Trello"]
+```
+
+Etapy od 1 do 5 idą raz, po kolei. Etap 6, czyli [pętla funkcji](/pl/docs/concepts/feature-loop), powtarza się przy każdej zmianie. Etap 7 spisuje instrukcje i dokumentację projektu na podstawie tego, co powstało. Rusza, gdy wpiszesz `/aqua finalize` albo gdy wymaga tego funkcja. Istniejący projekt zaczyna od etapu 0 zamiast etapów 1–3. Każdy etap opisuje [przegląd etapów](/pl/docs/stages).
+
+## Na czym opiera się AQUA
+
+AQUA nie wymyśla wszystkiego od nowa. Korzysta z trzech gotowych narzędzi:
+
+- [GitHub Spec Kit](https://github.com/github/spec-kit) daje dużej funkcji specyfikację, plan i listę zadań, zanim powstanie kod. Zobacz [Spec Kit w AQUA](/pl/docs/concepts/spec-kit).
+- [Ponytail](https://github.com/DietrichGebert/ponytail) pilnuje, żeby kodu było mało: najmniejsza zmiana, która w pełni rozwiązuje zadanie.
+- Skille bezpieczeństwa sprawdzają każdą dużą funkcję: [skille Trail of Bits](https://github.com/trailofbits/skills), Semgrep i wbudowane w Claude Code `/security-review`. Jeśli chcesz, przed wydaniem Strix doda testy OWASP. Zobacz [bezpieczeństwo](/pl/docs/concepts/security).
+
+AQUA nie dołącza żadnego z nich. Każde instaluje z oryginalnego repozytorium i dopiero po twojej zgodzie.
+
+## Czego AQUA nie zrobi
+
+AQUA nie decyduje za ciebie. Szuka opcji, rekomenduje i podaje powody, a stack, hosting, paczki i agentów wybierasz ty.
+
+Poza tym AQUA nie:
+
+- zainstaluje niczego bez twojej zgody,
+- zrobi pusha, wdrożenia, zgłoszenia w trackerze ani nie wyda pieniędzy na hosting bez twojej zgody, chyba że w projekcie zapisano stałe pozwolenie na tę jedną czynność,
+- zapisze sekretu w śledzonym pliku, w commicie, w pliku stanu ani w zgłoszeniu trackera,
+- pominie testów ani bramki bezpieczeństwa, żeby zamknąć funkcję, i nie oznaczy etapu jako gotowego, gdy któraś kontrola nie przeszła,
+- ruszy twojego kodu, CI ani konfiguracji wdrożenia podczas przejmowania projektu – poprawki trafiają do kolejki jako funkcje.
+
+## Co dalej
+
+<Cards>
+  <Card title="Instalacja" href="/pl/docs/installation">
+    Dodaj AQUA do Claude Code dwiema komendami `/plugin`.
+  </Card>
+  <Card title="Pierwsze kroki" href="/pl/docs/quickstart">
+    Od pustego folderu do pierwszej funkcji.
+  </Card>
+  <Card title="Istniejący projekt" href="/pl/docs/existing-project">
+    Wprowadź do AQUA kod, który już masz. Nic się nie zmieni bez twojej zgody.
+  </Card>
+  <Card title="Etapy" href="/pl/docs/stages">
+    O co pyta, co ustala i co tworzy każdy etap.
+  </Card>
+  <Card title="Pętla funkcji" href="/pl/docs/concepts/feature-loop">
+    Jak AQUA ocenia, buduje, sprawdza i zamyka każdą zmianę.
+  </Card>
+</Cards>

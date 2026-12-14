@@ -1,0 +1,18 @@
+{
+  "title": "Dokumentacja",
+  "pages": [
+    "---Pierwsze kroki---",
+    "index",
+    "installation",
+    "quickstart",
+    "existing-project",
+    "commands",
+    "---Etapy---",
+    "...stages",
+    "---Jak to działa---",
+    "...concepts",
+    "---Więcej---",
+    "faq",
+    "contributing"
+  ]
+}

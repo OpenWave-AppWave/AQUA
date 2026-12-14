@@ -1,0 +1,89 @@
+---
+title: FAQ
+seoTitle: "FAQ o AQUA: koszty, sekrety i istniejący kod"
+description: Odpowiedzi o AQUA w istniejącym projekcie, kosztach, spec-driven development, wymaganiach, pushu i wdrożeniach, sekretach, etapach oraz Jirze i Trello.
+icon: CircleQuestionMark
+---
+
+Krótkie odpowiedzi na pytania, które pojawiają się przed pierwszym projektem z AQUA i w jego trakcie. Każda odsyła do strony ze szczegółami.
+
+## Najczęstsze pytania
+
+<Accordions>
+<Accordion title="Czy AQUA działa z istniejącym projektem?">
+
+Tak. Uruchom `/aqua` w folderze, który ma już kod, a AQUA zacznie od etapu 0, adapt, zamiast etapów 1–3. Czyta projekt, uruchamia twoją instalację zależności, lint, build i testy w tymczasowej kopii głównej gałęzi, a swoją konfigurację zapisuje na osobnej gałęzi `aqua/adapt`.
+
+Kod, CI, wdrożenie i pliki z instrukcjami zostają bez zmian. Poprawki i brakujące narzędzia trafiają do kolejki jako funkcje, zamiast powstawać przy okazji konfiguracji. Szczegóły: [istniejący projekt](/pl/docs/existing-project).
+
+</Accordion>
+<Accordion title="Czy AQUA jest darmowa?">
+
+Tak. AQUA jest darmowa i ma otwarty kod na [licencji MIT](https://github.com/OpenWave-AppWave/AQUA/blob/main/LICENSE). Działa w Claude Code, który wymaga własnego planu.
+
+</Accordion>
+<Accordion title="Czym jest spec-driven development i jak AQUA z niego korzysta?">
+
+W spec-driven development funkcja dostaje spisaną specyfikację, plan i listę zadań, zanim powstanie kod. AQUA używa do tego [GitHub Spec Kit](https://github.com/github/spec-kit).
+
+Stosuje go tylko przy dużych funkcjach. Chodzi o nowe możliwości, zmiany modelu danych albo API i wszystko, co dotyka logowania, płatności lub danych osobowych. Takie funkcje przechodzą pełny Spec Kit: specify, clarify, checklist, plan, tasks i analyze, a dopiero potem implementację. Małe zmiany, na przykład poprawki błędów, omijają Spec Kit i idą krótszą ścieżką. Szczegóły: [Spec Kit w AQUA](/pl/docs/concepts/spec-kit) i [pętla funkcji](/pl/docs/concepts/feature-loop).
+
+</Accordion>
+<Accordion title="Czy muszę najpierw zainstalować Spec Kit albo Ponytail?">
+
+Nie. AQUA konfiguruje Spec Kit w każdym projekcie, uruchamiając jego CLI przez `uvx` w przypiętej wersji, więc nic nie trafia do instalacji globalnej. Potrzebny jest [`uv`](https://docs.astral.sh/uv/). Jeśli go brakuje, AQUA pyta, zanim go zainstaluje.
+
+Przy Ponytailu AQUA sprawdza, czy jest dostępny. Jeśli nie, prosi o instalację z `DietrichGebert/ponytail` albo proponuje skopiowanie do projektu jego pliku `AGENTS.md` jako zastępstwa. Bez jednego z tych dwóch pętla funkcji nie ruszy.
+
+Gdy w projekcie brakuje skilli Spec Kit, duże funkcje są zablokowane, dopóki się tego nie naprawi. Małe zmiany działają dalej. Zobacz [instalację](/pl/docs/installation).
+
+</Accordion>
+<Accordion title="Czy AQUA zrobi push na main albo wdrożenie bez pytania?">
+
+Nie. Wszystko, co wychodzi poza twój komputer, wymaga twojej zgody: założenie zdalnego repozytorium, push, wdrożenie, zgłoszenie w trackerze i wydatki na hosting. Tworzenie płatnych zasobów, zmiany DNS i wdrożenie na produkcję wymagają zgody w danej chwili, chyba że pozwolisz na automatyczne wdrożenia.
+
+Możesz dać stałe pozwolenie na jedną czynność, na przykład na samodzielny push. Obejmuje ono tylko tę czynność, nic więcej. Jeśli zmiany w projekcie trafiają do głównej gałęzi przez pull requesty, każda zmiana zaczyna się na nowej gałęzi i kończy pull requestem. Subagenci projektu nigdy nie robią pusha ani wdrożenia. Zobacz [Git](/pl/docs/concepts/git).
+
+</Accordion>
+<Accordion title="Czy AQUA czyta moje pliki .env i sekrety?">
+
+AQUA nigdy nie zapisuje sekretu w śledzonym pliku, w commicie, w pliku stanu, w zgłoszeniu trackera ani na czacie. Plik stanu przechowuje tylko nazwy zmiennych, w których są sekrety.
+
+Gdy potrzebuje dostępu do konta hostingowego, najpierw proponuje logowanie przez CLI, które uruchamiasz u siebie. Token nie przechodzi wtedy przez rozmowę. Druga opcja to plik env wpisany do `.gitignore`, który uzupełniasz. Wklejenie klucza na czacie to ostateczność, a AQUA uprzedza, że wklejony klucz zostaje w zapisie rozmowy.
+
+Przy przejmowaniu projektu AQUA czyta pliki env tylko przez skrypt, który wypisuje nazwy kluczy i hosty, nigdy wartości. Kontrole idą bez twoich plików `.env`, a każdy klucz wskazujący zdalną bazę albo usługę ma pustą wartość. Pełne zasady są w [`secrets.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua/references/secrets.md).
+
+</Accordion>
+<Accordion title="Czy mogę pominąć etap?">
+
+AQUA nie pomija etapów po cichu. Etap, który nie ma zastosowania, na przykład deploy w bibliotece, dostaje status pominiętego z jednozdaniowym powodem. W przejętym projekcie możesz odłożyć etapy toolkit i agents i uruchomić je później przez `/aqua toolkit` albo `/aqua agents`.
+
+Nie pominiesz za to kontroli, które zamykają funkcję. Duża funkcja nie omija kroków Spec Kit, a nic nie zostaje zamknięte, gdy testy nie przechodzą. Możesz zmienić ocenę rozmiaru zgłoszenia i uruchomić dowolny etap jeszcze raz po nazwie, żeby zmienić jego decyzje. Zobacz [komendy](/pl/docs/commands).
+
+</Accordion>
+<Accordion title="Czy AQUA współpracuje z Jirą albo Trello?">
+
+Tak, przez opcjonalne rozszerzenie `aqua-tracker`. Korzysta z serwera MCP Atlassiana dla Jiry albo z serwera MCP Trello. AQUA działa w pełni bez niego.
+
+Gdy rozszerzenie jest włączone, każda duża funkcja dostaje zgłoszenie nadrzędne i pozycję dla każdego zadania, a ich status zmienia się w miarę postępu prac. Małe zmiany aktualizują zgłoszenie tylko wtedy, gdy z niego wyszły. AQUA nie przypisuje ludzi, nie zmienia sprintów, priorytetów ani estymacji i nie usuwa zgłoszeń, chyba że o to poprosisz. Zobacz [tracker](/pl/docs/stages/tracker).
+
+</Accordion>
+<Accordion title="Co AQUA instaluje globalnie?">
+
+Nic bez twojej zgody. Spec Kit idzie przez `uvx`, więc nie jest instalowany globalnie. Poza projektem AQUA może poprosić o instalację `uv`, jeśli go brakuje, i wtyczki Ponytail.
+
+Skille i wtyczki z etapu toolkit instaluje w zakresie, który wybierzesz. AQUA mówi, kiedy zakres, na przykład zakres użytkownika, obejmuje wszystkie projekty na komputerze, i używa go tylko po twojej zgodzie. Serwery MCP dodaje w zakresie projektu albo w zakresie lokalnym, gdy przez AQUA pracujesz tylko ty. Zobacz [toolkit](/pl/docs/stages/toolkit).
+
+</Accordion>
+<Accordion title="Jakie języki i stacki obsługuje AQUA?">
+
+AQUA nie ma zamkniętej listy stacków. W nowym projekcie podajesz swoje preferencje co do stacku albo AQUA sprawdza aktualne opcje dla każdej warstwy, a wybierasz ty. Wśród typów projektów są aplikacje webowe, API, CLI, aplikacje mobilne i desktopowe, biblioteki i pipeline’y danych.
+
+W istniejącym projekcie stack to ten, którego używa kod, a polecenia AQUA bierze z twojego CI i skryptów. AQUA rozmawia z tobą w języku, w którym piszesz. Kod, komunikaty commitów i generowana dokumentacja są po angielsku, chyba że poprosisz inaczej.
+
+</Accordion>
+</Accordions>
+
+## Dalej masz pytania?
+
+Przeczytaj [przegląd etapów](/pl/docs/stages) albo zajrzyj do plików skilli w [repozytorium na GitHubie](https://github.com/OpenWave-AppWave/AQUA). To one są źródłem wszystkiego, co jest na tej stronie.

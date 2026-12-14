@@ -1,0 +1,61 @@
+---
+title: Git and pull requests
+seoTitle: "Git workflow: commits, pushes and pull requests"
+description: How AQUA commits in your project, when it pushes, and how changes reach your default branch, directly or through pull requests.
+icon: GitBranch
+---
+
+AQUA follows your project's git rules, recorded under `git` in the [state file](/docs/concepts/state). Nothing reaches a remote without your go-ahead.
+
+## What the state file records
+
+| Key | What it means |
+|-----|---------------|
+| `git.remote` | The remote's name, such as `origin`. Never its URL, which can hold a token. |
+| `git.defaultBranch` | The branch changes land on, such as `main`. |
+| `git.landing` | `direct` or `pr`: whether changes reach the default branch directly or through pull requests. |
+| `git.conventions` | The commit style, sign-off, changesets and PR template the project uses. |
+| `git.autoPush` | Whether AQUA may push on its own. |
+
+## How changes land
+
+<Tabs items={['Pull requests (pr)', 'Direct (direct)']}>
+<Tab value="Pull requests (pr)">
+Every change, small ones and setup stages too, starts on a new branch from the up-to-date default branch and closes as a pull request with the project's template filled in.
+</Tab>
+<Tab value="Direct (direct)">
+Changes reach the default branch directly, without a pull request.
+</Tab>
+</Tabs>
+
+When AQUA adapts an [existing project](/docs/existing-project), it reads how changes landed in recent history and asks you how they should land from now on. It confirms the conventions it found instead of asking for them. When it finds none, `git.conventions` says so, and adopting one, such as Conventional Commits, is offered as an option, never assumed.
+
+## Commits
+
+- Commits follow `git.conventions`: commit style, sign-off, changesets.
+- Code, commit messages and file names are in English unless you ask otherwise.
+- The state file is committed in the same change that updated it.
+- A small change ends in a commit whose message says what changed and why. A large feature commits in logical steps.
+- Secrets never go into a commit. A new project gets secret scanning with `gitleaks` as a pre-commit hook or a CI job. See [Security](/docs/concepts/security).
+
+While adapting, if a commit hook fails on AQUA's own files, AQUA shows the output and asks whether to fix what it names or commit with `--no-verify`. It never skips a hook without your yes.
+
+## Pushing and pull requests
+
+Creating a remote repository and pushing reach outside your machine, so they need your go-ahead. `git.autoPush` is a standing permission for pushing and nothing wider.
+
+- **New project.** After the first commit, [stage 3](/docs/stages/init) asks whether to create a remote and push: provider, visibility and name. It records the answer, including whether AQUA may push on its own later. After the first push it sets `origin/HEAD`, which `/security-review` needs.
+- **Feature close.** AQUA pushes or opens a pull request only if `git.autoPush` allows it or you say so.
+- **Project agents.** No subagent pushes. Pushing stays with the main session and you.
+
+## The `aqua/adapt` branch
+
+[Stage 0](/docs/stages/adapt) puts all of its setup on one branch, `aqua/adapt`, and leaves your current branch alone. At the end it asks how the branch lands:
+
+- **Merge now**, offered only when `git.landing` is `direct`. AQUA merges with `--ff-only`. If your default branch moved since the run, it rebases `aqua/adapt` onto it first.
+- **Open a pull request**, offered when `git.landing` is `pr` and a remote is set. AQUA pushes the branch and opens the pull request only with your yes.
+- **Leave it** for you to review. AQUA gives you the commands for the way changes land in your project.
+
+AQUA never offers a local merge that skips your team's pull requests. The final summary lists the exact undo commands: delete the branch if it is not merged, or `git revert` AQUA's commits by their hashes if it is. AQUA never suggests `git reset --hard`, and it does not rewrite git history, even to remove a committed secret. It asks you to rotate the secret instead.
+
+The source for this page is the Git section of [`protocol.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua/references/protocol.md).

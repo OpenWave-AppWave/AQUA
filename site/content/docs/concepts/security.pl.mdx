@@ -1,0 +1,106 @@
+---
+title: Bezpieczeństwo
+seoTitle: "Bramka bezpieczeństwa w Claude Code: skille i sekrety"
+description: Bramka bezpieczeństwa dla dużych funkcji, lżejsza kontrola małych zmian, skąd pochodzą skille, co blokuje funkcję i jak AQUA obchodzi się z sekretami.
+icon: ShieldCheck
+---
+
+W AQUA bezpieczeństwo jest częścią każdej funkcji, a nie osobną fazą na końcu. Duża funkcja zamyka się dopiero po bramce bezpieczeństwa na jej diffie. Mała zmiana dostaje co najmniej przegląd swojego diffa.
+
+## Bramka bezpieczeństwa
+
+Na pełnym diffie dużej funkcji AQUA uruchamia:
+
+<Steps>
+<Step>
+`differential-review`: przegląd bezpieczeństwa diffa, zasięgu zmian i zmienionego kodu, którego nie pokrywa żaden test.
+</Step>
+<Step>
+Skan analizy statycznej `semgrep`.
+</Step>
+<Step>
+`/security-review`, wbudowany przegląd Claude Code, jako drugie, niezależne przejście.
+</Step>
+<Step>
+Audyt zależności (`npm audit`, `pip-audit`, `cargo audit`, `osv-scanner` albo polecenie projektu), jeśli doszła jakaś paczka.
+</Step>
+</Steps>
+
+Mała zmiana przechodzi pełną bramkę tylko wtedy, gdy dotyka danych z niezaufanego źródła, uwierzytelniania, autoryzacji, sekretów, dostępu do plików albo sieci lub zależności. W pozostałych przypadkach wystarczy `/security-review` na diffie.
+
+### Co blokuje funkcję
+
+Każde znalezisko o wadze high albo critical AQUA naprawia przed zamknięciem funkcji i ponownie uruchamia kontrolę, która je wykryła. Znaleziska medium i low trafiają do notatek funkcji z decyzją przy każdym: naprawić teraz, założyć zgłoszenie albo zaakceptować z podanym powodem. Podsumowanie funkcji wymienia znaleziska i ich status.
+
+### Gdzie działa każdy krok
+
+Jeśli projekt ma agenta `security-reviewer`, utworzonego w [etapie 5](/pl/docs/stages/agents), to on uruchamia `differential-review` i audyt zależności. Dwa pozostałe kroki zostają w głównej sesji:
+
+- Skill `semgrep` od Trail of Bits prosi cię o zatwierdzenie planu skanu, a subagent nie może cię o nic zapytać.
+- `/security-review` to niezależne drugie przejście, więc nie działa w agencie, który zrobił pierwsze.
+
+Security reviewer nie edytuje plików źródłowych. Każde znalezisko opisuje wagą, plikiem i linią, sposobem wykorzystania i poprawką. Kończy werdyktem: pass albo blocked z listą znalezisk high i critical.
+
+### Gdy `/security-review` nie może ruszyć
+
+`/security-review` porównuje bieżącą gałąź z gałęzią główną na `origin`, więc potrzebuje `origin/HEAD` i zacommitowanej pracy. AQUA najpierw commituje pracę nad funkcją. Jeśli brakuje `origin/HEAD`, a remote istnieje, uruchamia `git remote set-head origin <default branch>`. W nowym projekcie robi to [etap 3](/pl/docs/stages/init) po pierwszym pushu.
+
+Jeśli remote’a nie ma albo przegląd nie widzi zmian, choć funkcja zmieniła kod, AQUA przegląda diff funkcji ręcznie, razem z każdym nowym, nieśledzonym plikiem. Podsumowanie mówi wtedy, że `/security-review` nie objął funkcji, i podaje powód.
+
+## Skille bezpieczeństwa według fazy
+
+AQUA najpierw korzysta z tego, co masz zainstalowane w sesji, a resztę proponuje w [etapie toolkit](/pl/docs/stages/toolkit). Zanim zaproponuje skill, czyta jego źródło i podaje repozytorium, z którego pochodzi. Każdą instalację zatwierdzasz ty.
+
+| Faza | Skill | Źródło | Do czego służy |
+|------|-------|--------|----------------|
+| Specyfikacja | `security-requirement-extraction` | [wshobson/agents](https://github.com/wshobson/agents), wtyczka `security-scanning` | Zamienia zagrożenia i kontekst biznesowy na wymagania bezpieczeństwa i scenariusze nadużyć w specyfikacji. |
+| Projekt, kształt API | `sharp-edges` | [trailofbits/skills](https://github.com/trailofbits/skills) | Wyłapuje pułapki w API, niebezpieczne ustawienia domyślne i konfigurację łatwą do złego użycia, zanim powstaną. |
+| Implementacja | `security-and-hardening` | [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills), wtyczka `agent-skills` | Bezpieczna obsługa niezaufanych danych, uwierzytelniania, sesji, przechowywania, wywołań zewnętrznych usług i ryzyka zależności. |
+| Implementacja | wtyczka `security-guidance` | [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official) | Hook, który przy edycji ostrzega przed ryzykownymi wzorcami. |
+| Po implementacji | `differential-review` | [trailofbits/skills](https://github.com/trailofbits/skills) | Przegląd bezpieczeństwa diffa funkcji. |
+| Po implementacji | `semgrep` | [trailofbits/skills](https://github.com/trailofbits/skills), wtyczka `static-analysis` | Skan analizy statycznej z wynikiem w SARIF. Alternatywą jest [semgrep/skills](https://github.com/semgrep/skills) od samego Semgrepa. |
+| Po implementacji | `/security-review` | Wbudowany w Claude Code | Drugie, niezależne przejście po oczekujących zmianach. |
+| Nowa zależność | Audyt menedżera paczek | Narzędzia natywne | Znane podatności i kontrola łańcucha dostaw, zanim paczka trafi do projektu. |
+| Każdy pełny cykl e2e, przed wydaniem | `owasp-top-10-testing`, `penetration-testing-with-strix` | [usestrix/strix](https://github.com/usestrix/strix) | Testy dynamiczne według OWASP Top 10. |
+| Przed zewnętrznym audytem | `audit-prep-assistant` | [trailofbits/skills](https://github.com/trailofbits/skills), wtyczka `building-secure-contracts` | Przygotowuje kod do przeglądu. Jego przykłady opierają się na narzędziach do smart kontraktów. |
+
+Jeśli skilla brakuje, a ty nie chcesz go instalować, AQUA robi tę samą kontrolę ręcznie, płycej, i mówi, że zrobiła ją ręcznie.
+
+Etap toolkit pyta, które części tego zestawu idą przy każdej funkcji, a które dopiero przed wydaniem. Pyta też, czy chcesz testów dynamicznych ze Strixem. Testy dynamiczne celują wyłącznie w lokalne albo stagingowe środowisko twojego projektu, nigdy w produkcję i nigdy w cudze systemy. Przed pierwszym przebiegiem AQUA potwierdza z tobą docelowy adres URL.
+
+[Etap 3](/pl/docs/stages/init) dodaje też do nowego projektu skanowanie sekretów (`gitleaks` jako hook pre-commit albo zadanie w CI) i włącza alerty o aktualizacjach zależności na remote, jeśli taki istnieje.
+
+## Sekrety
+
+AQUA prosi o dostęp do kont hostingowych i usług, żeby samodzielnie zrobić konfigurację. Traktuje ten dostęp jak produkcyjne dane uwierzytelniające.
+
+### Jak AQUA dostaje dostęp
+
+AQUA proponuje trzy sposoby, w tej kolejności:
+
+<Steps>
+<Step>
+**Logowanie przez CLI, które uruchamiasz samodzielnie**, na przykład `vercel login`, `flyctl auth login`, `gh auth login`, `wrangler login`, `railway login`, `doctl auth init`, `aws configure sso` albo `gcloud auth login`. Token w ogóle nie przechodzi przez rozmowę. W Claude Code wpisz `! <polecenie>`, żeby uruchomić je w tej sesji.
+</Step>
+<Step>
+**Plik env w `.gitignore`, który uzupełniasz.** AQUA tworzy plik z nazwami zmiennych i pustymi wartościami, mówi, który plik otworzyć, i czeka.
+</Step>
+<Step>
+**Wklejenie na czacie**, jeśli tak wolisz. AQUA od razu zapisuje klucz do pliku env w `.gitignore` i od tej chwili mówi o nim tylko po nazwie zmiennej. Wklejony klucz zostaje w zapisie rozmowy, więc wklejaj token z ograniczonym zakresem, który da się odwołać.
+</Step>
+</Steps>
+
+### Zasady, których AQUA się trzyma
+
+- Zanim zapisze sekret na dysku, AQUA sprawdza, czy git ignoruje plik docelowy. W folderze bez repozytorium najpierw zapisuje `.gitignore`.
+- Sekret nigdy nie trafia do śledzonego pliku, commita, specyfikacji, [pliku stanu](/pl/docs/concepts/state), zgłoszenia w trackerze, logu ani polecenia pokazanego na czacie. AQUA nigdy go nie wypisuje, a do poleceń przekazuje sekrety przez środowisko, nie w argumentach.
+- AQUA prosi o najwęższy token, który wystarczy do zadania: ograniczony do projektu albo zasobu, z datą ważności, jeśli dostawca na to pozwala. Mówi, jakich uprawnień potrzebuje i po co.
+- Prosi tylko o usługi, z których projekt będzie korzystać, zgodnie z decyzją z [etapu 2](/pl/docs/stages/deploy). Robi to w jednej prośbie, z nazwą zmiennej przy każdej usłudze. Każdą możesz pominąć. Dla pominiętej usługi AQUA przygotowuje konfigurację i przekazuje ci pozostałe ręczne kroki.
+- Nazwy zmiennych trafiają do `deploy.secretNames`, a bez wartości do commitowanego `.env.example`.
+- Zanim AQUA zacznie polegać na dostępie, sprawdza go wywołaniem tylko do odczytu, na przykład `whoami` albo listą projektów. Podłączone konta zgłasza wyłącznie nazwą usługi.
+- Wszystko, co tworzy płatne zasoby, zmienia DNS albo wdraża na produkcję, wymaga twojej zgody w danej chwili, chyba że `deploy.autoDeploy` ma wartość true.
+- Żaden agent projektu nie dotyka sekretów. To zostaje w głównej sesji i u ciebie.
+
+W [istniejącym projekcie](/pl/docs/existing-project) AQUA czyta pliki env wyłącznie przez skrypt, który wypisuje nazwy kluczy i hostów, nigdy wartości. Jeśli znajdzie sekret zacommitowany do repozytorium, każe ci go wymienić. Historii gita AQUA nie przepisuje.
+
+Źródła tej strony to [`security-stack.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua/references/security-stack.md) i [`secrets.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua/references/secrets.md).

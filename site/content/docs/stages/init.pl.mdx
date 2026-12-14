@@ -1,0 +1,167 @@
+---
+title: Init
+seoTitle: "Etap init: szkielet repozytorium i cold start"
+description: Etap 3. Zatwierdzasz finalny stack, AQUA tworzy repozytorium i przed pierwszą funkcją sprawdza cold startem, że wszystko działa.
+icon: FolderPlus
+---
+
+Init zamienia decyzje z etapów [discover](/pl/docs/stages/discover) i [deploy](/pl/docs/stages/deploy) w działające repozytorium. Etap jest skończony dopiero wtedy, gdy projekt w jednym nieprzerwanym przebiegu startuje od zera, odpowiada na prawdziwe żądanie i czysto się zamyka.
+
+## Kiedy rusza
+
+Init rusza po deploy w nowym projekcie i obsługuje wyłącznie nowe projekty. Jeśli plik stanu pokazuje, że projekt został przejęty, init się zatrzymuje i oddaje pracę [etapowi 0](/pl/docs/stages/adapt). Kod, który był w folderze, zanim ruszył discover, to sprawa dla adapt. Pliki, które AQUA sama wygenerowała, należą do init.
+
+Jeśli folder projektu zawiera już jakieś pliki, AQUA je wypisuje i pyta, zanim cokolwiek ruszy.
+
+## Ostateczna decyzja o stacku
+
+AQUA zestawia proponowany stack z etapu 1 z decyzjami o wdrożeniu z etapu 2. Sprawdza każdą warstwę pod kątem miejsca wdrożenia, wyszukuje aktualne stabilne wersje i wskazuje, co powinno się zmienić, razem z powodem.
+
+Potem prosi, żebyś zatwierdził albo zmienił finalny stack. Zwykle otwarte są te punkty:
+
+- wersje,
+- menedżer paczek,
+- układ repozytorium: jedna aplikacja czy monorepo,
+- wszystko, czego jeszcze nie ustalono.
+
+Init nie ma minimalnej liczby pytań. Po twoich odpowiedziach `stack.status` dostaje wartość `final`.
+
+## Przygotowanie repozytorium
+
+AQUA przygotowuje repozytorium w tej kolejności:
+
+1. `git init` z główną gałęzią z pliku stanu. `.gitignore`, łącznie z każdym plikiem env, powstaje, zanim pojawi się jakikolwiek inny plik.
+2. Oficjalny generator frameworka tworzy szkielet projektu w wybranej wersji. AQUA nie przepisuje ręcznie tego, co robi generator, i trzyma szkielet w minimum, bez dodatków, o które nie prosiłeś.
+3. Podstawa, którą dostaje każdy projekt:
+   - formatter i linter, a do tego sprawdzanie typów, jeśli język je ma,
+   - runner testów jednostkowych z jednym prawdziwym, przechodzącym testem,
+   - runner e2e dla aplikacji webowych i API (na przykład Playwright) z testem smoke,
+   - `.env.example` z każdą nazwą zmiennej z `deploy.secretNames`,
+   - skanowanie sekretów przez `gitleaks`, jako hook pre-commit albo zadanie w CI,
+   - szkic README z instrukcją instalacji, uruchomienia i testów.
+4. Decyzje z etapu deploy: wieloetapowy `Dockerfile` działający jako użytkownik bez roota na przypiętym obrazie bazowym, `.dockerignore`, `compose.yaml` z usługami w tle, health check oraz pipeline CI albo konfiguracja platformy pod twój cel wdrożenia. Jeśli odrzuciłeś Dockera, AQUA zapisuje konfigurację dla ścieżki, którą wybrałeś.
+5. Spec Kit, Ponytail i w projektach z UI zaślepka `DESIGN.md`. Szczegóły niżej.
+6. Dokładne polecenia do instalacji, trybu dev, buildu, lintu, sprawdzania typów oraz testów unit, smoke i e2e, zapisane w `commands` w pliku stanu. Czyta je stamtąd każdy późniejszy etap i każdy agent.
+
+### Spec Kit
+
+AQUA uruchamia CLI Spec Kit, `specify`, przez `uvx` w najnowszym wydaniu `github/spec-kit`, sprawdzanym w chwili uruchomienia etapu. Dzięki temu nic nie instaluje się globalnie. Jeśli brakuje `uv`, AQUA pyta, zanim go zainstaluje. Wersja Spec Kit trafia do `decisions`.
+
+W nowym projekcie AQUA instaluje Spec Kit z integracją dla Claude, a potem pisze konstytucję skillem `speckit-constitution`. Opiera ją na twoim celu, twoich ograniczeniach i stałych zasadach AQUA: najmniejsza pełna zmiana, bramka bezpieczeństwa, rytm testów i design system w projektach z UI.
+
+Na koniec AQUA sprawdza, czy skille `speckit-*` potrzebne pętli funkcji są w `.claude/skills/` i czy git ich nie ignoruje. Jeśli któregoś brakuje, na przykład dlatego, że podczas instalacji nie było sieci, AQUA zgłasza, że duże funkcje są zablokowane, dopóki się tego nie naprawi. Małe zmiany nadal działają. Więcej na stronie [Spec Kit](/pl/docs/concepts/spec-kit).
+
+### Ponytail
+
+AQUA sprawdza, czy skill `ponytail` jest dostępny w twojej sesji. Jeśli nie, prosi, żebyś zainstalował go z oryginalnego źródła, [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail):
+
+```text
+/plugin marketplace add DietrichGebert/ponytail
+/plugin install ponytail@ponytail
+```
+
+Wyjściem awaryjnym jest kopia pliku `AGENTS.md` z Ponytaila w projekcie. Bez jednego z tych dwóch AQUA nie przejdzie do pętli funkcji.
+
+### Design system w projektach z UI
+
+Sam design system powstaje w etapie [Toolkit](/pl/docs/stages/toolkit), kiedy potwierdzisz skille do designu. Do tego czasu init zostawia zaślepkę `DESIGN.md`. Zobacz [Aplikacje webowe](/pl/docs/concepts/web-apps).
+
+## Cold start
+
+Cold start sprawdza, że projekt działa od zera, tak jak zobaczyłby go nowy komputer:
+
+<Steps>
+<Step>
+
+### Czysta instalacja
+
+Instalacja zależności z lockfile’a.
+
+</Step>
+<Step>
+
+### Lint, sprawdzanie typów, build
+
+Trzy sprawdzenia na świeżej instalacji.
+
+</Step>
+<Step>
+
+### Start aplikacji
+
+AQUA uruchamia aplikację tak, jak będzie działać: `docker compose up --build`, jeśli jest w kontenerze, a w przeciwnym razie poleceniem dev albo start. Czeka na health check albo na pierwszą udaną odpowiedź.
+
+</Step>
+<Step>
+
+### Prawdziwe żądanie
+
+AQUA otwiera stronę albo wywołuje endpoint i sprawdza odpowiedź, razem z jednym zapytaniem do bazy danych w obie strony, jeśli baza jest.
+
+</Step>
+<Step>
+
+### Testy jednostkowe i pierwszy test smoke
+
+AQUA uruchamia testy jednostkowe. Potem z tego, co przed chwilą sprawdziła ręcznie, pisze pierwszy test smoke i go uruchamia.
+
+</Step>
+<Step>
+
+### Zamknięcie
+
+AQUA zatrzymuje wszystko i sprawdza, czy zamknęło się czysto.
+
+</Step>
+</Steps>
+
+Wynik każdego kroku widzisz na ekranie. Jeśli któryś krok się nie uda, AQUA usuwa przyczynę i zaczyna cold start od nowa, od pierwszego kroku.
+
+<Callout type="info">
+  Init dostaje status `done` dopiero wtedy, gdy jeden cold start przejdzie od początku do końca bez przerwy.
+</Callout>
+
+## Pierwszy commit i zdalne repozytorium
+
+AQUA commituje szkielet projektu. Potem pyta, czy założyć zdalne repozytorium i zrobić push, a jeśli tak, to u jakiego dostawcy, z jaką widocznością i pod jaką nazwą. Odpowiedź trafia do `git` w pliku stanu, razem z tym, czy AQUA może później sama robić push (`git.autoPush`).
+
+Po pierwszym pushu AQUA ustawia `origin/HEAD` na główną gałąź i to sprawdza. Repozytorium założone przez `git init` nie ma `origin/HEAD`, dopóki się go nie ustawi, a bez niego `/security-review` w pętli funkcji nie zadziała. Zobacz [Git](/pl/docs/concepts/git).
+
+Jeśli w etapie 2 podłączyłeś hosting i na to pozwoliłeś, AQUA robi też pierwsze wdrożenie pustej aplikacji i sprawdza działający adres. Problemy z wdrożeniem wychodzą wtedy na jaw, zanim pojawią się funkcje.
+
+## Co zapisuje
+
+Dokładne drzewo plików zależy od stacku i decyzji o wdrożeniu. Te pliki etap wymienia z nazwy:
+
+<Files>
+  <Folder name=".aqua" defaultOpen>
+    <File name="state.json" />
+  </Folder>
+  <Folder name=".specify" defaultOpen>
+    <Folder name="memory" defaultOpen>
+      <File name="constitution.md" />
+    </Folder>
+  </Folder>
+  <Folder name=".claude">
+    <Folder name="skills">
+      <File name="speckit-*" />
+    </Folder>
+  </Folder>
+  <File name=".gitignore" />
+  <File name=".env.example" />
+  <File name=".dockerignore" />
+  <File name="Dockerfile" />
+  <File name="compose.yaml" />
+  <File name="DESIGN.md" />
+  <File name="README.md" />
+</Files>
+
+Pliki Dockera pojawiają się tylko wtedy, gdy wybrałeś Dockera, a `DESIGN.md` tylko w projektach z UI. W pliku stanu init ustawia `stack.status` na `final`, wypełnia `commands` i `git`, a `stages.init` dostaje status `done`.
+
+## Czego nie robi
+
+Init nie rusza plików, których sam nie stworzył, bez wcześniejszego pytania, i nie działa na istniejącym kodzie. Nie robi pusha, nie zakłada zdalnego repozytorium i nie wdraża bez twojej zgody. Nie dokłada do szkieletu opcjonalnych dodatków i nie przekazuje projektu pętli funkcji, dopóki brakuje Ponytaila.
+
+## Następny etap
+
+AQUA podsumowuje, co powstało i jak to uruchomić, a potem przechodzi do etapu [Toolkit](/pl/docs/stages/toolkit).

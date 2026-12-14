@@ -1,0 +1,106 @@
+---
+title: Security
+seoTitle: "Security gate in Claude Code: skills and secrets"
+description: The security gate for large features, the lighter review for small changes, where its skills come from, what blocks a feature and how AQUA handles secrets.
+icon: ShieldCheck
+---
+
+Security is part of every feature in AQUA, not a phase at the end. A large feature closes only after a security gate on its diff, and a small change gets at least a review of its diff.
+
+## The security gate
+
+On the full diff of a large feature, AQUA runs:
+
+<Steps>
+<Step>
+`differential-review`: a security review of the diff, its blast radius and changed code that no test covers.
+</Step>
+<Step>
+A `semgrep` static analysis scan.
+</Step>
+<Step>
+`/security-review`, Claude Code's built-in review, as an independent second pass.
+</Step>
+<Step>
+The dependency audit (`npm audit`, `pip-audit`, `cargo audit`, `osv-scanner` or the project's own), if any package was added.
+</Step>
+</Steps>
+
+A small change runs the full gate only when it touches untrusted input, authentication, authorization, secrets, file or network access, or dependencies. Otherwise `/security-review` on the diff is enough.
+
+### What blocks a feature
+
+AQUA fixes every high and critical finding before the feature closes, and runs the check that found it again. Medium and low findings go into the feature notes with a decision for each: fix now, open a ticket, or accept with a reason. The feature summary lists the findings and their status.
+
+### Where each step runs
+
+If the project has a `security-reviewer` agent, created in [stage 5](/docs/stages/agents), it runs `differential-review` and the dependency audit. The main session runs the other two steps:
+
+- The Trail of Bits `semgrep` skill asks you to approve its scan plan, and a subagent cannot ask you anything.
+- `/security-review` is the independent second pass, so it does not run in the agent that did the first.
+
+The security reviewer does not edit source files. It reports each finding with its severity, file and line, how it could be exploited and the fix, and ends with a verdict: pass, or blocked with the list of high and critical findings.
+
+### When `/security-review` cannot run
+
+`/security-review` compares the current branch with the default branch on `origin`, so it needs `origin/HEAD` and committed work. AQUA commits the feature's work first. If `origin/HEAD` is missing and a remote exists, it runs `git remote set-head origin <default branch>`. [Stage 3](/docs/stages/init) does this after the first push of a new project.
+
+If there is no remote, or the review reports no changes although the feature changed code, AQUA reviews the feature's own diff by hand, including every new untracked file. The summary then says that `/security-review` did not cover the feature, and why.
+
+## Security skills by phase
+
+AQUA uses what is installed in your session first and proposes the rest in the [toolkit stage](/docs/stages/toolkit). It reads each skill's source before proposing it and names the repository it comes from. You approve every install.
+
+| Phase | Skill | Source | What it does |
+|-------|-------|--------|--------------|
+| Spec | `security-requirement-extraction` | [wshobson/agents](https://github.com/wshobson/agents), plugin `security-scanning` | Turns threats and business context into security requirements and abuse cases in the spec. |
+| Design, API shape | `sharp-edges` | [trailofbits/skills](https://github.com/trailofbits/skills) | Catches footgun APIs, dangerous defaults and misuse-prone config before they are built. |
+| Implementation | `security-and-hardening` | [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills), plugin `agent-skills` | Secure handling of untrusted input, auth, sessions, storage, third-party calls and dependency risk. |
+| Implementation | `security-guidance` plugin | [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official) | A hook that warns at edit time about risky patterns. |
+| After implementation | `differential-review` | [trailofbits/skills](https://github.com/trailofbits/skills) | Security review of the feature diff. |
+| After implementation | `semgrep` | [trailofbits/skills](https://github.com/trailofbits/skills), plugin `static-analysis` | Static analysis scan with SARIF output. Semgrep's own [semgrep/skills](https://github.com/semgrep/skills) is an alternative. |
+| After implementation | `/security-review` | Built into Claude Code | Second, independent pass over the pending changes. |
+| New dependency | Package manager audit | Native tools | Known vulnerabilities and a supply chain check before a package is added. |
+| Each full e2e cycle, before release | `owasp-top-10-testing`, `penetration-testing-with-strix` | [usestrix/strix](https://github.com/usestrix/strix) | Dynamic testing mapped to the OWASP Top 10. |
+| Before an external audit | `audit-prep-assistant` | [trailofbits/skills](https://github.com/trailofbits/skills), plugin `building-secure-contracts` | Gets the codebase ready for review. Its examples lean on smart contract tooling. |
+
+If a skill is missing and you decline to install it, AQUA does the same check by hand, at lower depth, and says that it was done by hand.
+
+The toolkit stage asks which parts of this stack run on every feature and which only before a release, and whether you want dynamic testing with Strix. Dynamic testing only ever targets your project's own local or staging environment, never production and never a third party. AQUA confirms the target URL with you before the first run.
+
+[Stage 3](/docs/stages/init) also adds secret scanning to a new project (`gitleaks` as a pre-commit hook or a CI job) and turns on dependency update alerts on the remote when there is one.
+
+## Secrets
+
+AQUA asks for access to hosting and service accounts so it can do the setup work for you. It treats that access like production credentials.
+
+### How AQUA gets access
+
+AQUA offers three ways, in this order:
+
+<Steps>
+<Step>
+**A CLI login you run yourself**, such as `vercel login`, `flyctl auth login`, `gh auth login`, `wrangler login`, `railway login`, `doctl auth init`, `aws configure sso` or `gcloud auth login`. The token never passes through the conversation. In Claude Code you can type `! <command>` to run it in the session.
+</Step>
+<Step>
+**A gitignored env file you fill in.** AQUA creates the file with the variable names and empty values, tells you which file to open, and waits.
+</Step>
+<Step>
+**Pasted into the chat**, if you choose to. AQUA writes it straight to the gitignored env file and from then on refers to it only by variable name. A pasted key stays in the conversation transcript, so paste a scoped, revocable token.
+</Step>
+</Steps>
+
+### Rules AQUA follows
+
+- Before writing any secret to disk, AQUA confirms that git ignores the target file. In a folder with no git repository yet, it writes `.gitignore` first.
+- A secret never goes into a tracked file, a commit, a spec, the [state file](/docs/concepts/state), a tracker issue, a log line or a command shown in the chat. AQUA never prints one back, and passes secrets to commands through the environment, not as arguments.
+- AQUA asks for the narrowest token that does the job: scoped to a project or resource, with an expiry where the provider offers one. It says which scopes it needs and why.
+- It asks only for the services the project will use, as decided in [stage 2](/docs/stages/deploy), in one request with the variable name for each. You can skip any of them. For a skipped service, AQUA prepares the config and hands you the remaining manual steps.
+- Variable names go into `deploy.secretNames` and, without values, into a committed `.env.example`.
+- AQUA checks access with a read-only call, such as `whoami` or listing projects, before relying on it, and reports connected accounts by service name only.
+- Anything that creates billable resources, changes DNS or deploys to production needs your go-ahead at the time, unless `deploy.autoDeploy` is true.
+- No project agent touches a secret. That stays with the main session and you.
+
+In an [existing project](/docs/existing-project), AQUA reads env files only through a script that prints key names and host names, never values. If it finds a secret committed to the repository, it tells you to rotate it. AQUA does not rewrite git history.
+
+The sources for this page are [`security-stack.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua/references/security-stack.md) and [`secrets.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua/references/secrets.md).

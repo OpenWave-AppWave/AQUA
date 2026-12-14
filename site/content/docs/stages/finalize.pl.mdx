@@ -1,0 +1,92 @@
+---
+title: Finalize
+seoTitle: "Etap finalize: CLAUDE.md, AGENTS.md i README"
+description: Etap 7 spisuje CLAUDE.md, AGENTS.md, README i rejestr decyzji na podstawie tego, co naprawdę powstało. Każde zapisane polecenie najpierw uruchamia.
+icon: Flag
+---
+
+Etap 7 zapisuje instrukcje i dokumentację, które zostają w repo po konfiguracji. Z nich korzystają kolejne sesje Claude Code, inni agenci kodujący i ludzie. AQUA pisze na podstawie tego, co jest w repo, a nie tego, co było w planie, i każde polecenie uruchamia, zanim je zapisze.
+
+Finalize przydaje się na końcu konfiguracji albo po partii funkcji, a potem za każdym razem, gdy zmieniają się konwencje, polecenia, agenci albo architektura. Duża funkcja, która wprowadza konwencję, polecenie albo nowy element architektury, wywołuje go przy zamknięciu. Możesz też uruchomić go wprost:
+
+```text
+/aqua finalize
+```
+
+`/aqua next` nigdy nie uruchamia finalize sam z siebie.
+
+## Co czyta
+
+Zanim zacznie pisać, AQUA czyta [plik stanu](/pl/docs/concepts/state) i samo repo: kod, konstytucję w `.specify/memory/constitution.md`, specyfikacje, `DESIGN.md` i agentów w `.claude/agents/`.
+
+## Co zapisuje
+
+| Plik | Dla kogo | Co zawiera |
+|------|----------|------------|
+| `AGENTS.md` | Agenci kodujący inni niż Claude Code | Opis projektu, instalację i polecenia, styl kodu, instrukcje testowania, kwestie bezpieczeństwa, przebieg pracy. |
+| `CLAUDE.md` | Claude Code, wczytywany w każdej sesji | Importuje `AGENTS.md` przez `@AGENTS.md`, a potem dodaje części dla Claude: agentów, skille, slash commands. |
+| `README.md` | Ludzie | Co robi projekt, jak go uruchomić lokalnie, jak testować i wdrażać, nazwy zmiennych środowiskowych, licencję. |
+| `docs/aqua.md` | Rejestr decyzji | Cel i problem, stack z uzasadnieniem każdej warstwy, wdrożenie, toolkit, zespół agentów, mapowanie trackera, historię funkcji z linkami do specyfikacji. |
+
+### CLAUDE.md
+
+`CLAUDE.md` wczytuje się w każdej sesji, więc każda linia musi zmieniać sposób, w jaki agent pracuje w tym repo. AQUA celuje w mniej niż 100 linii. W środku jest:
+
+- czym jest projekt i dla kogo, w dwóch lub trzech zdaniach,
+- stack z wersjami,
+- polecenia (install, dev, build, lint, typecheck, unit, smoke, e2e) dokładnie tak, jak są zapisane w stanie,
+- układ repo: gdzie leży kod, testy, specyfikacje i migracje,
+- przebieg pracy: funkcje idą przez [pętlę funkcji](/pl/docs/stages/feature), małe zmiany krótką ścieżką, duże funkcje przez pełny Spec Kit, Ponytail zawsze włączony, bramka bezpieczeństwa przed zamknięciem, testy unit i smoke po każdej funkcji, pełne e2e co trzecią dużą funkcję albo gdy kolejka się kończy,
+- konwencje, które naprawdę przyjęto i których nie widać od razu w kodzie,
+- jacy agenci istnieją i kiedy używać którego, oraz które skille do czego służą,
+- twarde zasady: gdzie są sekrety, czego nigdy nie commitować i co wymaga twojej zgody (push, wdrożenie, zapisy w trackerze oraz nowe zależności, jeśli tak zdecydujesz),
+- pułapki znalezione w trakcie budowy.
+
+Pomija wszystko, czego pilnuje linter, wszystko, co wprost wynika z kodu, i ogólne rady.
+
+### AGENTS.md i CLAUDE.md razem
+
+AQUA trzyma jedno źródło prawdy. Wspólna treść trafia do `AGENTS.md`, według konwencji `AGENTS.md` używanej przez różne narzędzia, a `CLAUDE.md` ją importuje. AQUA raz pyta, czy wolisz dwa osobne pliki.
+
+### docs/aqua.md
+
+Rejestr decyzji powstaje z pól `decisions` i `features.history` w pliku stanu.
+
+## Twój tekst zostaje
+
+Jeśli plik już istnieje, AQUA aktualizuje go na miejscu i zostawia to, co ktoś dopisał ręcznie. W pliku, którego AQUA nie utworzyła, pisze tylko między znacznikami `<!-- AQUA START -->` i `<!-- AQUA END -->`. Za pierwszym razem je dodaje i nigdy nie rusza bloku innego narzędzia.
+
+## W przejętym projekcie
+
+<Callout type="info" title="Przejęte projekty">
+W projekcie, który przeszedł przez [etap 0](/pl/docs/stages/adapt), instrukcje AQUA są w `.aqua/AQUA.md`, importowanym jedną linią z `CLAUDE.md` albo `CLAUDE.local.md`. Finalize aktualizuje tylko ten plik. `CLAUDE.md`, `AGENTS.md`, README i `docs/aqua.md` zostawia w spokoju, chyba że o nie poprosisz.
+</Callout>
+
+Kontrola opisana niżej i tak rusza.
+
+## Kontrola
+
+<Steps>
+<Step>
+
+AQUA uruchamia każde polecenie zapisane w dokumentach i sprawdza, czy działa, według tych samych zasad co [rytm testów](/pl/docs/concepts/testing). Kontrole oznaczone jako declined, not run albo mutating pomija i wymienia z nazwy.
+
+</Step>
+<Step>
+
+Sprawdza, czy w żadnym pliku nie ma sekretu, tokena ani prywatnego adresu URL.
+
+</Step>
+<Step>
+
+Sprawdza, czy pliki zgadzają się ze sobą i z plikiem stanu.
+
+</Step>
+<Step>
+
+Oznacza etap jako zakończony i robi commit.
+
+</Step>
+</Steps>
+
+Na koniec AQUA mówi, co zapisała i co masz przeczytać samodzielnie: twarde zasady i listę rzeczy wymagających zgody w `CLAUDE.md`. Ta lista ustala, co czeka na twoją akceptację, więc sprawdź, czy zgadza się z tym, czego chcesz.

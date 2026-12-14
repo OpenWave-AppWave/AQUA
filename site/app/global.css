@@ -1,0 +1,261 @@
+@import 'tailwindcss';
+@import 'fumadocs-ui/css/neutral.css';
+@import 'fumadocs-ui/css/preset.css';
+
+/*
+ * AQUA follows the AppWave brand: white, grey and black only.
+ * Hierarchy comes from luminance and weight, never from hue.
+ * The one colour, --aq-pass, means "this passed" and nothing else.
+ */
+
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-face), ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --color-fd-background: #f4f4f6;
+  --color-fd-foreground: #0b0b10;
+  --color-fd-muted: #e8e8ec;
+  --color-fd-muted-foreground: #575c66;
+  --color-fd-popover: #ffffff;
+  --color-fd-popover-foreground: #1d1f25;
+  --color-fd-card: #ffffff;
+  --color-fd-card-foreground: #0b0b10;
+  --color-fd-border: #d9d9df;
+  --color-fd-primary: #0b0b10;
+  --color-fd-primary-foreground: #ffffff;
+  --color-fd-secondary: #e8e8ec;
+  --color-fd-secondary-foreground: #0b0b10;
+  --color-fd-accent: #e8e8ec;
+  --color-fd-accent-foreground: #0b0b10;
+  --color-fd-ring: #575c66;
+
+
+  --color-aq-base: var(--aq-base);
+  --color-aq-raised: var(--aq-raised);
+  --color-aq-overlay: var(--aq-overlay);
+  --color-aq-line: var(--aq-line);
+  --color-aq-strong: var(--aq-strong);
+  --color-aq-body: var(--aq-body);
+  --color-aq-muted: var(--aq-muted);
+  --color-aq-pass: var(--aq-pass);
+
+  --ease-out-hard: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root {
+  /*
+   * Callouts tell kinds apart by icon and weight, not by hue. Set here, not in @theme:
+   * Fumadocs reads them through var(), and Tailwind only emits @theme values a utility uses.
+   */
+  --color-fd-info: #575c66;
+  --color-fd-warning: #0b0b10;
+  --color-fd-error: #0b0b10;
+  --color-fd-success: #575c66;
+
+  --aq-base: #f4f4f6;
+  --aq-raised: #ffffff;
+  --aq-overlay: #e8e8ec;
+  --aq-line: #d9d9df;
+  --aq-strong: #0b0b10;
+  --aq-body: #33363d;
+  --aq-muted: #575c66;
+  --aq-pass: #047857;
+  --aq-wave: #0b0b10;
+}
+
+.dark {
+  --color-fd-background: #0b0b10;
+  --color-fd-foreground: #e8eaee;
+  --color-fd-muted: #1a1a20;
+  --color-fd-muted-foreground: #99a1af;
+  --color-fd-popover: #111116;
+  --color-fd-popover-foreground: #e8eaee;
+  --color-fd-card: #111116;
+  --color-fd-card-foreground: #ffffff;
+  --color-fd-border: #26262d;
+  --color-fd-primary: #ffffff;
+  --color-fd-primary-foreground: #0b0b10;
+  --color-fd-secondary: #1a1a20;
+  --color-fd-secondary-foreground: #ffffff;
+  --color-fd-accent: #1a1a20;
+  --color-fd-accent-foreground: #ffffff;
+  --color-fd-ring: #99a1af;
+  --color-fd-info: #99a1af;
+  --color-fd-warning: #ffffff;
+  --color-fd-error: #ffffff;
+  --color-fd-success: #99a1af;
+
+  --aq-base: #0b0b10;
+  --aq-raised: #111116;
+  --aq-overlay: #1a1a20;
+  --aq-line: #26262d;
+  --aq-strong: #ffffff;
+  --aq-body: #cdd1d8;
+  --aq-muted: #99a1af;
+  --aq-pass: #6ee7b7;
+  --aq-wave: #ffffff;
+}
+
+.dark #nd-sidebar {
+  --color-fd-muted: #1a1a20;
+  --color-fd-secondary: #1a1a20;
+  --color-fd-muted-foreground: #99a1af;
+}
+
+html {
+  /* Keeps focused controls and anchor targets clear of the sticky header (WCAG 2.4.11). */
+  scroll-padding-top: 4.5rem;
+  scrollbar-gutter: stable;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+html > body[data-scroll-locked] {
+  margin-right: 0px !important;
+  --removed-body-scroll-bar-size: 0px !important;
+}
+
+:where(h1, h2, h3) {
+  text-wrap: balance;
+}
+
+:where(p, li) {
+  text-wrap: pretty;
+}
+
+::selection {
+  background: var(--aq-strong);
+  color: var(--aq-base);
+}
+
+@layer base {
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* Focus is always visible, in the brand's own terms: a solid ring. */
+:where(a, button, [role='tab'], summary, input:not([data-fd-search-dialog-input])):focus-visible {
+  outline: 2px solid var(--aq-strong);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* ---------- The wave: AQUA's one signature motion ---------- */
+
+.aq-wave-draw {
+  stroke-dasharray: var(--len, 2400);
+  stroke-dashoffset: var(--len, 2400);
+  animation: aq-draw 1.6s var(--ease-out-hard) 0.15s forwards;
+}
+
+.aq-node {
+  opacity: 0;
+  animation: aq-node-in 0.4s var(--ease-out-hard) forwards;
+  animation-delay: calc(0.35s + var(--i, 0) * 0.12s);
+}
+
+@keyframes aq-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes aq-node-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The stage panel swaps content in place; @starting-style gives it a short fade. */
+/*
+ * Stage panels share one grid cell, so the section keeps the tallest panel's height and
+ * nothing below moves. The incoming panel fades in; the outgoing one leaves at once.
+ */
+.aq-panel {
+  transition:
+    opacity 0.24s var(--ease-out-hard),
+    translate 0.24s var(--ease-out-hard);
+}
+.aq-panel[data-inactive] {
+  opacity: 0;
+  translate: 0 4px;
+  visibility: hidden;
+  transition: none;
+}
+
+/* The large-feature path fills in as it scrolls into view, where supported. */
+@supports (animation-timeline: view()) {
+  .aq-scroll-grow {
+    transform-origin: top;
+    animation: aq-grow linear both;
+    animation-timeline: view();
+    animation-range: entry 20% cover 55%;
+  }
+}
+
+@keyframes aq-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aq-wave-draw {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .aq-scroll-grow {
+    animation: none;
+    transform: none;
+  }
+  .aq-node {
+    animation: none;
+    opacity: 1;
+  }
+  .aq-panel {
+    transition: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.2s;
+}
+
+/* The home navbar lines up with the page's content column (max-w-6xl, px-5 / px-8). */
+#nd-home-layout {
+  --fd-layout-width: 72rem !important;
+}
+#nd-home-layout #nd-nav > nav > div {
+  padding-inline: 1.25rem;
+}
+@media (min-width: 640px) {
+  #nd-home-layout #nd-nav > nav > div {
+    padding-inline: 2rem;
+  }
+}
+
+/* The open mobile menu is solid, so the hero does not show through it. */
+#nd-home-layout #nd-nav:has(button[aria-expanded='true']) > nav {
+  background-color: var(--aq-base);
+}
+
+@media (max-width: 767px) {
+  html {
+    /* The docs header plus its page bar is taller on phones. */
+    scroll-padding-top: 6.5rem;
+  }
+}

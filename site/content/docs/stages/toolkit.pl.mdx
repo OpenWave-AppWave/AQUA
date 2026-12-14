@@ -1,0 +1,98 @@
+---
+title: Toolkit
+seoTitle: "Etap toolkit: skille, wtyczki i serwery MCP"
+description: Etap 4. AQUA szuka paczek, skilli, wtyczek i serwerów MCP potrzebnych w tym projekcie i instaluje tylko te, które wybierzesz.
+icon: Package
+---
+
+Toolkit wybiera kilka paczek, skilli dla agenta, wtyczek i serwerów MCP, które ułatwią budowę właśnie tego projektu. Każda pozycja musi zasłużyć na swoje miejsce. Długa lista oznacza, że ten etap się nie udał.
+
+## Kiedy rusza
+
+W nowym projekcie toolkit rusza po [init](/pl/docs/stages/init). W przejętym projekcie rusza po scaleniu gałęzi `aqua/adapt`, jeśli wybrałeś, że ma iść od razu. Do zestawu narzędzi możesz wrócić w każdej chwili przez `/aqua toolkit`.
+
+## Czego AQUA szuka
+
+Tam, gdzie się da, AQUA prowadzi research równolegle.
+
+**Paczki.** Na podstawie celu i pierwszej używalnej wersji AQUA wypisuje, czego projekt potrzebuje poza frameworkiem: walidacji, dostępu do danych i migracji, uwierzytelniania, formularzy, stanu, zadań w tle, płatności, e-maili, przechowywania plików, logowania, śledzenia błędów, i18n, obsługi dat i tego, co specyficzne dla twojej dziedziny. Przy każdej pozycji najpierw sprawdza, czy framework albo biblioteka standardowa już to załatwia. Dopiero potem szuka do 3 kandydatów i porównuje ich pod kątem dopasowania, utrzymania (ostatnie wydanie, zaległe zgłoszenia), licencji, rozmiaru paczki lub instalacji, znanych podatności i tego, jak trudno będzie ją później wymienić.
+
+**Skille, wtyczki i serwery MCP.** AQUA szuka tego, co pomoże agentowi budować w twoim stacku:
+
+1. Sprawdza, co jest już zainstalowane w sesji i pasuje do stacku.
+2. Szuka dalej: przez skill `find-skills` (`npx skills find <query>`), jeśli jest dostępny, w marketplace’ach wtyczek Claude Code, wśród skilli i serwerów MCP od producenta frameworka oraz w wyszukiwarce, wpisując nazwę stacku i „agent skill”.
+3. Zawsze uwzględnia: [zestaw bezpieczeństwa](/pl/docs/concepts/security), [zestaw do designu](/pl/docs/concepts/web-apps) w projektach z UI, źródło dokumentacji frameworka (serwer MCP producenta albo skill z dokumentacją), sterownik przeglądarki albo e2e dla aplikacji webowych i narzędzia do twojej bazy danych.
+
+Skille i wtyczki innych autorów działają z uprawnieniami agenta. Zanim AQUA zaproponuje któryś z nich, czyta jego kod źródłowy, podaje oryginalne repozytorium i notuje wszystko, co uruchamia: hooki, skrypty, połączenia sieciowe. Odrzuca to, czego nie dało się sprawdzić, i nie instaluje z mirrorów ani forków, gdy istnieje oryginał.
+
+## Co AQUA ci pokazuje
+
+Wyniki dostajesz jako jedną zwięzłą tabelę na grupę: paczki, skille i wtyczki, serwery MCP. W każdym wierszu jest nazwa, do czego pozycja służy w tym projekcie, skąd pochodzi i główny argument przeciw. Rekomendacja AQUA jest zaznaczona.
+
+Każda tabela oddziela **instaluj teraz** od **dodaj, gdy pojawi się funkcja, która tego potrzebuje**. Większość paczek trafia do drugiej grupy.
+
+## O co pyta AQUA
+
+Toolkit zadaje co najmniej 5 pytań, o to, co w twoim projekcie jest naprawdę otwarte. Typowe pytania:
+
+- której paczki użyć, gdy dwóch kandydatów idzie łeb w łeb, po jednym pytaniu na każdy taki wybór, który ma znaczenie,
+- czy zbudować daną rzecz na bibliotece standardowej, czy wziąć zależność, gdy obie drogi są rozsądne,
+- które z proponowanych skilli i wtyczek innych autorów zainstalować i w jakim zakresie,
+- głębokość zabezpieczeń: które części zestawu bezpieczeństwa idą przy każdej funkcji, a które tylko przed wydaniem, i czy chcesz testów dynamicznych ze Strixem,
+- kierunek wizualny w projektach z UI: których skilli do designu użyć i czy obowiązują ograniczenia marki, na przykład kolory, fonty albo istniejący design system,
+- które serwery MCP podłączyć (dokumentacja, baza danych, przeglądarka, tracker),
+- polityka zależności: przypinanie wersji, automatyczne pull requesty z aktualizacjami, niedozwolone licencje,
+- ile chcesz mieć zainstalowane od razu, a ile dopiero na żądanie.
+
+W projektach z UI skille do designu są domyślnie włączone. Na tym etapie możesz z nich zrezygnować.
+
+## Zakresy instalacji
+
+Skill, wtyczka albo serwer MCP instaluje się w określonym zakresie. Zakres decyduje o tym, kogo i co obejmuje.
+
+| Zakres | Co obejmuje | Kiedy AQUA go używa |
+|--------|-------------|---------------------|
+| project | Ten projekt, współdzielony z zespołem przez repozytorium | Proponowany dla skilli i wtyczek, żeby zespół miał je wspólne. Domyślny dla serwerów MCP. |
+| local | Tylko ten projekt, bez współdzielenia | Dla wtyczek i serwerów MCP, gdy w przejętym projekcie przez AQUA pracujesz tylko ty |
+| user | Każdy projekt na twoim komputerze, na przykład `npx skills add -g` | Tylko po twoim wyraźnym „tak” |
+
+<Callout type="warn" title="Zakres user wymaga twojej wyraźnej zgody">
+  Instalacja w zakresie user działa we wszystkich projektach na twoim komputerze. AQUA mówi o tym, gdy pyta, i instaluje w tym zakresie dopiero po twojej zgodzie.
+</Callout>
+
+## Instalacja i sprawdzenie
+
+AQUA instaluje tylko to, co wybrałeś.
+
+- **Paczki.** AQUA dodaje je menedżerem paczek projektu, uruchamia audyt, a potem lint, sprawdzanie typów oraz testy unit i smoke, żeby potwierdzić, że nic się nie zepsuło.
+- **Skille i wtyczki.** Pochodzą z oryginalnego źródła i trafiają do wybranego zakresu. Komendy z ukośnikiem, takie jak `/plugin install`, musisz wpisać sam, więc AQUA podaje ci dokładne linijki. Potem sprawdza, czy każda pozycja jest widoczna w sesji.
+- **Serwery MCP.** AQUA dodaje je przez `claude mcp add` w zakresie project albo local, gdy przez AQUA pracujesz tylko ty. Sekrety są wskazywane nazwą zmiennej środowiskowej, nigdy wpisywane wprost. AQUA nigdy nie otwiera istniejącego `.mcp.json` bezpośrednio, bo może on zawierać tokeny zapisane otwartym tekstem.
+- **Design system w projektach z UI.** AQUA uruchamia teraz konfigurację design systemu z zestawu do designu i zapisuje `DESIGN.md` w miejsce zaślepki zostawionej przez init.
+
+```bash title="Serwer MCP w zakresie project"
+claude mcp add --scope project <name> …
+```
+
+## Co zapisuje
+
+- Wybrane paczki, skille, wtyczki i serwery MCP, zainstalowane.
+- `toolkit` w pliku stanu z polami `packages`, `skills`, `plugins` i `mcp`, łącznie z pozycjami odłożonymi do czasu, aż będzie ich potrzebować któraś funkcja.
+- Twoje odpowiedzi w `decisions`.
+- `DESIGN.md` w projektach z UI.
+- `stages.toolkit` ze statusem `done` i commit.
+
+## Czego nie robi
+
+Toolkit nie instaluje niczego, czego nie wybrałeś. Nie proponuje skilla ani wtyczki innego autora, jeśli nie mógł przeczytać ich kodu. Nie instaluje paczki z wyprzedzeniem, gdy potrzebuje jej dopiero późniejsza funkcja, chyba że sam o to poprosisz.
+
+## Następny etap
+
+AQUA robi commit i przechodzi do etapu [Agents](/pl/docs/stages/agents), który buduje subagentów projektu ze skilli wybranych tutaj.
+
+## W przejętym projekcie
+
+W projekcie przejętym przez [etap 0](/pl/docs/stages/adapt) kod ma już swoje paczki, więc toolkit nie instaluje żadnej. Każdy kandydat na paczkę trafia do grupy „dodaj, gdy pojawi się funkcja, która tego potrzebuje”. Etap obejmuje skille, wtyczki i serwery MCP i zostawia to, co projekt ma już w folderze `.claude/` i w `.mcp.json`.
+
+Minimum 5 pytań tam nie obowiązuje. AQUA pyta tylko o to, od czego zależy, co zainstaluje teraz. Nie pyta o nic, co projekt już ustalił, na przykład o politykę zależności, ani o to, co rozstrzygnie zakolejkowana funkcja.
+
+Jeśli podczas przejmowania projektu wybrałeś, że toolkit ma ruszyć później, etap ma status `skipped: later`, dopóki nie uruchomisz `/aqua toolkit`.

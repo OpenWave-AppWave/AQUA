@@ -1,0 +1,81 @@
+---
+title: Instalacja AQUA w Claude Code
+description: Jak zainstalować wtyczkę AQUA w Claude Code. Instalacja z marketplace albo ręczne kopiowanie skilli, wymagania i instalacja dla zespołu.
+icon: Download
+---
+
+AQUA to wtyczka do Claude Code z własnym marketplace. Instalujesz ją dwiema komendami w Claude Code.
+
+## Instalacja z marketplace
+
+Wpisz w sesji Claude Code:
+
+```text
+/plugin marketplace add OpenWave-AppWave/AQUA
+/plugin install aqua@aqua
+```
+
+Pierwsza komenda dodaje marketplace AQUA z [repozytorium na GitHubie](https://github.com/OpenWave-AppWave/AQUA). Druga instaluje z niego wtyczkę `aqua`. Od tej chwili masz w sesjach komendę `/aqua`. W menu komend widnieje pod pełną nazwą `/aqua:aqua`. Działają obie.
+
+## Ręczne kopiowanie skilli
+
+Jeśli nie chcesz korzystać z systemu wtyczek, skopiuj katalogi z [`skills/`](https://github.com/OpenWave-AppWave/AQUA/tree/main/skills) do `~/.claude/skills/`.
+
+<Callout type="warn">
+Skopiuj wszystkie. Skille etapów czytają wspólne pliki z `skills/aqua/references/`, więc niepełna kopia nie zadziała.
+</Callout>
+
+```bash
+git clone https://github.com/OpenWave-AppWave/AQUA.git
+mkdir -p ~/.claude/skills
+cp -R AQUA/skills/* ~/.claude/skills/
+```
+
+## Czego AQUA potrzebuje
+
+Potrzebujesz poniższych narzędzi. Gdy brakuje uv albo Ponytaila, AQUA pyta, zanim je doinstaluje, a serwery MCP proponuje etap toolkit. Resztę instalujesz sam.
+
+- Git i środowisko uruchomieniowe wybranego stacku,
+- [`uv`](https://docs.astral.sh/uv/) dla CLI Spec Kit (`specify`) i do łączenia osobnych repozytoriów,
+- Python 3 i bash, do przejęcia istniejącego projektu,
+- [Ponytail](https://github.com/DietrichGebert/ponytail), instalowany z `DietrichGebert/ponytail`,
+- Docker, jeśli wybierzesz konteneryzację,
+- dla rozszerzenia o tracker: serwer MCP Atlassiana (Jira) albo serwer MCP Trello.
+
+Spec Kit nie musisz instalować sam. AQUA uruchamia jego CLI przez `uvx` w przypiętej wersji, więc nic nie trafia do instalacji globalnej. Jeśli przy zakładaniu projektu brakuje Ponytaila, AQUA poprosi cię o instalację:
+
+```text
+/plugin marketplace add DietrichGebert/ponytail
+/plugin install ponytail@ponytail
+```
+
+Jeśli wolisz nie instalować tej wtyczki, AQUA może skopiować do projektu plik `AGENTS.md` z Ponytaila jako zastępstwo. Bez jednego z tych dwóch pętla funkcji nie ruszy.
+
+## Instalacja dla zespołu
+
+Gdy przejmujesz istniejący projekt i wybierasz, że przez AQUA pracuje cały zespół, gałąź z konfiguracją włącza wtyczkę we wspólnym `.claude/settings.json`:
+
+```json title=".claude/settings.json"
+{
+  "extraKnownMarketplaces": {
+    "aqua": { "source": { "source": "github", "repo": "OpenWave-AppWave/AQUA" } }
+  },
+  "enabledPlugins": { "aqua@aqua": true }
+}
+```
+
+AQUA dopisuje te klucze do pliku i zostawia wszystkie, które już w nim są. Potem każda osoba z zespołu instaluje wtyczkę raz:
+
+```bash
+claude plugin install aqua@aqua --scope project
+```
+
+Jeśli w tym projekcie z AQUA korzystasz tylko ty, do `.claude/settings.json` nic nie trafia. Obie opcje opisuje strona [istniejący projekt](/pl/docs/existing-project).
+
+## Aktualizacja i usuwanie
+
+Zainstalowaną wtyczką, także jej aktualizacją i usunięciem, zarządzasz z menu `/plugin` w Claude Code. Przy ręcznej instalacji podmień katalogi w `~/.claude/skills/` na nową wersję. Znowu wszystkie naraz.
+
+## Co dalej
+
+Zacznij projekt według [pierwszych kroków](/pl/docs/quickstart) albo wprowadź do AQUA kod, który już masz – opisuje to strona [istniejący projekt](/pl/docs/existing-project).

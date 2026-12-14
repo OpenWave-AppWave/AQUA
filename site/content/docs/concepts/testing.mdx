@@ -1,0 +1,116 @@
+---
+title: Testing
+seoTitle: "Testing: feature checks, full e2e and known failures"
+description: Which tests AQUA runs after every feature, when it runs the full e2e suite, how known failures work, and the environment checks run with.
+icon: FlaskConical
+---
+
+AQUA runs your project's own commands, the ones recorded in `commands` in the [state file](/docs/concepts/state). It does not close a feature on a red run.
+
+In a new project, a missing command is set up before anything relies on it. In an [adapted project](/docs/existing-project), a command that `checks` marks `declined` or `not run` is skipped and named instead, and only its own queued feature sets it up.
+
+## After every feature
+
+At the end of every feature, small or large, AQUA runs these in order:
+
+<Steps>
+<Step>
+Lint and typecheck, if the project has them, and the contract check if `commands.contract` is set.
+</Step>
+<Step>
+The full unit test suite.
+</Step>
+<Step>
+The smoke tests.
+</Step>
+</Steps>
+
+A feature is not finished while any of these fail. AQUA fixes the cause. It does not delete, skip or weaken a test to get a green run. If a test is wrong, AQUA says so and fixes the test in a visible, separate change.
+
+In a large feature, the tests run through the `test-runner` agent where the project has one. It reports pass and fail counts and, for each failure, the cause and a suggested fix. It never reports a run it did not complete as passed.
+
+### Smoke tests
+
+Smoke tests are a small, fast set that proves the app starts and its critical paths respond. The target is under a minute. [Stage 3](/docs/stages/init) writes the first one from the cold start.
+
+| Project type | What the smoke tests cover |
+|--------------|----------------------------|
+| Server or web app | Boot, the health endpoint, one read and one write through the main flow, login if there is auth |
+| CLI | `--help` and one real command |
+| Library | Import the package and call its main entry point |
+| Mobile or desktop | Build, and launch where the machine can |
+
+## End-to-end tests
+
+Every large feature adds or updates e2e tests for its user-facing behaviour, and runs its own new e2e specs before it closes. In an adapted project without an e2e runner, this step is skipped and named until the runner's queued feature lands.
+
+The full e2e suite is slow, so AQUA batches it:
+
+```mermaid
+flowchart TD
+  a["Large feature done"] --> b["largeSinceE2E + 1"]
+  b --> c{"Counter at 3, or no<br/>large feature queued?"}
+  c -- yes --> d["Run the full e2e suite<br/>reset the counter to 0"]
+  c -- no --> e["Defer and say:<br/>full e2e deferred, 2 of 3"]
+```
+
+- Small changes do not move the counter.
+- When no further large feature waits in `features.queue`, the suite runs, because there is nothing left to batch with.
+- You can ask for a full run at any time. A full run always happens before a release or a production deploy.
+
+When a deferred full run fails, the failure may belong to any feature since the last green run. AQUA bisects by feature, fixes the cause, runs the full suite again, and notes in `features.history` which feature caused it. Results go to `features.lastE2E` and to the feature's history entry.
+
+## What gets a test
+
+Ponytail's rule applies: risky logic ships with a test. That covers branching business rules, money, permissions, data transformations, parsers, and anything that was once a bug. AQUA does not write tests that restate the framework.
+
+A small change adds or adjusts a test when it touches logic that can break. In a large feature, `speckit-tasks` gives each user-facing behaviour a test task, and tests are written with the code, not after it.
+
+## Checks in an adapted project
+
+When [stage 0](/docs/stages/adapt) adapts an existing project, it runs your commands once in a temporary copy and records in `checks` how each one behaved. Each status means something different for later features:
+
+| Status | What happens in a feature |
+|--------|---------------------------|
+| `pass` | It must pass, as above. |
+| `known failures` | AQUA runs it before the first edit and again at the end. It passes when the end run has no failure the before run did not have. |
+| `declined` or `not run: <reason>` | Skipped, and named in every summary. |
+| `mutating` | It changes tracked files, so it runs only when you ask. |
+
+Failures are matched by test name, or for lint by file, rule and message, never by line number. A test that fails at the end but not before runs once more. If it passes then, AQUA reports it as flaky instead of failing the feature.
+
+When a check with known failures passes fully, AQUA sets it to `pass`. A feature that sets up or changes a command runs it and records its real status. A command that is set always runs, whatever an older `not run: not set up` says.
+
+During stage 0 you choose what to do with known failures: fix them first, as small changes at the top of the queue, or leave them. Left ones are tolerated, and new failures still block.
+
+### Before-checks
+
+Stage 0 measured `checks` in a clean copy of your default branch, without env files unless the Run plan copied them in. Your own folder can behave differently.
+
+So before the first edit of the first feature after adapting, AQUA runs every `pass` check once in your folder. A check that fails there before any change fails because of the environment. AQUA says so and asks whether to fix the environment or record the check as `known failures`.
+
+## The check environment
+
+An adapted project also records `checkEnv`. It sets `CI=true` and gives an empty value to every key that points at a remote host or holds a known token, so a test run cannot reach a remote database or service with your real keys.
+
+AQUA finds those keys with a script that reads your env files and prints key names and host names, never values. The Run plan lists the keys before anything runs, and the final summary of stage 0 names them again.
+
+`checkEnv` applies to every project command that the session or an agent runs, not only the checks: dev servers, migrations, seeds, code generators and scripts too.
+
+```bash title="How commands run with checkEnv"
+# one KEY= for each key in checkEnv other than CI
+env CI=true DATABASE_URL= STRIPE_SECRET_KEY= npm test
+
+# a compound command goes inside sh -c after the same prefix
+env CI=true DATABASE_URL= STRIPE_SECRET_KEY= sh -c 'npm run build && npm test'
+```
+
+If you add Claude Code allow rules for these commands, they need the same prefix, for example `Bash(env CI=true DATABASE_URL= STRIPE_SECRET_KEY= npm test *)`.
+
+<Callout type="warn" title="Loaders that override">
+  Most env loaders keep a variable that is already set, so the empty value wins over the one in your `.env` file. A loader that overrides variables (such as `override: true` in dotenv, or compose `env_file`) would put the remote values back. Checks fed by such a loader are recorded as `not run: env loader overrides checkEnv` and never run in your folder, until a queued small change stops the override under test.
+</Callout>
+
+When the work needs a database or service that `checkEnv` blanks, AQUA stops and asks you for a local or test one.
+
+The sources for this page are [`testing.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua/references/testing.md) and [`run-checks.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua-adapt/references/run-checks.md).

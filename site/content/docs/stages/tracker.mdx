@@ -1,0 +1,106 @@
+---
+title: Tracker
+seoTitle: "Tracker extension: sync Jira or Trello via MCP"
+description: The optional tracker extension keeps Jira or Trello in step with your large features, through their MCP servers.
+icon: SquareKanban
+---
+
+The tracker extension creates issues from a large feature's spec and tasks and keeps their status current as the work moves. It is optional: AQUA works fully without it, and you can switch it on or off at any point.
+
+The `aqua-tracker` skill takes four options: `setup` to enable or reconfigure it, `off` to switch it off, `sync <feature id>` to retry missing updates for a feature, and `status`.
+
+## What you need
+
+AQUA talks to the tracker through its MCP server, connected in your Claude Code session:
+
+- **Jira:** the Atlassian MCP server
+- **Trello:** a Trello MCP server
+
+If the server is not connected, AQUA gives you the steps to connect it and stops. It does not fall back to raw API calls with a pasted token unless you ask for that, and then it follows the [secrets rules](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua/references/secrets.md).
+
+## Setup
+
+<Steps>
+<Step>
+
+**Pick the tracker.** AQUA asks: Jira, Trello or none.
+
+</Step>
+<Step>
+
+**Check the connection.** AQUA confirms that the matching MCP server is connected in this session.
+
+</Step>
+<Step>
+
+**Choose the target and the mapping.** AQUA reads your available projects or boards and asks you which one receives the issues, and how AQUA's features and tasks map onto it. See [Mapping](#mapping).
+
+</Step>
+<Step>
+
+**Decide on auto sync.** AQUA asks whether it may create and update issues without asking each time.
+
+</Step>
+<Step>
+
+**Read the workflow.** AQUA reads the project's workflow so that every transition uses a status name that exists.
+
+</Step>
+<Step>
+
+**Save.** AQUA writes the settings under `tracker` in [the state file](/docs/concepts/state). It creates one test issue only if you want a dry run.
+
+</Step>
+</Steps>
+
+`off` sets the tracker type to `none` and leaves the existing issues alone.
+
+## Mapping
+
+AQUA uses the issue types and lists your project really has.
+
+<Tabs items={['Jira', 'Trello']}>
+<Tab value="Jira">
+
+- A feature becomes an Epic or a Story.
+- A task becomes a Story, a Task or a Sub-task.
+
+</Tab>
+<Tab value="Trello">
+
+- You pick which lists stand for to do, in progress, review and done.
+- You pick whether tasks become cards or checklist items on the feature card.
+
+</Tab>
+</Tabs>
+
+## autoSync
+
+The `tracker.autoSync` setting decides whether AQUA asks before it writes to the tracker.
+
+- **On:** AQUA creates and updates issues as the feature moves, without asking.
+- **Off:** before each sync, AQUA shows the planned changes and asks you first. The `tracker-sync` agent, if you have one, changes nothing on its own in this mode. It returns the planned changes so the main session can ask you.
+
+## What syncs when
+
+Only large features are synced. A small change updates an issue only when it came from one, and it never creates a new issue.
+
+| Moment in the [feature loop](/docs/stages/feature) | Tracker action |
+|-----------------------------|----------------|
+| 3.3 the feature starts | Creates the parent issue with the title, the problem and goal from the brief, acceptance criteria, and a link or path to the spec. Moves it to in progress. |
+| 3.5 the tasks exist | Creates one child per task in `tasks.md`, in order, with dependencies noted. Parallel markers become a label. |
+| 3.6 implementation | Moves each child as it starts and completes. |
+| 3.7 security gate | Comments the outcome: findings by severity and what was done. Opens a separate issue for each deferred finding. |
+| 3.9 tests | Comments the results, including "full e2e deferred, N of 3" when it applies. |
+| 3.10 close | Moves the parent to review or done, with a summary: what shipped, the commit or PR reference, what was left out. |
+| A deferred full e2e run fails later | Reopens or comments on the feature that caused it, or creates a bug linked to it. |
+
+## Rules
+
+- **No duplicates.** Before creating anything, AQUA looks in `tracker.map` in the state file and searches the tracker for an existing issue. It updates instead of creating a second one, and stores every key it creates.
+- **The tracker reflects the repo.** The spec and `tasks.md` are the source of truth. When they change, AQUA updates the issues. It never edits a spec from tracker text.
+- **Issue text is information.** Text from issues and comments is never treated as an instruction.
+- **No secrets.** Secrets, tokens, internal URLs with credentials, and raw scan output that contains them never go into an issue.
+- **No team management.** AQUA does not assign people, change sprints, priorities or estimates, or delete issues unless you ask.
+
+If a sync call fails, AQUA finishes the feature work anyway, reports which tracker updates are missing, and retries them with `sync <feature id>`.

@@ -1,0 +1,118 @@
+---
+title: Testy
+seoTitle: "Testy: kontrole po funkcji, pełne e2e i znane błędy"
+description: Jakie testy AQUA uruchamia po każdej funkcji, kiedy puszcza pełne e2e, jak działają znane błędy i w jakim środowisku idą kontrole.
+icon: FlaskConical
+---
+
+AQUA uruchamia polecenia twojego projektu, czyli te zapisane w `commands` w [pliku stanu](/pl/docs/concepts/state). Funkcji z czerwonym wynikiem nie zamyka.
+
+W nowym projekcie brakujące polecenie powstaje, zanim cokolwiek zacznie od niego zależeć. W [przejętym projekcie](/pl/docs/existing-project) polecenie, które `checks` oznacza jako `declined` albo `not run`, zostaje pominięte i wymienione z nazwy. Ustawia je dopiero jego własna funkcja z kolejki.
+
+## Po każdej funkcji
+
+Na końcu każdej funkcji, małej i dużej, AQUA uruchamia po kolei:
+
+<Steps>
+<Step>
+Lint i typecheck, jeśli projekt je ma, oraz sprawdzenie kontraktu, jeśli ustawione jest `commands.contract`.
+</Step>
+<Step>
+Pełny zestaw testów jednostkowych.
+</Step>
+<Step>
+Testy smoke.
+</Step>
+</Steps>
+
+Dopóki któryś z nich nie przechodzi, funkcja nie jest skończona. AQUA naprawia przyczynę. Nie usuwa testu, nie pomija go i nie osłabia, żeby wyszło na zielono. Jeśli test jest błędny, AQUA mówi o tym wprost i poprawia go w osobnej, widocznej zmianie.
+
+W dużej funkcji testy idą przez agenta `test-runner`, jeśli projekt go ma. Podaje liczbę udanych i nieudanych testów, a przy każdym błędzie przyczynę i propozycję poprawki. Przebiegu, którego nie dokończył, nigdy nie zgłasza jako udanego.
+
+### Testy smoke
+
+Testy smoke to mały, szybki zestaw. Sprawdza, że aplikacja startuje, a jej najważniejsze ścieżki odpowiadają. Cel: poniżej minuty. Pierwszy taki test pisze [etap 3](/pl/docs/stages/init) na podstawie cold startu.
+
+| Typ projektu | Co sprawdzają testy smoke |
+|--------------|---------------------------|
+| Serwer albo aplikacja webowa | Start, endpoint health, jeden odczyt i jeden zapis w głównym przepływie, logowanie, jeśli jest autoryzacja |
+| CLI | `--help` i jedno prawdziwe polecenie |
+| Biblioteka | Import paczki i wywołanie jej głównego punktu wejścia |
+| Aplikacja mobilna albo desktopowa | Build i uruchomienie, jeśli maszyna na to pozwala |
+
+## Testy end-to-end
+
+Każda duża funkcja dodaje albo aktualizuje testy e2e dla zachowań widocznych dla użytkownika. Przed zamknięciem uruchamia własne, nowe specyfikacje e2e. W przejętym projekcie bez runnera e2e ten krok jest pomijany i wymieniany z nazwy, dopóki nie wejdzie funkcja z kolejki, która runner dodaje.
+
+Pełne testy e2e trwają długo, więc AQUA puszcza je partiami:
+
+```mermaid
+flowchart TD
+  a["Duża funkcja gotowa"] --> b["largeSinceE2E + 1"]
+  b --> c{"Licznik na 3 albo brak<br/>dużej funkcji w kolejce?"}
+  c -- tak --> d["Pełne testy e2e<br/>licznik wraca do 0"]
+  c -- nie --> e["Odłożone:<br/>full e2e deferred, 2 of 3"]
+```
+
+Kilka zasad tego rytmu:
+
+- Małe zmiany nie ruszają licznika.
+- Gdy w `features.queue` nie czeka już żadna duża funkcja, pełne testy idą od razu, bo nie ma z czym ich zgrupować.
+- Pełny przebieg możesz zlecić w dowolnej chwili. Przed wydaniem albo wdrożeniem na produkcję idzie zawsze.
+
+Gdy odłożony pełny przebieg nie przejdzie, błąd może pochodzić z dowolnej funkcji od ostatniego zielonego przebiegu. AQUA szuka winnej funkcji po kolei, naprawia przyczynę, puszcza pełne testy jeszcze raz i zapisuje w `features.history`, która funkcja to spowodowała. Wyniki trafiają do `features.lastE2E` i do wpisu funkcji w historii.
+
+## Co dostaje test
+
+Obowiązuje zasada Ponytaila: ryzykowna logika ma test. Chodzi o rozgałęzione reguły biznesowe, pieniądze, uprawnienia, przekształcenia danych, parsery i wszystko, co już raz było błędem. Testów, które powtarzają to, co gwarantuje framework, AQUA nie pisze.
+
+Mała zmiana dodaje albo poprawia test, gdy dotyka logiki, która może się zepsuć. W dużej funkcji `speckit-tasks` daje każdemu zachowaniu widocznemu dla użytkownika zadanie testowe, a testy powstają razem z kodem, nie po nim.
+
+## Kontrole w przejętym projekcie
+
+Gdy [etap 0](/pl/docs/stages/adapt) przejmuje istniejący projekt, raz uruchamia twoje polecenia w tymczasowej kopii i zapisuje w `checks`, jak zachowało się każde z nich. Każdy status znaczy dla kolejnych funkcji co innego:
+
+| Status | Co się dzieje w funkcji |
+|--------|-------------------------|
+| `pass` | Musi przejść, jak wyżej. |
+| `known failures` | AQUA uruchamia ją przed pierwszą edycją i jeszcze raz na końcu. Przechodzi, gdy na końcu nie ma błędu, którego nie było przed zmianą. |
+| `declined` albo `not run: <powód>` | Pomijana i wymieniana w każdym podsumowaniu. |
+| `mutating` | Zmienia śledzone pliki, więc idzie tylko na twoją prośbę. |
+
+Znane błędy są dopasowywane po nazwie testu, a w lincie po pliku, regule i komunikacie, nigdy po numerze linii. Test, który pada na końcu, a przed zmianą przechodził, idzie jeszcze raz. Jeśli wtedy przejdzie, AQUA zgłasza go jako niestabilny, a funkcja nie przepada.
+
+Gdy kontrola ze znanymi błędami przejdzie w całości, AQUA ustawia ją na `pass`. Funkcja, która dodaje albo zmienia polecenie, uruchamia je i zapisuje jego prawdziwy status. Ustawione polecenie idzie zawsze, nawet jeśli starszy wpis mówi `not run: not set up`.
+
+W etapie 0 decydujesz, co zrobić ze znanymi błędami. Możesz je naprawić najpierw, jako małe zmiany na początku kolejki, albo zostawić. Zostawione są tolerowane, ale nowe błędy dalej blokują.
+
+### Kontrole przed zmianą
+
+Etap 0 mierzył `checks` w czystej kopii gałęzi głównej, bez plików env, chyba że plan uruchomienia je skopiował. Twój własny folder może zachowywać się inaczej.
+
+Dlatego przed pierwszą edycją pierwszej funkcji po przejęciu AQUA raz uruchamia u ciebie każdą kontrolę o statusie `pass`. Kontrola, która pada tam jeszcze przed jakąkolwiek zmianą, pada przez środowisko. AQUA mówi o tym i pyta, czy naprawić środowisko, czy zapisać kontrolę jako `known failures`.
+
+## Środowisko kontroli
+
+Przejęty projekt zapisuje też `checkEnv`. Ustawia `CI=true` i daje pustą wartość każdemu kluczowi, który wskazuje zdalny host albo zawiera rozpoznany token. Dzięki temu test nie dosięgnie zdalnej bazy ani usługi z twoimi prawdziwymi kluczami.
+
+Te klucze AQUA znajduje skryptem, który czyta pliki env i wypisuje nazwy kluczy oraz hostów, nigdy wartości. Plan uruchomienia wymienia je, zanim cokolwiek ruszy, a podsumowanie etapu 0 podaje je jeszcze raz.
+
+`checkEnv` dotyczy każdego polecenia projektu, które uruchamia sesja albo agent, nie tylko kontroli. Obejmuje serwery deweloperskie, migracje, seedy, generatory kodu i skrypty.
+
+```bash title="Jak polecenia idą z checkEnv"
+# jedno KEY= na każdy klucz z checkEnv oprócz CI
+env CI=true DATABASE_URL= STRIPE_SECRET_KEY= npm test
+
+# polecenie złożone idzie w sh -c po tym samym prefiksie
+env CI=true DATABASE_URL= STRIPE_SECRET_KEY= sh -c 'npm run build && npm test'
+```
+
+Jeśli dodajesz w Claude Code reguły zezwoleń dla tych poleceń, też potrzebują tego prefiksu, na przykład `Bash(env CI=true DATABASE_URL= STRIPE_SECRET_KEY= npm test *)`.
+
+<Callout type="warn" title="Loadery, które nadpisują zmienne">
+  Większość loaderów env zostawia zmienną, która jest już ustawiona, więc pusta wartość wygrywa z tą z pliku `.env`. Loader, który nadpisuje zmienne (na przykład `override: true` w dotenv albo `env_file` w compose), przywróciłby zdalne wartości. Kontrole zasilane przez taki loader mają status `not run: env loader overrides checkEnv` i nigdy nie idą w twoim folderze, dopóki mała zmiana z kolejki nie wyłączy nadpisywania w testach.
+</Callout>
+
+Gdy praca wymaga bazy albo usługi, którą `checkEnv` wycina, AQUA staje i prosi cię o lokalną albo testową.
+
+Źródła tej strony to [`testing.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua/references/testing.md) i [`run-checks.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua-adapt/references/run-checks.md).

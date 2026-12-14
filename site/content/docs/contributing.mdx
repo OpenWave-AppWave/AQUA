@@ -1,0 +1,125 @@
+---
+title: Contributing
+seoTitle: "Contributing to AQUA: branches, PRs and evidence"
+description: How to propose a change to AQUA itself, from the branch name and pull request title to the evidence a skill change needs.
+icon: GitPullRequest
+---
+
+AQUA is developed in the open at [OpenWave-AppWave/AQUA](https://github.com/OpenWave-AppWave/AQUA). This page is about changing AQUA itself. To use AQUA in your own project, start with the [quickstart](/docs/quickstart).
+
+## What is in the repository
+
+<Files>
+  <Folder name=".claude-plugin">
+    <File name="plugin.json" />
+    <File name="marketplace.json" />
+  </Folder>
+  <Folder name="skills" defaultOpen>
+    <Folder name="aqua" />
+    <Folder name="aqua-adapt" />
+    <Folder name="aqua-discover" />
+    <Folder name="aqua-deploy" />
+    <Folder name="aqua-init" />
+    <Folder name="aqua-toolkit" />
+    <Folder name="aqua-agents" />
+    <Folder name="aqua-feature" />
+    <Folder name="aqua-finalize" />
+    <Folder name="aqua-tracker" />
+  </Folder>
+  <Folder name="site" />
+  <File name="README.md" />
+  <File name="README.pl.md" />
+  <File name="LICENSE" />
+</Files>
+
+`skills/` is the plugin: the router in `skills/aqua/` with the shared references, and one folder per stage. `site/` is this documentation site.
+
+## Branches
+
+Every change starts from an issue. Open one, or pick an existing one, and name the branch after it:
+
+```text
+<type>/<issue-number>-<short-description>
+```
+
+For example `fix/42-security-review-without-remote`. Keep one change per pull request. Never push to `main`. Pull requests are merged with squash merge only.
+
+## Pull request titles
+
+The title follows Conventional Commits:
+
+```text
+<type>(<scope>): <description>
+```
+
+| Types | Scopes |
+|-------|--------|
+| `feat`, `fix`, `docs`, `test`, `ci`, `chore`, `refactor` | `router`, `adapt`, `discover`, `deploy`, `init`, `toolkit`, `agents`, `feature`, `finalize`, `tracker`, `protocol`, `plugin`, `evals`, `readme` |
+
+A breaking change gets `!` after the scope, as in `feat(feature)!: <description>`.
+
+A change under `skills/` changes how the agent behaves, so it is `feat` or `fix`, never `docs`. Two titles from the project's history:
+
+```text
+feat(adapt): take over existing projects as stage 0
+fix(feature): keep the security review working without origin/HEAD
+```
+
+## Pull request body
+
+The body has four sections:
+
+```md title="Pull request body"
+## What and why
+
+<what changes and the reason>
+
+Closes #<issue-number>
+
+## Agent behavior change
+
+<what Claude does differently after this change>
+
+## Evidence
+
+<an eval, or a transcript of a real run>
+
+## Checklist
+
+- [ ] ...
+```
+
+### Evidence for skill changes
+
+A pull request that changes anything under `skills/` includes evidence that the new behaviour works: an eval, or a transcript of a real run. A test project you can throw away afterwards is a good place for that run.
+
+### Validation
+
+Every pull request must pass plugin validation. Run it from the repository root before you open one:
+
+```bash
+claude plugin validate . --strict
+```
+
+## README and docs
+
+- `README.pl.md` changes together with `README.md`.
+- This site summarizes `skills/`, and `skills/` stays the source of truth. A change to a skill updates the matching docs page, in English and in Polish.
+
+The site lives in `site/` and runs on Next.js with Fumadocs. Pages are in `site/content/docs`: `<slug>.mdx` for English and `<slug>.pl.mdx` for Polish. To run it locally:
+
+```bash
+cd site && npm install && npm run dev
+```
+
+## Releases and the version
+
+Maintainers set the plugin version when they publish a release. Leave `version` in `.claude-plugin/plugin.json` as it is in your pull request.
+
+## Third-party skills
+
+The third-party skills and plugins AQUA recommends belong to their authors. AQUA does not bundle them and installs each one from its original repository, so changes to those skills go to their own repositories, not to AQUA.
+
+## Authors and license
+
+AQUA is written by Mateusz Cieśliński ([PyMati](https://github.com/PyMati)) and Antoni Łubisz ([lubisz03](https://github.com/lubisz03)), co-author of the Jira extension. It is released under the [MIT license](https://github.com/OpenWave-AppWave/AQUA/blob/main/LICENSE).

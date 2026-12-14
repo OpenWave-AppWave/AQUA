@@ -1,0 +1,92 @@
+---
+title: Finalize
+seoTitle: "Finalize stage: CLAUDE.md, AGENTS.md and README"
+description: Stage 7 writes CLAUDE.md, AGENTS.md, the README and a decision record from what was actually built, and checks every command it writes down.
+icon: Flag
+---
+
+Stage 7 writes the instructions and docs that outlive the setup: what future Claude Code sessions, other coding agents and people need to know to work in the repo. It writes from what is in the repo, not from what was planned, and it runs every command before writing it down.
+
+Finalize is meant for the end of the setup or a feature batch, and for whenever conventions, commands, agents or architecture change. A large feature that introduces a convention, a command or a new part of the architecture calls it on close. You can also run it by name:
+
+```text
+/aqua finalize
+```
+
+`/aqua next` never runs finalize on its own.
+
+## What it reads
+
+Before it writes, AQUA reads [the state file](/docs/concepts/state) and the repo itself: the code, the constitution in `.specify/memory/constitution.md`, the specs, `DESIGN.md` and the agents in `.claude/agents/`.
+
+## What it writes
+
+| File | For | What goes in |
+|------|-----|--------------|
+| `AGENTS.md` | Coding agents other than Claude Code | Project overview, setup and commands, code style, testing instructions, security considerations, the workflow. |
+| `CLAUDE.md` | Claude Code, loaded every session | Imports `AGENTS.md` with `@AGENTS.md`, then adds the Claude-specific parts: agents, skills, slash commands. |
+| `README.md` | People | What the project does, how to run it locally, how to test and deploy, the environment variables by name, the licence. |
+| `docs/aqua.md` | The record of decisions | Goal and problem, the stack with a reason for each layer, deployment, the toolkit, the agent team, the tracker mapping, the feature history with spec links. |
+
+### CLAUDE.md
+
+`CLAUDE.md` is loaded in every session, so every line must change how an agent works in the repo. AQUA aims for under 100 lines and covers:
+
+- what the project is and who it is for, in two or three sentences
+- the stack with versions
+- the commands (install, dev, build, lint, typecheck, unit, smoke, e2e), exactly as recorded
+- the layout: where source, tests, specs and migrations live
+- the workflow: features go through the [feature loop](/docs/stages/feature), with the lean path for small changes, full Spec Kit for large features, Ponytail always on, the security gate before close, unit and smoke tests after every feature and the full e2e suite every third large feature or when the queue ends
+- conventions that were actually adopted and are not obvious from the code
+- which agents exist and when to use each, and which skills to use for what
+- hard rules: where secrets live, what must never be committed, and what needs your go-ahead (push, deploy, tracker writes, and new dependencies if you asked for that)
+- known gotchas found during the build
+
+It leaves out anything a linter enforces, anything the code states plainly, and generic advice.
+
+### AGENTS.md and CLAUDE.md together
+
+AQUA keeps one source of truth. The shared content goes into `AGENTS.md`, following the cross-tool `AGENTS.md` convention, and `CLAUDE.md` imports it. AQUA asks you once whether you would rather keep two separate files.
+
+### docs/aqua.md
+
+The decision record is generated from `decisions` and `features.history` in the state file.
+
+## Your own text stays
+
+If a file already exists, AQUA updates it in place and keeps what you wrote by hand. In a file AQUA did not create, it writes only between `<!-- AQUA START -->` and `<!-- AQUA END -->` markers, adds them the first time, and never touches another tool's block.
+
+## In an adapted project
+
+<Callout type="info" title="Adapted projects">
+In a project that came in through [stage 0](/docs/stages/adapt), AQUA's instructions live in `.aqua/AQUA.md`, imported by one line from `CLAUDE.md` or `CLAUDE.local.md`. Finalize updates only that file. It leaves `CLAUDE.md`, `AGENTS.md`, the README and `docs/aqua.md` alone unless you ask for them.
+</Callout>
+
+The check below still runs.
+
+## The check
+
+<Steps>
+<Step>
+
+AQUA runs every command written into the docs and confirms it works, under the same rules as the [testing cadence](/docs/concepts/testing). Checks marked declined, not run or mutating are skipped and named.
+
+</Step>
+<Step>
+
+It confirms that no secret, token or private URL appears in any of the files.
+
+</Step>
+<Step>
+
+It confirms the files agree with each other and with the state file.
+
+</Step>
+<Step>
+
+It marks the stage done and commits.
+
+</Step>
+</Steps>
+
+At the end AQUA tells you what it wrote and what to read through yourself: the hard rules and the go-ahead list in `CLAUDE.md`. The go-ahead list sets what waits for your approval, so make sure it matches what you want.

@@ -1,0 +1,216 @@
+---
+title: Existing project
+seoTitle: Use Claude Code on an existing codebase with AQUA
+description: "Bring an existing project into AQUA in Claude Code: it runs your checks in a copy, records known failures, sets up Spec Kit and puts it all on one branch."
+icon: FolderGit2
+---
+
+Run `/aqua` in a project that already has code, and AQUA adapts it instead of building it from scratch. This is stage 0, [`aqua-adapt`](/docs/stages/adapt). It replaces the discover, deploy and init stages. Once it is done, the project works like one AQUA built: same state file, same commands, same [feature loop](/docs/concepts/feature-loop).
+
+```text
+/aqua
+```
+
+If you already know what to work on first, pass it along. It becomes the first piece of work in the queue, behind only the known-failure fixes and the unit test runner, if you choose those:
+
+```text
+/aqua <what to work on first>
+```
+
+Adapting needs Git, Python 3 and bash, and [uv](https://docs.astral.sh/uv/) for the Spec Kit CLI. See [Installation](/docs/installation).
+
+## When it runs
+
+`/aqua` starts the adapt stage when the folder holds code (source files or a package manifest, here or one folder down) and there is no `.aqua/state.json`. You can also ask in plain words, for example "add AQUA to this repo".
+
+If you start in a subfolder, AQUA covers the whole repository and puts its state file at the git root. If a state file already exists and has no `adapt` block, AQUA built the project itself, and `/aqua` runs the normal stages instead.
+
+## The five steps
+
+You approve two plans. Every other question is a real decision about your project.
+
+```mermaid
+flowchart TD
+    survey["1. Survey<br/>What AQUA found"] --> run["2. Run plan<br/>you approve"]
+    run --> questions["3. Questions"]
+    questions --> change["4. Change plan<br/>you approve"]
+    change --> land["5. Landing<br/>and summary"]
+```
+
+<Steps>
+<Step>
+### Survey
+
+AQUA reads the project as it is and runs nothing except git, its env scanner, a secret scan and `docker compose config` with interpolation turned off. It trusts CI first, then the project's scripts (package.json, Makefile, justfile, pyproject, composer.json), then the README, because CI shows what really runs.
+
+You get one summary, **What AQUA found**:
+
+1. What the project is: name, purpose, users and type, filled in from the README and the code. You correct it.
+2. The parts and the stack, with versions.
+3. The commands (install, dev, build, lint, typecheck, unit, smoke, e2e, audit), each with the file it came from. A command nothing defines stays empty. AQUA does not invent one.
+4. Deploy as found: Dockerfile, compose, platform config, infrastructure code, CI deploy jobs. AQUA reads them and never runs them.
+5. Your AI setup and specs: CLAUDE.md, AGENTS.md, `.claude/`, `.mcp.json`, Cursor and Copilot rules, `.specify/` and other spec tools. All of it stays.
+6. Red flags, each in one line with what AQUA does about it, such as a secret in a tracked file or a key that points at a remote database.
+</Step>
+<Step>
+### Run plan
+
+Before anything runs, AQUA shows the **Run plan** and waits for one yes. For each command it lists the source, what the command reaches (network, Docker, files), the install hooks it runs, the keys it blanks and a rough duration.
+
+The checks run in a temporary copy of your default branch as committed. If your checkout is on another branch or has uncommitted work, AQUA says that the checks cover the default branch only. If your local default branch is behind `origin`, it says that too.
+
+Each check ends with a status: `pass`, `known failures`, `not run: <reason>`, `declined` or `mutating`. For known failures the summary shows what fails: test names, or file, rule and message for lint. The [testing page](/docs/concepts/testing) explains what each status means for later features.
+</Step>
+<Step>
+### Questions
+
+AQUA asks only what applies, usually four to six questions:
+
+- What the project is for, when the README and the code do not say.
+- What to do with known failures: fix them first, or leave them.
+- What a skipped check needs, for example a test database: provide it now and AQUA reruns the check, queue a small change that provides it, or keep it skipped.
+- Who works through AQUA here: the whole team, or just you.
+- How changes land: through pull requests or straight to the default branch. AQUA confirms the conventions it found rather than asking for them.
+- Which spec tool to use, only when another one is already in use or Spec Kit has no Claude integration.
+- Whether to connect the frontend and backend, when one calls the other with no shared contract, or when the project is a backend that serves an API with no contract file. See [API contract](/docs/concepts/api-contract).
+- Which missing tooling to queue, from what is actually missing: a unit test runner, a smoke test, an e2e runner, secret scanning, `.env.example`, a lockfile, or a baseline for lint or typecheck with known failures.
+- What to work on first, unless you already said.
+</Step>
+<Step>
+### Change plan
+
+AQUA shows the **Change plan** and waits for one yes. It lists what is added, what is modified (one line each), what is installed outside the folder (uv if missing, Spec Kit through uvx, the Ponytail plugin) and what stays untouched: your code, CI, deploy and the team's instruction files. It also shows the queue, which you can reorder.
+
+Then AQUA writes its files on a new branch, `aqua/adapt`, in a second temporary copy. The branch touches only:
+
+- `.aqua/`: the [state file](/docs/concepts/state) and `.aqua/AQUA.md`, AQUA's instructions for this project
+- `.specify/` and `.claude/skills/speckit-*`: [Spec Kit](/docs/concepts/spec-kit)
+- one import line, `@.aqua/AQUA.md`, at the end of CLAUDE.md
+- the plugin keys in `.claude/settings.json`
+
+Your answer to "who works through AQUA" decides the last two:
+
+<Tabs items={['Whole team', 'Just you']}>
+<Tab value="Whole team">
+The import line goes into CLAUDE.md and the plugin is turned on in the shared `.claude/settings.json`. Each teammate installs it once:
+
+```bash
+claude plugin install aqua@aqua --scope project
+```
+</Tab>
+<Tab value="Just you">
+The import line goes into your own `CLAUDE.local.md`, and AQUA adds that file to the repository's exclude file, so the team's `.gitignore` stays as it is. Claude Code asks before writing under `.git/`. AQUA recommends this option when CLAUDE.md exists but git ignores it or does not track it.
+</Tab>
+</Tabs>
+
+In both cases `.aqua/` and Spec Kit's files are committed. Once the branch is merged, teammates' Claude Code sessions list the `speckit-*` skills, and nothing else changes for them.
+</Step>
+<Step>
+### Landing and summary
+
+AQUA asks two questions together: how the branch lands, and whether the toolkit and agents stages run next or later. Then it lands the branch and shows the summary: one line per part, each check with its status, the keys it blanks, what was added, the queue, and the actions only you can take, such as rotating a committed key, turning on branch protection or adding a CI secret.
+
+The summary ends with exact **Undo** and **Next** lines. The adapt stage stops there and waits for you.
+</Step>
+</Steps>
+
+## Rules AQUA follows while adapting
+
+They are written into the aqua-adapt skill.
+
+- **Your folder stays as it is until you say yes.** That covers its files, its branch, your uncommitted work and your env files. Four things touch it, each with its own yes: the first commit of a folder with no git, a join of separate repositories, the `CLAUDE.local.md` line and exclude entry for just you, and merging the branch.
+- **Checks run in a temporary copy.** The copy is a git worktree of the default branch. It holds only committed files and no installed dependencies, as in CI. It is removed when no check is left to rerun, and its temporary folder at the end. If a command writes into your folder by mistake, AQUA stops and removes only the new paths, with your yes.
+- **AQUA does not read secret values.** Env files, `.mcp.json`, `.npmrc`, `.yarnrc.yml` and `.pypirc` are read only through [`env-scan.py`](/docs/stages/adapt#env-scanpy), which prints key names and hosts, never values. Committed config that names a host, such as `config/database.yml`, is never opened. AQUA extracts host names from it instead.
+- **Remote keys are blanked during checks.** Every check runs with `CI=true` and an empty value for each key that points at a remote host or holds a known token. The Run plan lists those keys. Every project command AQUA runs later keeps them empty, and work that needs one of those services stops and asks you for a local or test one.
+- **Known failures are recorded.** What fails today is written down by name. Later features may not add a new failure to that check.
+- **Nothing that works today changes.** Fixes and missing tooling become queued features that go through the feature loop.
+- **Dangerous scripts never run.** Scripts that deploy, publish, release, migrate, seed or reset data are skipped. If an install hook does any of that, the install runs with hooks off.
+- **Your team's rules win.** Files AQUA did not create keep their content, and where a team rule and an AQUA rule differ, the team rule wins.
+
+<Callout type="warn" title="AQUA does not rewrite history">
+If the survey finds a secret in a tracked file, AQUA reports it and adds "rotate it" to your list of actions. It does not remove the secret from git history.
+</Callout>
+
+## How the branch lands
+
+The options depend on how changes land in your project, which you confirmed in the questions. When only one option is left, AQUA tells you instead of asking.
+
+- **Merge now**, only when changes land straight on the default branch. If your folder has the default branch checked out, AQUA runs a fast-forward merge there. If another branch is checked out, or your uncommitted work blocks the merge, you get the command to run when you are ready:
+
+  ```bash
+  git switch <default branch> && git merge --ff-only --no-overwrite-ignore aqua/adapt
+  ```
+
+- **Open a pull request**, when changes land through pull requests and the project has a remote. AQUA pushes the branch and opens the pull request only after your yes. Work continues with `/aqua` after it is merged, because the default branch has no AQUA state until then.
+- **Leave it** for you to review. AQUA gives the commands that fit your project. For pull requests that is `git push -u <remote> aqua/adapt` and a pull request; with no remote yet, adding one comes first. AQUA never offers a local merge that skips your team's pull requests.
+
+While the branch waits, `/aqua` offers to merge it or discard it, or points to its pull request. To drop it yourself:
+
+```text
+/aqua discard
+```
+
+## What comes next
+
+Once the branch is merged, continue with either command:
+
+```text
+/aqua
+/aqua <your change>
+```
+
+`/aqua` runs the toolkit and agents stages first if you chose to run them next, then works through the queue. `/aqua <your change>` does the same and puts your change first. If you chose "later", run `/aqua toolkit` or `/aqua agents` any time.
+
+The checks were measured in a clean copy. So before the first edit of the first feature, AQUA runs every `pass` check once in your folder. A check that fails there before any change fails because of your environment. AQUA says so and asks whether to fix the environment or record it as a known failure.
+
+## Undo
+
+The summary ends with the exact undo commands for your run. They follow these rules:
+
+- **Not merged:** delete the branch with `git branch -D aqua/adapt`.
+- **Merged:** revert AQUA's commits by their exact hashes, `git revert --no-edit <default branch tip before>..<aqua/adapt tip>`. This keeps any later work. AQUA never suggests `git reset --hard`.
+- **Just you:** remove the line in `CLAUDE.local.md` and the exclude entry.
+- **After a first import:** remove `.git` only if AQUA ran `git init`, otherwise `git update-ref -d HEAD`. Remove `.gitignore` only if AQUA created it.
+- **After a join:** the original repositories are in `<folder>-before-aqua`.
+
+## Run it again
+
+To re-check the commands of an adapted project, run the stage again:
+
+```text
+/aqua adapt
+```
+
+AQUA finds the commands again, shows a new Run plan and runs them in a temporary copy. The result goes on a fresh `aqua/adapt` branch that changes only `commands`, `checks` and `checkEnv` in the state file, refills `.aqua/AQUA.md` and records the refresh with its date in `decisions`. AQUA never adds a known failure without your yes for that check. If a setup step was refused the first time, such as the settings keys or Spec Kit, AQUA offers it again. The branch lands as before, and the Undo line covers only the refresh.
+
+If a run stops part way, `/aqua` resumes it. AQUA first removes the temporary copies the stopped run left behind, then continues from the last step it committed.
+
+## Special cases
+
+<Accordions>
+<Accordion title="Spec Kit is already set up">
+AQUA keeps your constitution, specs and templates, and adds only what is missing. Specs in `specs/` with unchecked tasks are offered as queue items that continue their spec folder.
+
+If you use another spec tool, such as an `openspec/`, `.kiro/` or BMAD folder, AQUA asks how to go on. Its recommendation: new large features use Spec Kit, and the old specs stay as read-only input.
+</Accordion>
+<Accordion title="No git, or a repository with no commits">
+AQUA shows what is there: the file count, the largest folders, and files that look like secrets or data, such as keys and certificates, credential JSON files, env files, databases and dumps, and anything over 10 MB.
+
+It proposes a `.gitignore` for your stack, or the lines to add to the one you have, never replacing it. Committing any of the files it named needs its own yes. After your yes it runs `git init -b main` if needed and commits the rest as "Import existing code". If you say no, AQUA stops: it needs a first commit, and nothing was written.
+</Accordion>
+<Accordion title="Frontend and backend in separate repositories">
+Run `/aqua` in the folder that holds both repositories. AQUA offers two choices: join them into one repository that keeps each one's full history, or keep them apart and adapt each one on its own. Either way it can then queue a feature that puts a shared API contract between them. See [API contract](/docs/concepts/api-contract).
+</Accordion>
+<Accordion title="Monorepo">
+AQUA finds each app or package with its own manifest, with its role (web, api, worker, shared, infra), and records them as parts of one project. Commands for several parts use your project's own runner, such as a workspace tool or a Makefile target.
+
+Turborepo's cache is pointed into the temporary copy, so your own `.turbo/` stays untouched. A repository nested inside yours and not tracked by it is left alone and named in the survey.
+</Accordion>
+<Accordion title="Tests already fail">
+Failing checks are recorded as known failures, with the failing test names. You choose to fix them first, queued at the top as small changes, or to leave them. Left alone, they are tolerated, and new failures still block a feature.
+
+A failure that happens only on your machine while CI on the default branch is green is recorded as `not run: needs <what>`, not as a known failure. Without CI to compare, a failure counts as a known failure. Tests that reset or migrate a database that is not a dedicated test database run only after you agree, or are marked `not run: needs a test database`.
+</Accordion>
+</Accordions>
+
+For the full reference of what the stage reads, runs and writes, see [Stage 0: adapt](/docs/stages/adapt).

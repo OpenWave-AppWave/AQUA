@@ -1,0 +1,148 @@
+---
+title: Kontrakt API
+seoTitle: "Kontrakt API: połączenie frontendu z backendem"
+description: "Frontend i backend bez wspólnego kontraktu: połącz repozytoria albo zostaw je osobno, a potem zepnij je jednym plikiem kontraktu, który AQUA sprawdza."
+icon: Braces
+---
+
+Gdy frontend woła backend, a nic nie opisuje API między nimi, zmiana po jednej stronie może po cichu zepsuć drugą. AQUA rozwiązuje to jednym zacommitowanym plikiem kontraktu, którego właścicielem jest backend. Do tego dochodzi klient generowany z tego pliku i sprawdzenie uruchamiane po każdej funkcji.
+
+Zasady pochodzą z [`skills/aqua/references/contract.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua/references/contract.md), a dla osobnych repozytoriów z [`skills/aqua-adapt/references/join-repositories.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua-adapt/references/join-repositories.md).
+
+## Kiedy to się pojawia
+
+Podczas [przejmowania projektu](/pl/docs/stages/adapt) AQUA pyta o połączenie części, gdy frontend woła backend bez wspólnego kontraktu albo gdy projekt jest backendem, który wystawia API bez pliku kontraktu. W jednym repozytorium pytanie brzmi:
+
+> Your frontend calls N backend endpoints with no shared definition. Connect them?
+
+Czyli: frontend woła N endpointów backendu i nic ich wspólnie nie opisuje, czy je połączyć? Odpowiedź „tak” dodaje do kolejki dużą funkcję „Connect frontend and backend”. W projekcie zbudowanym przez AQUA od zera te same zasady dotyczą każdej funkcji, która dodaje albo zmienia API wołane przez jedną część w drugiej.
+
+## Osobne repozytoria w jednym folderze
+
+Jeśli uruchomisz `/aqua` w folderze, który sam nie jest repozytorium, ale zawiera repozytoria, na przykład `frontend/` i `backend/` od dwóch zespołów, AQUA da ci dwie opcje:
+
+| Opcja | Polecana, gdy | Skutek |
+|-------|---------------|--------|
+| **Jedno repozytorium** | Jeden zespół pracuje teraz nad obiema częściami | Każda część zachowuje pełną historię w swoim folderze. Jedna konfiguracja AQUA, jeden Spec Kit i jedno sprawdzenie kontraktu obejmują obie. Ustawienia CI, wdrożenia i wydań, które wskazują stare repozytoria, trzeba przenieść. |
+| **Osobne repozytoria** | Część ma własny pipeline wdrożeniowy, narzędzia do wydań, chronione gałęzie albo otwarte pull requesty, od których zależą inni | AQUA przejmuje każde repozytorium oddzielnie: otwierasz Claude Code w jego folderze i uruchamiasz `/aqua`. W folderze nadrzędnym AQUA niczego nie zapisuje. |
+
+### Połącz w jedno repozytorium
+
+Połączenie wykonuje skrypt [`join-repos.sh`](/pl/docs/stages/adapt#join-repossh). Potrzebuje gita i uv i nigdy nie modyfikuje oryginalnych repozytoriów.
+
+<Steps>
+<Step>
+#### Sprawdzenie wstępne
+
+AQUA uruchamia `join-repos.sh check`, który niczego nie zmienia. Dla każdej części pokazuje gałąź do importu, tagi, remote, niewypchnięte commity, stashe, gałęzie istniejące tylko na remocie, podpięte worktree i pliki w folderze, które nie należą do żadnej części.
+
+Blokuje połączenie, gdy znajdzie niezacommitowane zmiany, gałąź do importu, której brakuje lokalnie albo która jest w tyle za `origin`, płytki klon, submoduły, Git LFS, część, która nie jest katalogiem głównym swojego repozytorium, nazwę folderu, której git nie przyjmie w nazwie gałęzi, albo brak uv. Popraw to, co wskaże, a AQUA uruchomi sprawdzenie jeszcze raz.
+</Step>
+<Step>
+#### Co oznacza połączenie
+
+Przed budową AQUA tłumaczy wynik w kilku punktach i czeka na zgodę:
+
+- główna gałąź każdej części trafia do `<part>/` we wspólnej historii;
+- pozostałe lokalne gałęzie dostają nazwy `<part>/<branch>` i scalają się bez konfliktów, bo dzielą przepisaną historię, a gałęzie istniejące tylko na remocie nie są importowane, dopóki nie utworzysz ich lokalnie;
+- tagi dostają nazwy `<part>-<tag>`;
+- nowe repozytorium nie ma jeszcze remote’a.
+</Step>
+<Step>
+#### Budowa
+
+`join-repos.sh build` buduje połączone repozytorium w `<folder>/.aqua-join.partial`. Sprawdza, czy pliki każdej części dokładnie zgadzają się z jej gałęzią i czy oryginały się nie zmieniły. Można go uruchomić ponownie bez ryzyka. Trzeba to zrobić, jeśli przed zamianą cokolwiek zmieni się w którejś części.
+</Step>
+<Step>
+#### Zamiana
+
+Po kolejnej zgodzie `join-repos.sh swap` przenosi oryginalne repozytoria do `<folder>-before-aqua/`, a połączone repozytorium do folderu. Odmawia, gdy któraś część zmieniła się od budowy, i przywraca wszystko, jeśli któreś przeniesienie się nie uda. Sesja dalej pracuje w tym samym folderze.
+
+Foldery z zależnościami nie są przenoszone, więc instalacje trzeba powtórzyć. Podpięte worktree części wymagają `git worktree repair` z przeniesionego oryginału.
+</Step>
+<Step>
+#### Pliki lokalne
+
+Zamiana wypisuje lokalne pliki ignorowane przez gita w oryginałach, na przykład `.env`. AQUA kopiuje je z powrotem tylko za zgodą i tylko do ignorowanych ścieżek. Pliki z folderu, które nie należały do żadnej części, na przykład wspólny `compose.yml`, trafiają po zgodzie do jednego dodatkowego commita.
+</Step>
+</Steps>
+
+Potem przejmowanie projektu toczy się dalej w połączonym repozytorium, jak zwykle.
+
+<Callout type="warn" title="Submoduły i Git LFS">
+AQUA nie łączy repozytoriów, które używają submodułów albo Git LFS. Zamiast tego pisze ci plan kroków do wykonania ręcznie.
+</Callout>
+
+### Po połączeniu
+
+AQUA dopisuje poniższe punkty do przeglądu. To, co możesz zrobić tylko ty, trafia na twoją listę działań, a reszta do kolejki jako zmiany.
+
+- **CI.** Workflowy wewnątrz części, na przykład `frontend/.github/workflows/`, przestają działać. Przeniesienie ich do katalogu głównego z filtrami `paths:` i osobnym `working-directory` dla każdej części to zmiana w kolejce.
+- **Hooki gita.** Hooki instalowane z części (husky, lefthook, pre-commit) zakładają, że część jest katalogiem głównym repozytorium. Ich poprawka trafia do kolejki.
+- **Wdrożenie.** Hosty, które budują ze starych repozytoriów, potrzebują nowego repozytorium i osobnego katalogu głównego dla każdej części.
+- **Remote i stare repozytoria.** Utworzenie nowego remote’a i push wymagają zgody. Stare repozytoria zarchiwizuj, gdy ich otwarte pull requesty zostaną scalone albo przeniesione.
+- **Tagi i wydania.** Narzędzia do wydań, które czytają tagi, muszą uwzględnić prefiks `<part>-`.
+- **Konfiguracja AI w częściach.** Claude Code czyta `.claude/settings.json`, `.claude/agents/` i `.mcp.json` z folderu, w którym startuje, więc kopie w częściach przestają działać w katalogu głównym. AQUA proponuje w planie zmian scalenie ich do katalogu głównego, bez wypisywania wartości z `.mcp.json`. CLAUDE.md i `.claude/skills/` części mogą zostać na miejscu. `.specify/` części przenosi się do katalogu głównego, bo Spec Kit działa z katalogu głównego repozytorium. Gdy ma go kilka części, AQUA pyta, który ma zostać głównym, a pozostałe zostają jako materiał tylko do odczytu.
+
+Żeby cofnąć połączenie, sięgnij po oryginalne repozytoria w `<folder>-before-aqua`.
+
+### Zostaw osobne repozytoria
+
+Właścicielem pliku kontraktu jest repozytorium backendu. To ono go publikuje, jako zacommitowany plik albo artefakt wydania. Frontend trzyma przypiętą kopię i generuje z niej klienta. Aktualizacja kopii to widoczna zmiana, a jej diff pokazuje, co się przesunęło.
+
+Każde repozytorium jest przejmowane osobno, więc każde konfiguruje swoją połowę:
+
+- **Backend**, który wystawia API i nie ma pliku kontraktu: AQUA pyta, czy wołają go inne repozytoria. Odpowiedź „tak” dodaje do kolejki „Publish the API contract”, czyli funkcję, która wprowadza plik kontraktu i sprawdzenie kontraktu.
+- **Frontend**: AQUA pyta, gdzie backend publikuje kontrakt. Może to być plik w repozytorium backendu, artefakt wydania, URL albo jeszcze nigdzie. Gdy kontrakt jest opublikowany, AQUA zapisuje to w `contract.source` i dodaje do kolejki „Connect to the backend contract”, które przypina kopię i generuje klienta. Gdy nic jeszcze nie jest opublikowane, AQUA niczego nie dodaje do kolejki, tylko zapisuje notatkę, żeby poprosić zespół backendu o publikację. Gdy to zrobią, uruchom:
+
+```text
+/aqua połącz z kontraktem backendu
+```
+
+## Plik kontraktu
+
+API opisuje jeden zacommitowany plik, którego właścicielem jest backend. Powstaje z kodu backendu albo ręcznie, gdy backend jest budowany ze specyfikacji. Jego ścieżka to `contract.file` w [pliku stanu](/pl/docs/concepts/state).
+
+| Rodzaj | Kontrakt | Klient | Sprawdzenie |
+|--------|----------|--------|-------------|
+| HTTP JSON API | plik OpenAPI eksportowany przez backend bez startu serwera, na przykład `app.openapi()` w FastAPI | generowany przez generator TypeScript wybrany w researchu podczas pracy | wygeneruj oba od nowa, potem `git diff --exit-code`, potem typecheck |
+| GraphQL | plik schematu SDL | graphql-codegen | wygeneruj od nowa, potem `git diff --exit-code` |
+| gRPC albo protobuf | pliki `.proto` | `buf generate` | `buf breaking` względem głównej gałęzi |
+| tRPC albo wspólne typy w jednym repozytorium | sam router albo wspólny typ | brak | typecheck |
+| Hostowany backend, na przykład Supabase | schemat bazy danych | `supabase gen types` | wygeneruj od nowa, potem `git diff --exit-code` |
+
+AQUA nie wybiera generatora klienta TypeScript z góry. Sprawdza opcje, gdy funkcja rusza, i patrzy na najnowszą wersję, stan utrzymania i obsługiwany zakres wersji TypeScript.
+
+`commands.contract` to jedno polecenie, które generuje od nowa kontrakt i klienta i pada, gdy któryś z nich różni się od zacommitowanych plików. Przy jego konfiguracji AQUA trzyma się trzech zasad:
+
+- Eksportuje dwa razy. Jeśli oba wyniki się różnią (kolejność kluczy, znaczniki czasu), najpierw stabilizuje eksport, bo inaczej sprawdzenie padałoby losowo.
+- Gdy eksport wymaga działającej aplikacji albo bazy, AQUA woli statyczny eksporter dla danego frameworka. Jeśli go nie ma, sprawdzenie dostaje status `not run: needs <what>` i działa w CI.
+- `oasdiff breaking` dodaje tylko dla publicznego API albo części wydawanych osobno.
+
+## Funkcja łącząca
+
+„Connect frontend and backend” to duża funkcja, więc przechodzi przez pełną [pętlę funkcji](/pl/docs/concepts/feature-loop). W fazie researchu AQUA robi dwie rzeczy:
+
+1. Wypisuje trasy backendu z jego kodu albo eksportowanej specyfikacji i każde wywołanie z frontendu (fetch, klient HTTP, generowane hooki). Przed dopasowaniem ścieżek uwzględnia przepisania w proxy i bramkach (proxy serwera dev, rewrites frameworka, nginx).
+2. Pokazuje niezgodności w jednej tabeli, z jednym wierszem na request i jednym na response dla każdej ścieżki i metody: nazwy pól, typy i jednostki (dolary kontra centy), pola wymagane i kody statusu. Dopisuje wywołania bez trasy, trasy, których nikt nie woła, i trasy istniejące tylko na niescalonej gałęzi.
+
+Jedno z pytań funkcji ustala domyślną regułę: wygrywa obecny kształt backendu, a frontend się dostosowuje, chyba że dla danego wiersza wybierzesz drugą stronę. Każda niezgodność staje się zadaniem albo osobną funkcją w kolejce, jeśli sama jest duża.
+
+Zadania wprowadzają plik kontraktu, wygenerowanego klienta i `commands.contract`, a ręcznie pisane wywołania zastępują klientem.
+
+**Bazowy URL.** `contract.baseUrlVar` to nazwa zmiennej frontendu z adresem backendu. AQUA sprawdza, na co wskazuje, przez `env-scan.py`, nigdy przez sam plik env. Wartość względna, taka jak `/api`, oznacza to samo źródło, zwykle przez proxy serwera dev. Polecenia dev i e2e kierują ją na lokalny backend, a test smoke potwierdza, że host jest lokalny.
+
+## Każda kolejna zmiana API
+
+Gdy kontrakt już jest, zmiana API idzie w stałej kolejności:
+
+```mermaid
+flowchart LR
+    contract["Zmiana<br/>kontraktu"] --> client["Generowanie<br/>klienta"]
+    client --> code["Kod<br/>po obu stronach"]
+    code --> check["Sprawdzenie kontraktu<br/>z lintem i typecheck"]
+```
+
+- Plan najpierw zmienia kontrakt, potem generuje od nowa klienta, a na końcu kod po obu stronach.
+- `commands.contract` działa razem z lintem i typecheck po każdej funkcji. Więcej w [testach](/pl/docs/concepts/testing).
+- Zmiana wewnętrznego kontraktu dostaje rozmiar według zwykłych zasad. Zmiana publicznego API albo części wydawanych osobno to zawsze duża funkcja.

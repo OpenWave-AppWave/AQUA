@@ -1,0 +1,6 @@
+{
+  "title": "Jak to działa",
+  "icon": "Cog",
+  "defaultOpen": true,
+  "pages": ["feature-loop", "state", "testing", "security", "spec-kit", "web-apps", "api-contract", "git"]
+}

@@ -1,0 +1,83 @@
+---
+title: Commands
+seoTitle: "Commands: every way to run /aqua in Claude Code"
+description: Every way to call AQUA from Claude Code. /aqua, /aqua status, /aqua discard, stage names, feature requests and the feature queue.
+icon: Terminal
+---
+
+You drive AQUA through one slash command, `/aqua`, with an optional argument. AQUA looks for `.aqua/state.json` in the current folder and in each folder above it up to the git root, then decides what to run from the state and the argument.
+
+## Command reference
+
+| Command | What happens |
+|---------|--------------|
+| `/aqua` | Runs whatever comes next. No state and an empty folder: starts [discover](/docs/stages/discover). No state and code in the folder: starts [adapt](/docs/stages/adapt). With state: runs the first of stages 1 to 5 that is still pending, otherwise the [feature loop](/docs/concepts/feature-loop), which works through the queue. |
+| `/aqua next` | The same as `/aqua` with no argument. |
+| `/aqua <your idea>` | In an empty folder: starts discover with your idea. |
+| `/aqua <a change>` | In a set-up project: hands the request to the feature loop. If one of stages 1 to 5 is still pending, AQUA puts the request first in the queue, says which stage runs first, and runs that stage. |
+| `/aqua queue <a>; <b>; <c>` | Sizes each request, writes them to the feature queue in order, shows the queue, and works through it from the top. |
+| `/aqua status` | Prints the project's progress and changes nothing. |
+| `/aqua <stage>` | Runs that stage again, even if it was done. Re-running revises its decisions and does not wipe later stages. |
+| `/aqua finalize` | Writes CLAUDE.md, AGENTS.md, the README and the decision record. In an adapted project it updates only `.aqua/AQUA.md` unless you ask. `/aqua` with no argument never picks this stage: it runs when you name it or when a feature calls for it. |
+| `/aqua adapt` | In an adapted project: finds the project's commands again and re-runs its checks on a new review branch. |
+| `/aqua discard` | Drops the setup branch `aqua/adapt` from an adapt run that has not been merged. |
+
+The stage names are `adapt`, `discover`, `deploy`, `init`, `toolkit`, `agents` and `finalize`. The [stages overview](/docs/stages) describes each one.
+
+## /aqua status
+
+`status` is read-only. In a set-up project it prints:
+
+- each stage with its stored status
+- the feature queue
+- how many large features have passed since the last full e2e run
+- the tracker status
+- in an adapted project, the actions only you can take, and every check that is not passing
+
+It ends with what `/aqua` would run next. That is never `finalize`, which runs only when you name it or a feature calls for it.
+
+In a folder with code where AQUA is not set up, `status` says so and tells you that `/aqua` adapts the project. If an adapt run is finished and waiting on the `aqua/adapt` branch, `status` prints its state and offers to merge it, points to its pull request, or offers to discard it.
+
+## Feature requests and the queue
+
+Anything that is not `status`, `next`, `discard` or a stage name counts as a feature request:
+
+```text
+/aqua fix the date format on the invoice page
+```
+
+AQUA sizes it as a small change or a large feature, tells you why in one line, and lets you overrule it. See [Feature loop](/docs/concepts/feature-loop).
+
+To line up several requests at once, use `queue` and separate them with semicolons:
+
+```text
+/aqua queue password reset; export to CSV; dark mode
+```
+
+The queue matters for testing: the full e2e suite runs after every third large feature, and whenever no further large feature is queued. See [Testing](/docs/concepts/testing).
+
+To continue with the queue later, run `/aqua` or `/aqua next`. A queue item that continues an existing Spec Kit spec picks up its unchecked tasks instead of starting a new spec.
+
+## Existing projects: adapt and discard
+
+In a folder with code but no AQUA state, `/aqua` starts stage 0. An argument that describes work becomes the first piece of work:
+
+```text
+/aqua add rate limiting to the public API
+```
+
+The setup lands on a branch named `aqua/adapt`. While that branch exists and is not merged, `/aqua` resumes an unfinished run. For a finished one, it offers to merge it, points you to its pull request, or offers to discard it.
+
+```text
+/aqua discard
+```
+
+`discard` removes the temporary copies a run left behind and deletes the `aqua/adapt` branch. If there is no such branch, AQUA says there is nothing to discard. It never counts as a feature request. See [Existing project](/docs/existing-project) and [Adapt](/docs/stages/adapt).
+
+## The tracker extension
+
+Jira and Trello sync is an optional skill, `aqua-tracker`, with its own arguments: `setup`, `off`, `sync <feature id>` and `status`. `off` stops the sync and leaves existing issues alone. `sync <feature id>` retries tracker updates that failed during a feature. See [Tracker](/docs/stages/tracker).
+
+<Callout type="info">
+None of these commands pushes, deploys or creates tracker issues on its own. Those actions need your go-ahead, or a standing permission you recorded for that one action.
+</Callout>

@@ -1,0 +1,79 @@
+---
+title: Discover
+seoTitle: "Etap discover: cel, użytkownicy i wybór stacku"
+description: Etap 1. AQUA ustala cel, problem i użytkowników, a potem proponuje stack według twoich preferencji albo na podstawie własnego researchu.
+icon: Compass
+---
+
+Discover ustala, co budujesz i dla kogo, zanim padnie jakakolwiek decyzja o technologii. Kończy się opisem projektu, który zatwierdziłeś, i stackiem oznaczonym jako propozycja.
+
+## Kiedy rusza
+
+`/aqua` uruchamia discover w folderze bez kodu i bez pliku stanu. Pomysł wpisany po komendzie trafia prosto do tego etapu:
+
+```text
+/aqua Chcę zbudować <twój pomysł>
+```
+
+Później możesz wrócić do opisu projektu albo stacku przez `/aqua discover`. Ponowne uruchomienie zmienia te decyzje, a późniejsze etapy zostają na miejscu.
+
+## O co pyta AQUA
+
+Discover nie ma minimalnej liczby pytań. AQUA korzysta z tego, co już napisałeś, i dopytuje tylko o brakujące punkty z tej listy:
+
+- **Cel**: co projekt ma osiągnąć, w jednym–dwóch zdaniach.
+- **Problem**: co dziś boli, kogo i jak ci ludzie radzą sobie bez tego projektu.
+- **Użytkownicy**: kto będzie z niego korzystał i mniej więcej ile osób.
+- **Typ**: aplikacja webowa, API, CLI, aplikacja mobilna, desktopowa, biblioteka, pipeline danych albo coś innego.
+- **Ograniczenia**: termin, budżet, wielkość i umiejętności zespołu, wymogi prawne, istniejący system, do którego projekt musi pasować, spodziewane obciążenie, praca offline albo wymagania co do regionu.
+- **Pierwsza używalna wersja**: najmniejsza rzecz, która rozwiąże problem.
+
+Potem AQUA streszcza opis w krótkim akapicie, żebyś mógł go poprawić. Nie idzie dalej, dopóki problem jest opisany mgliście. Zamiast tego dopytuje, bo niejasny cel na tym etapie kosztuje więcej niż każdy późniejszy błąd.
+
+## Wybór stacku
+
+Następnie AQUA pyta, czy masz preferencje co do stacku: język, framework, baza danych, sposób hostowania, a także to, czego chcesz uniknąć.
+
+<Tabs items={['Masz preferencje', 'Nie masz preferencji albo masz tylko część']}>
+  <Tab value="Masz preferencje">
+    AQUA bierze twoje wybory za punkt wyjścia i sprawdza je pod kątem celu i ograniczeń. Odzywa się tylko wtedy, gdy któryś wybór działa przeciwko celowi, na przykład gdy framework nie spełni wymagania albo zależność jest porzucona. Warstwy, których nie określiłeś, przechodzą przez research opisany w drugiej zakładce.
+  </Tab>
+  <Tab value="Nie masz preferencji albo masz tylko część">
+    AQUA robi research otwartych warstw:
+
+    1. Z celu wyprowadza, co stack musi umieć: model renderowania, kształt danych, praca w czasie rzeczywistym albo w tle, uwierzytelnianie, integracje, skala i to, kto będzie go utrzymywał.
+    2. Dla każdej otwartej warstwy (język i runtime, framework, magazyn danych, uwierzytelnianie, warstwa UI w aplikacjach webowych, narzędzia do testów) szuka do 3 aktualnych kandydatów.
+    3. Porównuje ich pod kątem dopasowania do projektu, dojrzałości i utrzymania, ekosystemu, kosztu hostingu, tego, jak radzą sobie z nimi agenci kodujący, i głównej wady.
+    4. Pokazuje jeden rekomendowany stack w całości, z jednozdaniowym uzasadnieniem dla każdej warstwy i alternatywami tam, gdzie wybór jest wyrównany.
+    5. Zadaje jedno pytanie na każdą warstwę, która naprawdę jest otwarta. Tam, gdzie jedna opcja wyraźnie wygrywa, podaje wybór zamiast pytać.
+  </Tab>
+</Tabs>
+
+AQUA woli nudną, dobrze wspieraną technologię, chyba że cel wymaga czegoś innego. Mniej ruchomych części wygrywa z modnym stackiem.
+
+Research opiera się na aktualnych źródłach, a nie na pamięci modelu, bo wersje i stan utrzymania szybko się starzeją. AQUA wybiera oficjalną dokumentację, repozytorium projektu i release notes zamiast zbiorczych artykułów.
+
+## Co zapisuje
+
+Na koniec etapu AQUA tworzy `.aqua/` i plik stanu, jeśli jeszcze ich nie ma. Discover zapisuje:
+
+- `project`: nazwę, cel, problem, użytkowników, typ i ograniczenia,
+- `language`: język, w którym piszesz i w którym AQUA będzie z tobą dalej rozmawiać,
+- `stack` ze statusem `"proposed"` i uzasadnieniem wyborów,
+- `stages.discover` ze statusem `done`.
+
+Twoje odpowiedzi trafiają do pliku stanu pod tym etapem. Format pliku opisuje strona [Plik stanu](/pl/docs/concepts/state).
+
+## Czego nie robi
+
+Discover nie zatwierdza stacku. Stack zostaje propozycją aż do [etapu 3](/pl/docs/stages/init), kiedy znany jest już cel wdrożenia, bo hosting potrafi zmienić odpowiedź. Poza `.aqua/state.json` discover nie tworzy w projekcie niczego i nigdy nie przesądza o technologii, której nie wybrałeś.
+
+## Następny etap
+
+AQUA streszcza opis projektu i proponowany stack w kilku linijkach, po czym w tej samej turze przechodzi do etapu [Deploy](/pl/docs/stages/deploy).
+
+## W przejętym projekcie
+
+Gdy projekt przeszedł przez [etap 0](/pl/docs/stages/adapt), stack to po prostu to, czego kod już używa. Discover poprawia wtedy tylko opis projektu, a `stack.status` zostaje `final`. Zmiana stacku w przejętym projekcie to funkcja do zbudowania, a nie decyzja podejmowana tutaj.
+
+W takim przypadku discover zapisuje tylko `project`, nie rusza `stack` i kończy pracę, zamiast przechodzić do deploy.

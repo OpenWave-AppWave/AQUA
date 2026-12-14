@@ -1,0 +1,127 @@
+---
+title: Współtworzenie
+seoTitle: "Współtworzenie AQUA: gałęzie, pull requesty i dowody"
+description: Jak zaproponować zmianę w samej AQUA, od nazwy gałęzi i tytułu pull requesta po dowody, których wymaga zmiana w skillu.
+icon: GitPullRequest
+---
+
+AQUA powstaje otwarcie w repozytorium [OpenWave-AppWave/AQUA](https://github.com/OpenWave-AppWave/AQUA). Ta strona dotyczy zmian w samej AQUA. Jeśli chcesz użyć AQUA we własnym projekcie, zacznij od [szybkiego startu](/pl/docs/quickstart).
+
+## Co jest w repozytorium
+
+<Files>
+  <Folder name=".claude-plugin">
+    <File name="plugin.json" />
+    <File name="marketplace.json" />
+  </Folder>
+  <Folder name="skills" defaultOpen>
+    <Folder name="aqua" />
+    <Folder name="aqua-adapt" />
+    <Folder name="aqua-discover" />
+    <Folder name="aqua-deploy" />
+    <Folder name="aqua-init" />
+    <Folder name="aqua-toolkit" />
+    <Folder name="aqua-agents" />
+    <Folder name="aqua-feature" />
+    <Folder name="aqua-finalize" />
+    <Folder name="aqua-tracker" />
+  </Folder>
+  <Folder name="site" />
+  <File name="README.md" />
+  <File name="README.pl.md" />
+  <File name="LICENSE" />
+</Files>
+
+`skills/` to sama wtyczka: router w `skills/aqua/` ze wspólnymi plikami referencyjnymi i po jednym folderze na etap. `site/` to ta strona z dokumentacją.
+
+## Gałęzie
+
+Każda zmiana zaczyna się od zgłoszenia. Załóż nowe albo weź istniejące i nazwij gałąź według niego:
+
+```text
+<type>/<issue-number>-<short-description>
+```
+
+Na przykład `fix/42-security-review-without-remote`. Jeden pull request to jedna zmiana. Nigdy nie rób pusha na `main`. Pull requesty scalamy wyłącznie przez squash merge.
+
+## Tytuły pull requestów
+
+Tytuł idzie według Conventional Commits:
+
+```text
+<type>(<scope>): <description>
+```
+
+| Typy | Zakresy |
+|------|---------|
+| `feat`, `fix`, `docs`, `test`, `ci`, `chore`, `refactor` | `router`, `adapt`, `discover`, `deploy`, `init`, `toolkit`, `agents`, `feature`, `finalize`, `tracker`, `protocol`, `plugin`, `evals`, `readme` |
+
+Zmiana łamiąca zgodność dostaje `!` po zakresie, na przykład `feat(feature)!: <description>`.
+
+Zmiana w `skills/` zmienia zachowanie agenta, więc jest typu `feat` albo `fix`, nigdy `docs`. Dwa tytuły z historii projektu:
+
+```text
+feat(adapt): take over existing projects as stage 0
+fix(feature): keep the security review working without origin/HEAD
+```
+
+## Opis pull requesta
+
+Opis ma cztery sekcje. Nagłówki zostają po angielsku:
+
+```md title="Opis pull requesta"
+## What and why
+
+<co się zmienia i dlaczego>
+
+Closes #<issue-number>
+
+## Agent behavior change
+
+<co Claude robi inaczej po tej zmianie>
+
+## Evidence
+
+<eval albo zapis prawdziwego przebiegu>
+
+## Checklist
+
+- [ ] ...
+```
+
+### Dowody dla zmian w skillach
+
+Pull request, który zmienia cokolwiek w `skills/`, zawiera dowód, że nowe zachowanie działa: eval albo zapis prawdziwego przebiegu. Taki przebieg najlepiej zrobić na projekcie testowym, który potem wyrzucisz.
+
+### Walidacja
+
+Każdy pull request musi przejść walidację wtyczki. Uruchom ją w katalogu głównym repozytorium, zanim otworzysz PR:
+
+```bash
+claude plugin validate . --strict
+```
+
+## README i dokumentacja
+
+Dwie zasady pilnują, żeby teksty się nie rozjechały:
+
+- `README.pl.md` zmienia się razem z `README.md`.
+- Ta strona streszcza `skills/`, a źródłem prawdy zostaje `skills/`. Zmiana w skillu pociąga za sobą zmianę odpowiedniej strony dokumentacji, po angielsku i po polsku.
+
+Strona leży w `site/` i działa na Next.js z Fumadocs. Strony są w `site/content/docs`: `<slug>.mdx` po angielsku i `<slug>.pl.mdx` po polsku. Żeby uruchomić ją lokalnie:
+
+```bash
+cd site && npm install && npm run dev
+```
+
+## Wydania i wersja
+
+Wersję wtyczki ustawiają opiekunowie projektu przy wydaniu. W swoim pull requeście nie zmieniaj pola `version` w `.claude-plugin/plugin.json`.
+
+## Skille innych autorów
+
+Skille i wtyczki innych autorów, które AQUA rekomenduje, należą do ich twórców. AQUA ich nie dołącza i każdy instaluje z oryginalnego repozytorium. Zmiany w tych skillach zgłaszasz więc w ich repozytoriach, nie w AQUA.
+
+## Autorzy i licencja
+
+AQUA tworzą Mateusz Cieśliński ([PyMati](https://github.com/PyMati)) i Antoni Łubisz ([lubisz03](https://github.com/lubisz03)), współautor rozszerzenia o Jirę. Projekt jest udostępniony na [licencji MIT](https://github.com/OpenWave-AppWave/AQUA/blob/main/LICENSE).

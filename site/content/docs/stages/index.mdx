@@ -1,0 +1,143 @@
+---
+title: Stages overview
+seoTitle: "Stages overview: what each stage asks and writes"
+description: What each AQUA stage asks and writes, which stages can be skipped, and how /aqua decides what runs next.
+icon: ListOrdered
+---
+
+AQUA splits the work on a project into stages. Each stage is its own skill, and all of them share one file in your project, `.aqua/state.json`. You don't call the stage skills yourself. You run `/aqua`, and it starts the right one.
+
+## The stages at a glance
+
+| # | Skill | What happens | Minimum questions | What it writes |
+|---|-------|--------------|:-:|----------------|
+| 0 | [`aqua-adapt`](/docs/stages/adapt) | For a project that already has code, in place of stages 1 to 3. AQUA surveys the project, runs its own checks in a temporary copy, sets up Spec Kit and Ponytail, and queues what is missing. | as needed | `.aqua/` and Spec Kit on the branch `aqua/adapt`, plus one import line in CLAUDE.md, or in your CLAUDE.local.md when only you use AQUA |
+| 1 | [`aqua-discover`](/docs/stages/discover) | Goal, problem, users, and the stack direction: your preferences, or researched recommendations you choose from. | as needed | `.aqua/state.json` with the project definition and a proposed stack |
+| 2 | [`aqua-deploy`](/docs/stages/deploy) | Docker or not, where the app runs, and access to your hosting accounts. Skipped for projects that are not deployed. | 3 | Deployment decisions and secret variable names in the state file. No Dockerfiles yet. |
+| 3 | [`aqua-init`](/docs/stages/init) | You confirm the final stack. AQUA scaffolds the repository, adds Spec Kit, Ponytail, tests and containers, and runs a cold start. | as needed | The repository, the Spec Kit constitution, `commands` in the state file, the first commit |
+| 4 | [`aqua-toolkit`](/docs/stages/toolkit) | AQUA researches packages, skills, plugins and MCP servers for this project. You pick. | 5 | What you picked, installed. `toolkit` in the state file. `DESIGN.md` for UI projects. |
+| 5 | [`aqua-agents`](/docs/stages/agents) | A small team of project subagents, each wired to the skills it needs. | 3 | `.claude/agents/<name>.md` for each agent |
+| 6 | [`aqua-feature`](/docs/stages/feature) | The feature loop. It sizes every request as a small change or a large feature and repeats for every change. | 3 per large feature | Code and tests, a spec under `specs/` for each large feature, the feature history in the state file |
+| 7 | [`aqua-finalize`](/docs/stages/finalize) | Project instructions and docs, written from what was actually built. | as needed | CLAUDE.md, AGENTS.md, README.md and `docs/aqua.md`. In an adapted project, only `.aqua/AQUA.md` unless you ask. |
+| + | [`aqua-tracker`](/docs/stages/tracker) | Optional sync of large features with Jira or Trello. You can switch it on at any point. | as needed | Issues in your tracker, linked to features in `tracker.map` |
+
+Stages 1 to 5 run once, in order. Stage 6 repeats for every feature. Stage 7 runs after the first features land and again whenever conventions change.
+
+A minimum question count is a floor, not a quota. Every question has to be a decision that changes what gets built. AQUA does not ask what it can read from the repository, the state file or an earlier answer, and it never pads with trivia to reach the number.
+
+## How `/aqua` picks the next stage
+
+`/aqua` looks for `.aqua/state.json` in the current folder, then in each folder above it up to the git root.
+
+**No state file yet.** AQUA checks three things, in this order:
+
+1. If the branch `aqua/adapt` exists, AQUA's setup of an existing project is waiting there. `/aqua` resumes it, or, when it is finished, offers to merge it, points to its pull request, or offers to discard it. `/aqua discard` drops it.
+2. If the folder holds code (source files or a package manifest, here or one folder down), `/aqua` starts [stage 0](/docs/stages/adapt).
+3. Otherwise it starts [stage 1](/docs/stages/discover) and passes along any idea you typed after `/aqua`.
+
+**State file exists.** If an adapt run is still unfinished, `/aqua` continues it. Otherwise the argument decides:
+
+| You type | What runs |
+|----------|-----------|
+| `/aqua` or `/aqua next` | The first of stages 1 to 5 whose status is `pending`. When none is pending, the feature loop. |
+| `/aqua status` | Nothing runs. AQUA prints each stage with its status, the feature queue, how many large features ran since the last full e2e run, and the tracker status. It ends with what `next` would run. |
+| `/aqua <stage>` | That stage, even if it is done. Re-running a stage revises its decisions. It does not wipe later stages. |
+| `/aqua <anything else>` | A feature request. If one of stages 1 to 5 is still `pending`, the request goes first in the feature queue and that stage runs first. Otherwise the feature loop takes it. |
+
+In an adapted project, `/aqua status` also lists the actions only you can take, such as rotating a committed key, and every check that is not passing.
+
+`/aqua` and `/aqua next` never pick stage 7. Finalize runs when you name it with `/aqua finalize` or when a feature calls for it.
+
+After a stage finishes, AQUA updates the state file, sums up the decisions in two or three lines and moves straight into the next stage in the same turn, unless that stage needs input you have not given yet. Stage 0 is the exception: its summary ends the turn, and you decide when to continue.
+
+## Stage status
+
+Stages 1 to 5 and finalize each have a status in the `stages` section of the state file: `pending`, `done` or `skipped`. A skipped stage carries a one-line reason. Stage 0 keeps its own entry there, `adapt`, which records its last finished step: `ran`, `set up` or `done`.
+
+```json title=".aqua/state.json"
+"stages": {
+  "discover": "done",
+  "deploy": "skipped: library, nothing to deploy",
+  "init": "done",
+  "toolkit": "pending",
+  "agents": "pending",
+  "finalize": "pending"
+}
+```
+
+`/aqua` passes over stages that are `done` or `skipped` and runs the first one that is `pending`. The feature loop does not start while any of stages 1 to 5 is still `pending`.
+
+## Which stages can be skipped
+
+AQUA never skips a stage silently. When a stage does not apply, it is marked `skipped` with the reason. These are the cases:
+
+- **Deploy, for a project that is not deployed**, such as a pure library, a published CLI or a static document. AQUA still asks how it is released (a registry, binaries, nothing yet), records that, and marks the stage `skipped: <reason>`.
+- **Init, in an adapted project.** Existing code never goes through init. Stage 0 marks it `skipped: adapted`.
+- **Deploy, in an adapted project with no deploy config.** Stage 0 marks it `skipped: none found`. When it finds deploy config, it records it and marks the stage `done`.
+- **Toolkit and agents, in an adapted project**, when you choose to run them later. They are marked `skipped: later`, and `/aqua toolkit` or `/aqua agents` runs them at any time.
+
+## New project or existing project
+
+```mermaid
+flowchart TD
+    start(["/aqua"]) -- empty folder --> s1["1. discover"]
+    start -- existing code --> s0["0. adapt"]
+    s1 --> s2["2. deploy"]
+    s2 --> s3["3. init"]
+    s3 --> s4["4. toolkit"]
+    s0 --> s4
+    s4 --> s5["5. agents"]
+    s5 --> s6["6. feature loop"]
+    s6 -. when you ask .-> s7["7. finalize"]
+```
+
+**New project.** In an empty folder, describe what you want to build. AQUA runs discover, deploy and init in order, then toolkit and agents, then the feature loop.
+
+```text
+/aqua I want to build <your idea>
+```
+
+**Existing project.** Run `/aqua` in the project. [Stage 0](/docs/stages/adapt) takes the place of stages 1 to 3: discover is marked `done`, deploy `done` or `skipped: none found`, and init `skipped: adapted`. AQUA does its setup on the branch `aqua/adapt`. Once you merge that branch, `/aqua` continues with toolkit and agents if you chose to run them next, then works through the queue. In an adapted project, toolkit and agents ask only as many questions as they need. See [Existing project](/docs/existing-project) for the full walk-through.
+
+## Rules every stage follows
+
+- **You decide.** Research ends in recommendations with reasons, and you pick. AQUA never locks in a technology, package, host or agent on its own.
+- **Questions come with options.** When Claude Code's question dialog is available, AQUA asks up to 4 questions at a time, each with 2 to 4 concrete options and its recommendation first. Otherwise it asks the same questions as a numbered list and waits.
+- **Actions outside your machine need your go-ahead**: creating a remote repository, pushing, deploying, creating tracker issues, spending money on a host. A standing permission in the state file (`git.autoPush`, `tracker.autoSync`, `deploy.autoDeploy`) covers the action it names and nothing wider.
+- **Failures are reported as failures.** A stage is never marked `done` on a failed check.
+- **No secrets in tracked files.** AQUA never writes a secret to a tracked file, a commit, a tracker issue or the chat. See [Deploy](/docs/stages/deploy#account-access-and-secrets) for how it asks for access.
+- **Your language.** AQUA talks to you in the language you write in. Code, commit messages, file names and generated project docs are in English unless you ask otherwise.
+
+The state file itself is described in [State file](/docs/concepts/state).
+
+## Stage pages
+
+<Cards>
+  <Card title="0. Adapt" href="/docs/stages/adapt">
+    Bring a project that already has code into AQUA.
+  </Card>
+  <Card title="1. Discover" href="/docs/stages/discover">
+    Goal, problem, users and a proposed stack.
+  </Card>
+  <Card title="2. Deploy" href="/docs/stages/deploy">
+    Docker, hosting target and account access.
+  </Card>
+  <Card title="3. Init" href="/docs/stages/init">
+    Final stack, scaffold and cold start.
+  </Card>
+  <Card title="4. Toolkit" href="/docs/stages/toolkit">
+    Packages, skills, plugins and MCP servers.
+  </Card>
+  <Card title="5. Agents" href="/docs/stages/agents">
+    Project subagents wired to their skills.
+  </Card>
+  <Card title="6. Feature" href="/docs/stages/feature">
+    The loop that builds every change.
+  </Card>
+  <Card title="7. Finalize" href="/docs/stages/finalize">
+    CLAUDE.md, AGENTS.md and docs from what was built.
+  </Card>
+  <Card title="Tracker" href="/docs/stages/tracker">
+    Optional Jira or Trello sync.
+  </Card>
+</Cards>
