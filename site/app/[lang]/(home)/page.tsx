@@ -71,9 +71,9 @@ function Section({
 function Steps({ steps, large }: { steps: LoopStep[]; large?: boolean }) {
   return (
     <ol className="relative mt-6">
-      <span aria-hidden="true" className="absolute bottom-3 left-[11px] top-3 w-0.5 bg-aq-line" />
+      <span aria-hidden="true" className="absolute bottom-3 left-2.75 top-3 w-0.5 bg-aq-line" />
       {large ? (
-        <span aria-hidden="true" className="aq-scroll-grow absolute bottom-3 left-[11px] top-3 w-0.5 bg-aq-strong" />
+        <span aria-hidden="true" className="aq-scroll-grow absolute bottom-3 left-2.75 top-3 w-0.5 bg-aq-strong" />
       ) : null}
       {steps.map((s, i) => (
         <li key={s.title} className="relative grid grid-cols-[24px_1fr] gap-4 pb-6 last:pb-0">
@@ -279,7 +279,7 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
                     </li>
                   ))}
                 </ul>
-                <p className="mt-3 break-words text-aq-muted">{t.adapt.terminal.blank}</p>
+                <p className="mt-3 wrap-break-word text-aq-muted">{t.adapt.terminal.blank}</p>
                 <p className="text-aq-muted">{t.adapt.terminal.branch}</p>
                 <p className="mt-3 text-aq-strong">{t.adapt.terminal.question}</p>
                 <ul className="mt-1 flex flex-wrap gap-x-6">

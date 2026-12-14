@@ -135,7 +135,7 @@ export function StageWave({
                 onMouseEnter={() => setHovered(i)}
                 onMouseLeave={() => setHovered(null)}
                 // The ::after area reaches down (or up) over the node, so the circle is clickable too.
-                className={`group absolute flex w-28 -translate-x-1/2 flex-col items-center gap-0.5 rounded-lg px-2 py-1.5 text-center after:absolute after:left-1/2 after:h-[26px] after:w-10 after:-translate-x-1/2 ${
+                className={`group absolute flex w-28 -translate-x-1/2 flex-col items-center gap-0.5 rounded-lg px-2 py-1.5 text-center after:absolute after:left-1/2 after:h-6.5 after:w-10 after:-translate-x-1/2 ${
                   above ? '-translate-y-full after:top-full' : 'after:bottom-full'
                 }`}
                 style={{
@@ -211,7 +211,7 @@ export function StageWave({
         readers without JavaScript get all stages.
       */}
       <div className="contents md:mt-10 md:grid md:grid-cols-12 md:gap-8 md:border-t md:border-aq-line md:pt-8 lg:gap-10">
-        <div className="order-1 mb-10 min-w-0 md:order-none md:col-span-5 md:mb-0 lg:col-span-4">{intro}</div>
+        <div className="order-1 mb-10 min-w-0 md:order-0 md:col-span-5 md:mb-0 lg:col-span-4">{intro}</div>
         <div
           ref={panels}
           className="order-3 mt-6 grid min-w-0 scroll-mt-24 border-t border-aq-line pt-8 md:col-span-7 md:mt-0 md:border-0 md:pt-0 lg:col-span-8"
