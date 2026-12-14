@@ -7,6 +7,8 @@ const config = {
   reactStrictMode: true,
   // A self-contained server in .next/standalone, for the Docker image (see Dockerfile).
   output: 'standalone',
+  // The home page reads the demo transcripts with fs; keep them next to the server in case it renders again.
+  outputFileTracingIncludes: { '/[lang]': ['./content/demo/**'] },
   // app/global-not-found.tsx: the root layout sits under [lang], so unmatched URLs need their own page.
   experimental: { globalNotFound: true },
   async rewrites() {

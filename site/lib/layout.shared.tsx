@@ -1,5 +1,5 @@
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
-import { AquaLogo } from '@/components/logo';
+import { OpenWaveLogo } from '@/components/openwave-logo';
 import { localePath } from './i18n';
 import { repoUrl } from './shared';
 
@@ -15,7 +15,11 @@ export function baseOptions(lang: string): BaseLayoutProps {
     nav: {
       title: (
         <>
-          <AquaLogo />
+          <span aria-hidden="true" className="inline-flex items-center gap-3">
+            <OpenWaveLogo height={17} />
+            <span className="h-5 w-px bg-aq-line" />
+            <span className="text-[1rem] font-semibold tracking-[-0.01em] text-aq-strong">AQUA</span>
+          </span>
           <span className="sr-only">{t.home}</span>
         </>
       ),

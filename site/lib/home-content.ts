@@ -31,7 +31,8 @@ export interface HomeContent {
     commandsLabel: string;
     docs: string;
     github: string;
-    then: string;
+    start: string;
+    demo: { name: string; caption: string; transcript: string; play: string; pause: string };
   };
   stages: {
     title: string;
@@ -40,6 +41,16 @@ export interface HomeContent {
     givesLabel: string;
     more: string;
     tablistLabel: string;
+    pathLabel: string;
+    paths: { new: string; existing: string };
+    replaces: string;
+    edges: { existing: string };
+    repeats: string;
+    next: string;
+    last: string;
+    previousStage: string;
+    nextStage: string;
+    preview: string;
     list: Stage[];
   };
   doors: {
@@ -78,12 +89,19 @@ export interface HomeContent {
     items: { name: string; role: string; href: string }[];
   };
   faq: { title: string; items: { q: string; a: string }[] };
-  final: { title: string; lead: string; docs: string };
+  final: { title: string; lead: string; docs: string; github: string };
   footer: {
-    madeBy: string;
-    license: string;
-    source: string;
+    tagline: string;
+    madeWith: string;
+    love: string;
+    by: string;
+    docsTitle: string;
+    projectTitle: string;
     docs: string;
+    stages: string;
+    existing: string;
+    source: string;
+    license: string;
     llms: string;
     language: string;
     navLabel: string;
@@ -105,7 +123,14 @@ const en: HomeContent = {
     commandsLabel: 'Install in Claude Code',
     docs: 'Read the docs',
     github: 'Source on GitHub',
-    then: 'Then run /aqua in your project.',
+    start: 'Then, in your project',
+    demo: {
+      name: 'AQUA in Claude Code: install, /aqua and the first Discover questions',
+      caption: 'A real Claude Code session: install, /aqua and the first Discover questions. Sped up, with the waits for the model cut.',
+      transcript: 'Read the transcript',
+      play: 'Play the demo',
+      pause: 'Pause the demo',
+    },
   },
   stages: {
     title: 'One command, one stage at a time',
@@ -114,12 +139,22 @@ const en: HomeContent = {
     givesLabel: 'You get',
     more: 'Read about this stage',
     tablistLabel: 'AQUA stages',
+    pathLabel: 'Starting from',
+    paths: { new: 'A new project', existing: 'Existing code' },
+    replaces: 'Instead of Discover, Deploy and Init',
+    edges: { existing: 'existing code' },
+    repeats: 'Repeats for every change',
+    next: 'Next /aqua',
+    last: 'Last stage',
+    previousStage: 'Previous stage',
+    nextStage: 'Next stage',
+    preview: 'What /aqua does at this stage',
     list: [
       {
         n: 0,
         name: 'Adapt',
         skill: 'aqua-adapt',
-        summary: 'For a project that already has code, in place of stages 1 to 3.',
+        summary: 'For a project that already has code, in place of Discover, Deploy and Init.',
         asks: [
           'Will the whole team work through AQUA, or just you?',
           'How do changes land: merge, or pull request?',
@@ -233,7 +268,7 @@ const en: HomeContent = {
       },
       {
         title: 'A project with code',
-        body: 'Run /aqua in it. Stage 0 reads the project and runs its checks in a copy first.',
+        body: 'Run /aqua in it. Adapt reads the project and runs its checks in a copy first.',
         command: '/aqua',
         href: '/docs/existing-project',
         link: 'Existing projects',
@@ -255,7 +290,7 @@ const en: HomeContent = {
       when: 'A bug fix or a contained tweak.',
       steps: [
         { title: 'Ponytail', detail: 'The smallest change that fully solves it.' },
-        { title: 'Security check', detail: '/security-review on every diff, the full gate when it touches input, auth, secrets, files, the network or dependencies.' },
+        { title: 'Security check', detail: '/security-review on every diff. The full gate for risky ones, such as auth, input or secrets.' },
         { title: 'Checks', detail: 'Lint, typecheck, unit and smoke tests.' },
         { title: 'Commit', detail: 'With a message that says what changed and why.' },
       ],
@@ -278,7 +313,7 @@ const en: HomeContent = {
   },
   adapt: {
     title: 'Already have code?\nStart there.',
-    lead: 'Stage 0 brings an existing project into AQUA so later work goes as if AQUA had built it. Nothing in your folder changes until you say yes.',
+    lead: 'Adapt brings an existing project into AQUA so later work goes as if AQUA had built it. Nothing in your folder changes until you say yes.',
     points: [
       {
         title: 'Checks run in a copy',
@@ -297,7 +332,7 @@ const en: HomeContent = {
         body: 'AQUA’s files go on the aqua/adapt branch. Merge it, open a pull request, or leave it. The summary ends with the commands that undo it.',
       },
     ],
-    terminalLabel: 'Example of what stage 0 shows before the branch lands',
+    terminalLabel: 'Example of what Adapt shows before the branch lands',
     terminal: {
       heading: 'Checks on a copy of main',
       rows: [
@@ -347,7 +382,7 @@ const en: HomeContent = {
       },
       {
         q: 'Does it work on an existing project?',
-        a: 'Yes. Run /aqua in a folder that has code and no AQUA state. Stage 0 reads the project, runs your checks in a temporary copy, and puts its own files on a separate branch for you to land.',
+        a: 'Yes. Run /aqua in a folder that has code and no AQUA state. Adapt reads the project, runs your checks in a temporary copy, and puts its own files on a separate branch for you to land.',
       },
       {
         q: 'What is spec-driven development?',
@@ -355,7 +390,7 @@ const en: HomeContent = {
       },
       {
         q: 'Do I have to go through every stage?',
-        a: 'No. Deploy is skipped for projects that are not deployed, such as a library. An existing project goes through stage 0 instead of stages 1 to 3. In an adapted project you can put off the toolkit and agents stages and run them later.',
+        a: 'No. Deploy is skipped for projects that are not deployed, such as a library. An existing project goes through Adapt instead of Discover, Deploy and Init. In an adapted project you can put off the toolkit and agents stages and run them later.',
       },
       {
         q: 'Does AQUA see my secrets?',
@@ -375,21 +410,29 @@ const en: HomeContent = {
     title: 'Try it on your next project',
     lead: 'Two commands in Claude Code, then /aqua.',
     docs: 'Read the docs',
+    github: 'Source on GitHub',
   },
   footer: {
-    madeBy: 'Made by',
+    tagline: 'Open-source Claude Code plugin, MIT license.',
+    madeWith: 'Made with',
+    love: 'love',
+    by: 'by',
+    docsTitle: 'Docs',
+    projectTitle: 'Project',
+    docs: 'Getting started',
+    stages: 'Stages',
+    existing: 'Existing projects',
+    source: 'Source on GitHub',
     license: 'MIT license',
-    source: 'Source',
-    docs: 'Docs',
     llms: 'llms.txt',
-    language: 'Polski',
+    language: 'Language',
     navLabel: 'Footer',
   },
 };
 
 const pl: HomeContent = {
   meta: {
-    title: 'AQUA – wtyczka Claude Code od pomysłu do produkcji',
+    title: 'AQUA: wtyczka do Claude Code od pomysłu do produkcji',
     description:
       'Otwarta wtyczka do Claude Code prowadzi projekt od pomysłu do wdrożenia: brief, plan hostingu, szkielet z testami, subagenci, specyfikacje i CLAUDE.md.',
   },
@@ -402,7 +445,14 @@ const pl: HomeContent = {
     commandsLabel: 'Instalacja w Claude Code',
     docs: 'Przeczytaj dokumentację',
     github: 'Kod na GitHubie',
-    then: 'Potem uruchom /aqua w swoim projekcie.',
+    start: 'Potem w swoim projekcie',
+    demo: {
+      name: 'AQUA w Claude Code: instalacja, /aqua i pierwsze pytania etapu Discover',
+      caption: 'Prawdziwa sesja Claude Code: instalacja, /aqua i pierwsze pytania etapu Discover. Przyspieszona, bez czekania na model.',
+      transcript: 'Pokaż zapis sesji',
+      play: 'Odtwórz demo',
+      pause: 'Zatrzymaj demo',
+    },
   },
   stages: {
     title: 'Jedna komenda, etap po etapie',
@@ -411,12 +461,22 @@ const pl: HomeContent = {
     givesLabel: 'Dostajesz',
     more: 'Więcej o tym etapie',
     tablistLabel: 'Etapy AQUA',
+    pathLabel: 'Zaczynasz od',
+    paths: { new: 'Nowego projektu', existing: 'Istniejącego kodu' },
+    replaces: 'Zamiast Discover, Deploy i Init',
+    edges: { existing: 'istniejący kod' },
+    repeats: 'Powtarza się przy każdej zmianie',
+    next: 'Następne /aqua',
+    last: 'Ostatni etap',
+    previousStage: 'Poprzedni etap',
+    nextStage: 'Następny etap',
+    preview: 'Co /aqua robi na tym etapie',
     list: [
       {
         n: 0,
         name: 'Adapt',
         skill: 'aqua-adapt',
-        summary: 'Dla projektu, który ma już kod. Zastępuje etapy od 1 do 3.',
+        summary: 'Dla projektu, który ma już kod. Zastępuje Discover, Deploy i Init.',
         asks: [
           'Czy z AQUA pracujesz tylko ty, czy cały zespół?',
           'Jak trafiają zmiany: merge czy pull request?',
@@ -530,7 +590,7 @@ const pl: HomeContent = {
       },
       {
         title: 'Projekt z kodem',
-        body: 'Uruchom w nim /aqua. Etap 0 najpierw przeczyta projekt i uruchomi jego kontrole na kopii: instalację, lint, build i testy.',
+        body: 'Uruchom w nim /aqua. Adapt najpierw przeczyta projekt i uruchomi jego kontrole na kopii: instalację, lint, build i testy.',
         command: '/aqua',
         href: '/pl/docs/existing-project',
         link: 'Istniejące projekty',
@@ -552,7 +612,7 @@ const pl: HomeContent = {
       when: 'Poprawka błędu albo drobna zmiana w jednym miejscu.',
       steps: [
         { title: 'Ponytail', detail: 'Najmniejsza zmiana, która w pełni rozwiązuje problem.' },
-        { title: 'Kontrola bezpieczeństwa', detail: '/security-review na każdym diffie, pełna bramka, gdy zmiana dotyka danych wejściowych, uwierzytelniania, sekretów, plików, sieci albo zależności.' },
+        { title: 'Kontrola bezpieczeństwa', detail: '/security-review na każdym diffie. Pełna bramka przy ryzykownych, np. logowaniu, danych wejściowych czy sekretach.' },
         { title: 'Kontrole', detail: 'Lint, typecheck, testy jednostkowe i smoke.' },
         { title: 'Commit', detail: 'Z opisem, co się zmieniło i dlaczego.' },
       ],
@@ -575,7 +635,7 @@ const pl: HomeContent = {
   },
   adapt: {
     title: 'Masz już kod?\nZacznij od niego.',
-    lead: 'Etap 0 wprowadza istniejący projekt do AQUA tak, żeby dalsza praca szła, jakby AQUA zbudowała go od początku. W twoim folderze nic się nie zmienia, dopóki się nie zgodzisz.',
+    lead: 'Adapt wprowadza istniejący projekt do AQUA tak, żeby dalsza praca szła, jakby AQUA zbudowała go od początku. W twoim folderze nic się nie zmienia, dopóki się nie zgodzisz.',
     points: [
       {
         title: 'Kontrole na kopii',
@@ -594,7 +654,7 @@ const pl: HomeContent = {
         body: 'Pliki AQUA lądują na gałęzi aqua/adapt. Możesz ją scalić, otworzyć pull request albo zostawić. Podsumowanie kończy się komendami, które wszystko cofają.',
       },
     ],
-    terminalLabel: 'Przykład tego, co etap 0 pokazuje przed domknięciem gałęzi',
+    terminalLabel: 'Przykład tego, co Adapt pokazuje przed domknięciem gałęzi',
     terminal: {
       heading: 'Kontrole na kopii gałęzi main',
       rows: [
@@ -644,7 +704,7 @@ const pl: HomeContent = {
       },
       {
         q: 'Czy działa z istniejącym projektem?',
-        a: 'Tak. Uruchom /aqua w folderze, który ma kod, a nie ma stanu AQUA. Etap 0 przeczyta projekt, uruchomi kontrole na tymczasowej kopii i zapisze swoje pliki na osobnej gałęzi. Potem decydujesz, czy ją scalić, otworzyć pull request, czy zostawić.',
+        a: 'Tak. Uruchom /aqua w folderze, który ma kod, a nie ma stanu AQUA. Adapt przeczyta projekt, uruchomi kontrole na tymczasowej kopii i zapisze swoje pliki na osobnej gałęzi. Potem decydujesz, czy ją scalić, otworzyć pull request, czy zostawić.',
       },
       {
         q: 'Czym jest spec-driven development?',
@@ -652,7 +712,7 @@ const pl: HomeContent = {
       },
       {
         q: 'Czy muszę przechodzić przez każdy\u00a0etap?',
-        a: 'Nie. Deploy jest pomijany w projektach, których się nie wdraża, na przykład w bibliotece. Istniejący projekt przechodzi etap 0 zamiast etapów od 1 do 3. W przejętym projekcie możesz odłożyć etapy toolkit i agents na później.',
+        a: 'Nie. Deploy jest pomijany w projektach, których się nie wdraża, na przykład w bibliotece. Istniejący projekt przechodzi Adapt zamiast Discover, Deploy i Init. W przejętym projekcie możesz odłożyć etapy toolkit i agents na później.',
       },
       {
         q: 'Czy AQUA widzi moje sekrety?',
@@ -672,14 +732,22 @@ const pl: HomeContent = {
     title: 'Wypróbuj ją przy następnym projekcie',
     lead: 'Dwie komendy w Claude Code, a potem /aqua.',
     docs: 'Przeczytaj dokumentację',
+    github: 'Kod na GitHubie',
   },
   footer: {
-    madeBy: 'Tworzy',
+    tagline: 'Otwarta wtyczka do Claude Code na licencji MIT.',
+    madeWith: 'Stworzone z',
+    love: 'miłością',
+    by: 'przez',
+    docsTitle: 'Dokumentacja',
+    projectTitle: 'Projekt',
+    docs: 'Pierwsze kroki',
+    stages: 'Etapy',
+    existing: 'Istniejące projekty',
+    source: 'Kod na GitHubie',
     license: 'Licencja MIT',
-    source: 'Kod źródłowy',
-    docs: 'Dokumentacja',
     llms: 'llms.txt',
-    language: 'English',
+    language: 'Język',
     navLabel: 'Stopka',
   },
 };

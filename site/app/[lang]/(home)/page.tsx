@@ -2,10 +2,16 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
-import { InstallCommand } from '@/components/home/install-command';
-import { StageWave } from '@/components/home/stage-wave';
+import { Heart, Repeat } from 'lucide-react';
+import { DemoVideo } from '@/components/home/demo-video';
+import { HeroTitle } from '@/components/home/hero-title';
+import { InstallSteps } from '@/components/home/install-command';
+import { StageTrack } from '@/components/home/stage-track';
 import { AppWaveLogo } from '@/components/appwave-logo';
-import { WaveMark } from '@/components/logo';
+import { GitHubIcon } from '@/components/icons';
+import { LocaleSwitch } from '@/components/locale-switch';
+import { OpenWaveLogo } from '@/components/openwave-logo';
+import { demo } from '@/lib/demo';
 import { getHomeContent, type LoopStep } from '@/lib/home-content';
 import { i18n, isLocale, localePath } from '@/lib/i18n';
 import { appwaveUrl, installCommands, repoUrl, siteUrl } from '@/lib/shared';
@@ -41,49 +47,79 @@ function Section({
   id,
   title,
   lead,
+  stacked,
   children,
 }: {
   id: string;
   title: string;
   lead?: ReactNode;
+  /** Title and lead share one row; the content gets the full width below them. */
+  stacked?: boolean;
   children: ReactNode;
 }) {
+  const heading = (
+    <h2
+      id={`${id}-title`}
+      className="text-[clamp(1.75rem,3.2vw,2.5rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-aq-strong md:whitespace-pre-line"
+    >
+      {title}
+    </h2>
+  );
   return (
-    <section aria-labelledby={`${id}-title`} className="border-t border-aq-line">
-      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-20 sm:px-8 md:grid-cols-12 md:gap-8 md:py-24 lg:gap-10">
-        <div className="min-w-0 md:col-span-5 lg:col-span-4">
-          <div className="md:sticky md:top-24">
-            <h2
-              id={`${id}-title`}
-              className="text-[clamp(1.75rem,3.2vw,2.5rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-aq-strong md:whitespace-pre-line"
-            >
-              {title}
-            </h2>
-            {lead ? <p className="mt-4 max-w-[40ch] text-[1.0625rem] leading-relaxed text-aq-body">{lead}</p> : null}
+    <section aria-labelledby={`${id}-title`}>
+      <div className="mx-auto max-w-6xl px-5 sm:px-8">
+        {stacked ? (
+          <div className="border-t border-aq-line py-16 md:py-20">
+            <div className="grid gap-4 md:grid-cols-12 md:items-end md:gap-8 lg:gap-10">
+              <div className="min-w-0 md:col-span-5 lg:col-span-4">{heading}</div>
+              {lead ? (
+                <p className="max-w-[60ch] text-[1.0625rem] leading-relaxed text-aq-body md:col-span-7 lg:col-span-8">{lead}</p>
+              ) : null}
+            </div>
+            <div className="mt-10 md:mt-12">{children}</div>
           </div>
-        </div>
-        <div className="min-w-0 md:col-span-7 lg:col-span-8">{children}</div>
+        ) : (
+          <div className="grid gap-10 border-t border-aq-line py-16 md:grid-cols-12 md:gap-8 md:py-20 lg:gap-10">
+            <div className="min-w-0 md:col-span-5 lg:col-span-4">
+              <div className="md:sticky md:top-24">
+                {heading}
+                {lead ? <p className="mt-4 max-w-[40ch] text-[1.0625rem] leading-relaxed text-aq-body">{lead}</p> : null}
+              </div>
+            </div>
+            <div className="min-w-0 md:col-span-7 lg:col-span-8">{children}</div>
+          </div>
+        )}
       </div>
     </section>
   );
 }
 
-function Steps({ steps, large }: { steps: LoopStep[]; large?: boolean }) {
+const primaryButton =
+  'inline-flex h-11 items-center justify-center rounded-full bg-aq-strong px-6 text-[0.9375rem] font-semibold text-aq-base transition-opacity hover:opacity-90';
+const secondaryButton =
+  'inline-flex h-11 items-center justify-center gap-2 rounded-full bg-aq-overlay px-5 text-[0.9375rem] font-semibold text-aq-strong transition-colors hover:bg-aq-elevated';
+const footerLink = 'inline-flex min-h-10 items-center text-aq-body transition-colors hover:text-aq-strong';
+
+/**
+ * One path of the feature loop as a rail, in the stage track's language: a thin line and open
+ * dots. On wide screens the rails run across a shared seven-step grid, so the short path looks
+ * short; on narrow screens they turn vertical.
+ */
+function Rail({ steps }: { steps: LoopStep[] }) {
   return (
-    <ol className="relative mt-6">
-      <span aria-hidden="true" className="absolute bottom-3 left-2.75 top-3 w-0.5 bg-aq-line" />
-      {large ? (
-        <span aria-hidden="true" className="aq-scroll-grow absolute bottom-3 left-2.75 top-3 w-0.5 bg-aq-strong" />
-      ) : null}
+    <ol className="grid gap-y-6 lg:grid-cols-7 lg:gap-x-6">
       {steps.map((s, i) => (
-        <li key={s.title} className="relative grid grid-cols-[24px_1fr] gap-4 pb-6 last:pb-0">
-          <span className="relative z-10 mt-0.5 flex size-6 items-center justify-center rounded-full border-2 border-aq-strong bg-aq-base text-[0.6875rem] font-semibold tabular-nums text-aq-strong">
-            {i + 1}
-          </span>
-          <div>
-            <p className="font-semibold text-aq-strong">{s.title}</p>
-            <p className="mt-0.5 text-[0.9375rem] leading-snug text-aq-body">{s.detail}</p>
-          </div>
+        <li key={s.title} className="relative pl-8 lg:pl-0 lg:pt-8">
+          {i < steps.length - 1 ? (
+            <span
+              aria-hidden="true"
+              className="absolute -bottom-6 left-1.25 top-5 w-0.5 rounded-full bg-aq-strong/25 lg:-right-5 lg:bottom-auto lg:left-4 lg:top-1.25 lg:h-0.5 lg:w-auto"
+            />
+          ) : null}
+          <span aria-hidden="true" className="absolute left-0 top-1 size-3 rounded-full border-2 border-aq-strong bg-aq-base lg:top-0" />
+          <p className="text-xs tabular-nums text-aq-muted">{i + 1}</p>
+          <p className="font-medium text-aq-strong">{s.title}</p>
+          <p className="mt-1 max-w-[48ch] text-[0.875rem] leading-relaxed text-aq-muted">{s.detail}</p>
         </li>
       ))}
     </ol>
@@ -94,7 +130,12 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   const t = getHomeContent(lang);
-  const otherLang = lang === 'pl' ? 'en' : 'pl';
+  const installSteps = [
+    { label: t.hero.commandsLabel, commands: installCommands },
+    { label: t.hero.start, commands: ['/aqua'] },
+  ];
+
+  const transcript = demo.transcript(lang);
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -120,6 +161,17 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
         publisher: { '@type': 'Organization', name: 'AppWave', url: appwaveUrl },
       },
       {
+        '@type': 'VideoObject',
+        name: t.hero.demo.name,
+        description: t.hero.demo.caption,
+        thumbnailUrl: `${siteUrl}${demo.base(lang)}/aqua-demo-poster.webp`,
+        contentUrl: `${siteUrl}${demo.base(lang)}/aqua-demo-1080p.mp4`,
+        uploadDate: demo.uploadDate,
+        duration: demo.duration,
+        inLanguage: lang,
+        transcript,
+      },
+      {
         '@type': 'WebSite',
         name: 'AQUA',
         url: siteUrl,
@@ -137,54 +189,47 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
 
       <main id="content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
 
-        {/* Hero: the promise, the install, and the stages on the wave */}
-        <section aria-labelledby="hero-title" className="relative">
+        {/* Hero: the promise, the install, and the stages */}
+        <section aria-labelledby="hero-title" className="relative isolate">
+          <div aria-hidden="true" className="aq-hero-glow pointer-events-none absolute inset-x-0 top-0 -z-10 h-160" />
           <div className="mx-auto max-w-6xl px-5 pt-12 sm:px-8 md:pt-16">
-            <h1
+            <HeroTitle
               id="hero-title"
+              title={t.hero.title}
               className="max-w-[22ch] text-[clamp(2.5rem,6.2vw,4.75rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-aq-strong"
-            >
-              {t.hero.title}
-            </h1>
-            <p className="mt-6 max-w-[62ch] text-[clamp(1.0625rem,1.5vw,1.1875rem)] leading-relaxed text-aq-body">
-              {t.hero.lead}
-            </p>
-
-            <div className="mt-8 flex flex-col gap-6 lg:flex-row lg:items-end lg:gap-10">
-              <InstallCommand
-                commands={installCommands}
-                label={t.hero.commandsLabel}
-                copy={t.hero.copy}
-                copied={t.hero.copied}
-                copyFailed={t.hero.copyFailed}
-              />
-              <div className="flex flex-col gap-3">
-                <p className="text-[0.9375rem] text-aq-muted">{t.hero.then}</p>
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-                  <Link
-                    href={localePath(lang, '/docs')}
-                    className="inline-flex h-11 items-center rounded-full bg-aq-strong px-6 text-[0.9375rem] font-semibold text-aq-base transition-opacity hover:opacity-90"
-                  >
+            />
+            <div className="mt-8 grid gap-10 lg:grid-cols-2 lg:items-start lg:gap-14">
+              <div>
+                <p className="max-w-[56ch] text-[clamp(1.0625rem,1.5vw,1.1875rem)] leading-relaxed text-aq-body">
+                  {t.hero.lead}
+                </p>
+                <div className="mt-8 flex flex-wrap items-center gap-3">
+                  <Link href={localePath(lang, '/docs')} className={primaryButton}>
                     {t.hero.docs}
                   </Link>
-                  <a
-                    href={repoUrl}
-                    className="text-[0.9375rem] font-medium text-aq-strong underline decoration-aq-line decoration-2 underline-offset-[6px] transition-colors hover:decoration-aq-strong"
-                  >
+                  <a href={repoUrl} className={secondaryButton}>
+                    <GitHubIcon className="size-4" />
                     {t.hero.github}
                   </a>
                 </div>
               </div>
+              <InstallSteps steps={installSteps} copy={t.hero.copy} copied={t.hero.copied} copyFailed={t.hero.copyFailed} />
+            </div>
+            <div className="mt-14 md:mt-20">
+              <DemoVideo
+                base={demo.base(lang)}
+                caption={t.hero.demo.caption}
+                transcriptLabel={t.hero.demo.transcript}
+                transcript={transcript}
+                play={t.hero.demo.play}
+                pause={t.hero.demo.pause}
+              />
             </div>
           </div>
 
-          <div className="mx-auto max-w-6xl px-5 pb-20 pt-12 sm:px-8 md:pb-28 md:pt-14">
-            <StageWave
-              stages={t.stages.list}
-              asksLabel={t.stages.asksLabel}
-              givesLabel={t.stages.givesLabel}
-              more={t.stages.more}
-              tablistLabel={t.stages.tablistLabel}
+          <div className="mx-auto max-w-6xl px-5 pb-16 pt-16 sm:px-8 md:pb-20 md:pt-20">
+            <StageTrack
+              t={t.stages}
               intro={
                 <>
                   <h2
@@ -193,7 +238,7 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
                   >
                     {t.stages.title}
                   </h2>
-                  <p className="mt-4 max-w-[40ch] text-[1.0625rem] leading-relaxed text-aq-body">{t.stages.lead}</p>
+                  <p className="mt-4 max-w-[52ch] text-[1.0625rem] leading-relaxed text-aq-body">{t.stages.lead}</p>
                 </>
               }
             />
@@ -201,22 +246,22 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
         </section>
 
         {/* Three doors */}
-        <Section id="doors" title={t.doors.title}>
-          <ul className="divide-y divide-aq-line border-y border-aq-line">
+        <Section id="doors" title={t.doors.title} stacked>
+          <ul className="grid gap-12 md:grid-cols-3 md:gap-8 lg:gap-10">
             {t.doors.items.map((door) => (
-              <li key={door.title} className="grid gap-3 py-7 sm:grid-cols-[1fr_auto] sm:items-start sm:gap-8">
-                <div>
-                  <h3 className="text-lg font-semibold tracking-[-0.01em] text-aq-strong">{door.title}</h3>
-                  <p className="mt-1.5 max-w-[52ch] text-[0.9375rem] leading-relaxed text-aq-body">{door.body}</p>
-                  <code className="mt-4 inline-block rounded-lg border border-aq-line bg-aq-raised px-3 py-1.5 font-mono text-[0.8125rem] text-aq-strong">
-                    {door.command}
-                  </code>
-                </div>
+              <li key={door.title} className="flex flex-col">
+                <h3 className="text-lg font-semibold tracking-[-0.01em] text-aq-strong">{door.title}</h3>
+                <p className="mt-1.5 max-w-[44ch] text-[0.9375rem] leading-relaxed text-aq-body">{door.body}</p>
+                <p className="mt-4 font-mono text-[0.8125rem] text-aq-strong">
+                  <span aria-hidden="true" className="select-none text-aq-muted">&gt; </span>
+                  {door.command}
+                </p>
                 <Link
                   href={door.href}
-                  className="text-[0.9375rem] font-medium text-aq-strong underline decoration-aq-line decoration-2 underline-offset-[6px] transition-colors hover:decoration-aq-strong sm:mt-1"
+                  className="mt-3 inline-flex min-h-11 w-fit items-center gap-1.5 text-[0.9375rem] font-medium text-aq-muted transition-colors hover:text-aq-strong"
                 >
                   {door.link}
+                  <span aria-hidden="true">→</span>
                 </Link>
               </li>
             ))}
@@ -224,27 +269,33 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
         </Section>
 
         {/* Feature loop */}
-        <Section id="loop" title={t.loop.title} lead={t.loop.lead}>
-          <div className="grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
-            <div>
-              <h3 className="text-xl font-semibold tracking-[-0.015em] text-aq-strong">{t.loop.small.title}</h3>
-              <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-aq-muted">{t.loop.small.when}</p>
-              <Steps steps={t.loop.small.steps} />
-            </div>
-            <div>
-              <h3 className="text-xl font-semibold tracking-[-0.015em] text-aq-strong">{t.loop.large.title}</h3>
-              <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-aq-muted">{t.loop.large.when}</p>
-              <Steps steps={t.loop.large.steps} large />
-            </div>
+        <Section id="loop" title={t.loop.title} lead={t.loop.lead} stacked>
+          <div className="space-y-16">
+            {[t.loop.small, t.loop.large].map((p) => (
+              <div key={p.title}>
+                <div className="flex flex-col gap-x-4 gap-y-1 sm:flex-row sm:items-baseline">
+                  <h3 className="text-xl font-semibold tracking-[-0.015em] text-aq-strong">{p.title}</h3>
+                  <p className="text-[0.9375rem] leading-relaxed text-aq-muted">{p.when}</p>
+                </div>
+                <div className="mt-8">
+                  <Rail steps={p.steps} />
+                </div>
+              </div>
+            ))}
           </div>
-          <div className="mt-12 flex flex-col gap-4 rounded-2xl border border-aq-line bg-aq-raised p-6 sm:flex-row sm:items-center sm:justify-between">
-            <p className="max-w-[58ch] text-[0.9375rem] leading-relaxed text-aq-body">{t.loop.cadence}</p>
-            <Link
-              href={localePath(lang, '/docs/concepts/feature-loop')}
-              className="shrink-0 text-[0.9375rem] font-medium text-aq-strong underline decoration-aq-line decoration-2 underline-offset-[6px] transition-colors hover:decoration-aq-strong"
-            >
-              {t.loop.link}
-            </Link>
+          <div className="mt-12 grid lg:grid-cols-7 lg:gap-x-6">
+            <div className="flex gap-3 lg:col-span-3 lg:col-start-5">
+              <Repeat className="mt-1 size-4 shrink-0 text-aq-muted" aria-hidden="true" />
+              <div>
+                <p className="max-w-[56ch] text-[0.9375rem] leading-relaxed text-aq-body">{t.loop.cadence}</p>
+                <Link
+                  href={localePath(lang, '/docs/concepts/feature-loop')}
+                  className="mt-2 inline-flex min-h-11 items-center text-[0.9375rem] font-medium text-aq-strong underline decoration-aq-line decoration-2 underline-offset-[6px] transition-colors hover:decoration-aq-strong"
+                >
+                  {t.loop.link}
+                </Link>
+              </div>
+            </div>
           </div>
         </Section>
 
@@ -261,7 +312,7 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
 
           <figure className="mt-12">
             <figcaption className="mb-3 text-[0.8125rem] text-aq-muted">{t.adapt.terminalLabel}</figcaption>
-            <div className="overflow-x-auto rounded-2xl border border-aq-line bg-aq-raised">
+            <div className="aq-surface overflow-x-auto">
               <div className="p-5 font-mono text-[0.75rem] leading-6 sm:p-6 sm:text-[0.8125rem] sm:leading-7">
                 <p className="text-aq-strong">{t.adapt.terminal.heading}</p>
                 <ul className="mt-2">
@@ -352,58 +403,108 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
         </Section>
 
         {/* Final call */}
-        <section aria-labelledby="final-title" className="border-t border-aq-line">
-          <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 px-5 py-20 sm:px-8 md:py-28">
-            <WaveMark className="h-4 w-16 text-aq-strong" />
-            <h2
-              id="final-title"
-              className="max-w-[18ch] text-[clamp(2rem,4.4vw,3.5rem)] font-semibold leading-[1.02] tracking-[-0.04em] text-aq-strong"
-            >
-              {t.final.title}
-            </h2>
-            <p className="text-[1.0625rem] text-aq-body">{t.final.lead}</p>
-            <div className="flex w-full flex-col gap-6 lg:flex-row lg:items-center">
-              <InstallCommand
-                commands={installCommands}
-                label={t.hero.commandsLabel}
-                copy={t.hero.copy}
-                copied={t.hero.copied}
-                copyFailed={t.hero.copyFailed}
-              />
-              <Link
-                href={localePath(lang, '/docs')}
-                className="inline-flex h-11 w-fit items-center rounded-full bg-aq-strong px-6 text-[0.9375rem] font-semibold text-aq-base transition-opacity hover:opacity-90"
-              >
-                {t.final.docs}
-              </Link>
+        <section aria-labelledby="final-title">
+          <div className="mx-auto max-w-6xl px-5 pb-20 sm:px-8 md:pb-28">
+            <div className="relative isolate border-t border-aq-line pt-20 md:pt-24">
+              <div aria-hidden="true" className="aq-final-glow pointer-events-none absolute inset-x-0 top-0 -z-10 h-full" />
+              <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
+                <h2
+                  id="final-title"
+                  className="max-w-[18ch] text-[clamp(2rem,4.4vw,3.5rem)] font-semibold leading-[1.02] tracking-[-0.04em] text-aq-strong"
+                >
+                  {t.final.title}
+                </h2>
+                <p className="mt-4 text-[1.0625rem] text-aq-body">{t.final.lead}</p>
+                <InstallSteps
+                  steps={installSteps}
+                  copy={t.hero.copy}
+                  copied={t.hero.copied}
+                  copyFailed={t.hero.copyFailed}
+                  className="mt-10 text-left"
+                />
+                <div className="mt-8 flex flex-wrap justify-center gap-3">
+                  <Link href={localePath(lang, '/docs')} className={primaryButton}>
+                    {t.final.docs}
+                  </Link>
+                  <a href={repoUrl} className={secondaryButton}>
+                    <GitHubIcon className="size-4" />
+                    {t.final.github}
+                  </a>
+                </div>
+              </div>
             </div>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-aq-line">
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-10 text-[0.875rem] text-aq-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <a href={appwaveUrl} className="inline-flex items-center gap-3 text-aq-muted transition-colors hover:text-aq-strong">
-            <span>{t.footer.madeBy}</span>
-            <AppWaveLogo className="h-6 w-auto text-aq-strong" />
-          </a>
-          <nav aria-label={t.footer.navLabel} className="-my-3 flex flex-wrap gap-x-6 [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center">
-            <Link href={localePath(lang, '/docs')} className="hover:text-aq-strong">
-              {t.footer.docs}
+      <footer className="border-t border-aq-line text-[0.9375rem]">
+        <div className="mx-auto grid max-w-6xl gap-12 px-5 py-14 sm:px-8 md:grid-cols-12 md:gap-8">
+          <div className="md:col-span-6">
+            <Link href={localePath(lang, '/')} className="inline-flex min-h-10 items-center gap-3">
+              <OpenWaveLogo height={17} />
+              <span aria-hidden="true" className="h-5 w-px bg-aq-line" />
+              <span className="font-semibold tracking-[-0.01em] text-aq-strong">AQUA</span>
             </Link>
-            <a href={repoUrl} className="hover:text-aq-strong">
-              {t.footer.source}
-            </a>
-            <a href={`${repoUrl}/blob/main/LICENSE`} className="hover:text-aq-strong">
-              {t.footer.license}
-            </a>
-            <a href="/llms.txt" className="hover:text-aq-strong">
-              {t.footer.llms}
-            </a>
-            <Link href={localePath(otherLang, '/')} hrefLang={otherLang} lang={otherLang} className="hover:text-aq-strong">
-              {t.footer.language}
-            </Link>
+            <p className="mt-3 max-w-[36ch] text-aq-muted">{t.footer.tagline}</p>
+            <LocaleSwitch lang={lang} className="mt-6" />
+          </div>
+          <nav aria-label={t.footer.navLabel} className="grid grid-cols-2 gap-8 md:col-span-6">
+            <div>
+              <h2 className="text-[0.8125rem] font-medium text-aq-muted">{t.footer.docsTitle}</h2>
+              <ul className="mt-3">
+                <li>
+                  <Link href={localePath(lang, '/docs')} className={footerLink}>
+                    {t.footer.docs}
+                  </Link>
+                </li>
+                <li>
+                  <Link href={localePath(lang, '/docs/stages')} className={footerLink}>
+                    {t.footer.stages}
+                  </Link>
+                </li>
+                <li>
+                  <Link href={localePath(lang, '/docs/existing-project')} className={footerLink}>
+                    {t.footer.existing}
+                  </Link>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h2 className="text-[0.8125rem] font-medium text-aq-muted">{t.footer.projectTitle}</h2>
+              <ul className="mt-3">
+                <li>
+                  <a href={repoUrl} className={footerLink}>
+                    {t.footer.source}
+                  </a>
+                </li>
+                <li>
+                  <a href={`${repoUrl}/blob/main/LICENSE`} className={footerLink}>
+                    {t.footer.license}
+                  </a>
+                </li>
+                <li>
+                  <a href="/llms.txt" className={footerLink}>
+                    {t.footer.llms}
+                  </a>
+                </li>
+              </ul>
+            </div>
           </nav>
+        </div>
+        <div className="border-t border-aq-line">
+          <div className="mx-auto flex max-w-6xl justify-center px-5 py-5 sm:px-8">
+            <a
+              href={appwaveUrl}
+              className="group inline-flex min-h-10 items-center gap-2.5 text-[0.8125rem] text-aq-muted transition-colors hover:text-aq-strong"
+            >
+              <span>
+                {t.footer.madeWith}{' '}
+                <Heart className="inline size-3.5 -translate-y-px fill-current" role="img" aria-label={t.footer.love} />{' '}
+                {t.footer.by}
+              </span>
+              <AppWaveLogo className="h-4 w-auto text-[#0c0c0c] opacity-80 transition-opacity group-hover:opacity-100 dark:text-white" />
+            </a>
+          </div>
         </div>
       </footer>
     </div>
