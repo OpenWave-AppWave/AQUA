@@ -8,6 +8,7 @@
     "start": "next start",
     "types:check": "next typegen && tsc --noEmit",
     "lint": "eslint",
+    "lint:classes": "node scripts/lint-classes.mjs",
     "mermaid:sizes": "node scripts/mermaid-sizes.mjs"
   },
   "dependencies": {

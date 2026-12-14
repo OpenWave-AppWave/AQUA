@@ -1,0 +1,30 @@
+name: release
+
+# release-please keeps a release pull request open on main. Merging it tags
+# vX.Y.Z, publishes a GitHub release, updates CHANGELOG.md and sets the
+# version in plugins/aqua/.claude-plugin/plugin.json.
+# Settings live in release-please-config.json and .release-please-manifest.json.
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Release pull request
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: googleapis/release-please-action@v5
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

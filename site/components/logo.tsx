@@ -22,7 +22,7 @@ export function AquaLogo({ className }: { className?: string }) {
   return (
     <span className={`inline-flex flex-col items-start leading-none ${className ?? ''}`}>
       <span className="text-[1.15rem] font-extrabold tracking-[-0.04em]">aqua</span>
-      <WaveMark className="-mt-[1px] h-[6px] w-[42px] translate-x-[10px]" />
+      <WaveMark className="-mt-px h-1.5 w-10.5 translate-x-2.5" />
     </span>
   );
 }
