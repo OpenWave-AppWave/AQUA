@@ -239,7 +239,7 @@ Polityka bezpieczeństwa i opis tego, co AQUA robi na Twoim komputerze, są w
 ## Autorzy
 
 - Mateusz Cieśliński ([PyMati](https://github.com/PyMati))
-- Antoni Łubisz ([lubisz03](https://github.com/lubisz03)), współautor (rozszerzenie o Jirę)
+- Antoni Łubisz ([lubisz03](https://github.com/lubisz03))
 
 Skille i pluginy innych autorów, które AQUA rekomenduje, należą do ich
 twórców. AQUA ich nie dołącza. Każdy instaluje z oryginalnego repozytorium.

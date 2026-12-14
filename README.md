@@ -230,7 +230,7 @@ issue. The policy, and what AQUA does on your machine, are in
 ## Authors
 
 - Mateusz Cieśliński ([PyMati](https://github.com/PyMati))
-- Antoni Łubisz ([lubisz03](https://github.com/lubisz03)), co-author (Jira extension)
+- Antoni Łubisz ([lubisz03](https://github.com/lubisz03))
 
 The third-party skills and plugins AQUA recommends belong to their authors.
 AQUA does not bundle them. It installs each one from its original repository.
