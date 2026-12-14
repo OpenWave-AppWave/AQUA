@@ -97,7 +97,7 @@ export interface HomeContent {
     lead: string;
     items: { name: string; role: string; href: string }[];
   };
-  faq: { title: string; items: { q: string; a: string }[] };
+  faq: { title: string; items: { q: string; a: string }[]; more: string };
   final: { title: string; lead: string; docs: string; github: string };
   footer: {
     tagline: string;
@@ -121,7 +121,7 @@ const en: HomeContent = {
   meta: {
     title: 'AQUA: a Claude Code plugin from idea to production',
     description:
-      'Open-source Claude Code plugin that takes a project from idea to production: brief, deploy plan, scaffold, subagents, spec-driven features, CLAUDE.md.',
+      'Open-source Claude Code plugin that takes a new idea or existing code to production: project definition, deploy plan, scaffold, subagents, specs and tests.',
   },
   hero: {
     title: 'From idea to production, inside Claude Code',
@@ -419,7 +419,7 @@ const en: HomeContent = {
       },
       {
         q: 'Do I have to go through every stage?',
-        a: 'No. Deploy is skipped for projects that are not deployed, such as a library. An existing project goes through Adapt instead of Discover, Deploy and Init. In an adapted project you can put off the toolkit and agents stages and run them later.',
+        a: 'No. Deploy is skipped for projects that are not deployed, such as a library. An existing project goes through Adapt instead of Discover, Deploy and Init. In an adapted project you can put off the Toolkit and Agents stages and run them later.',
       },
       {
         q: 'Does AQUA see my secrets?',
@@ -434,6 +434,7 @@ const en: HomeContent = {
         a: 'Yes, as an optional extension. With the matching MCP server connected, large features open an issue, sync their tasks, and move to review or done when they close.',
       },
     ],
+    more: 'Read the full FAQ',
   },
   final: {
     title: 'Try it on your next project',
@@ -463,7 +464,7 @@ const pl: HomeContent = {
   meta: {
     title: 'AQUA: wtyczka do Claude Code od pomysłu do produkcji',
     description:
-      'Otwarta wtyczka do Claude Code prowadzi projekt od pomysłu do wdrożenia: brief, plan hostingu, szkielet z testami, subagenci, specyfikacje i CLAUDE.md.',
+      'Otwarta wtyczka do Claude Code prowadzi nowy pomysł albo istniejący kod do produkcji: opis projektu, plan wdrożenia, szkielet, subagenci i specyfikacje.',
   },
   hero: {
     title: 'Od pomysłu do produkcji, w Claude Code',
@@ -604,7 +605,7 @@ const pl: HomeContent = {
         asks: [],
         gives: [
           'CLAUDE.md, AGENTS.md i README, w których każda komenda została najpierw uruchomiona',
-          'Zapis decyzji w docs/aqua.md',
+          'Rejestr decyzji w docs/aqua.md',
           'W cudzych plikach zmiany tylko między znacznikami AQUA',
         ],
         href: '/pl/docs/stages/finalize',
@@ -757,11 +758,11 @@ const pl: HomeContent = {
       },
       {
         q: 'Czym jest spec-driven development?',
-        a: 'To praca, w której najpierw zapisujesz, co funkcja ma robić, a potem plan i zadania. Dopiero na końcu powstaje kod. AQUA robi tak przy dużych funkcjach, z pomocą GitHub Spec Kit. Małe zmiany idą krótszą ścieżką.',
+        a: 'To praca, w której najpierw zapisujesz, co funkcja ma robić, a potem plan i zadania. Dopiero na końcu powstaje kod. AQUA robi tak przy dużych funkcjach, z pomocą GitHub Spec Kit. Małe zmiany idą krótką ścieżką.',
       },
       {
         q: 'Czy muszę przechodzić przez każdy\u00a0etap?',
-        a: 'Nie. Deploy jest pomijany w projektach, których się nie wdraża, na przykład w bibliotece. Istniejący projekt przechodzi Adapt zamiast Discover, Deploy i Init. W przejętym projekcie możesz odłożyć etapy toolkit i agents na później.',
+        a: 'Nie. Deploy jest pomijany w projektach, których się nie wdraża, na przykład w bibliotece. Istniejący projekt przechodzi Adapt zamiast Discover, Deploy i Init. W przejętym projekcie możesz odłożyć etapy Toolkit i Agents na później.',
       },
       {
         q: 'Czy AQUA widzi moje sekrety?',
@@ -776,6 +777,7 @@ const pl: HomeContent = {
         a: 'Tak, jako opcjonalne rozszerzenie. Gdy podłączysz odpowiedni serwer MCP, duże funkcje dostają zgłoszenie, ich zadania się synchronizują, a po zamknięciu funkcji zgłoszenie przechodzi do przeglądu albo do ukończonych.',
       },
     ],
+    more: 'Przeczytaj całe FAQ',
   },
   final: {
     title: 'Wypróbuj ją przy następnym projekcie',

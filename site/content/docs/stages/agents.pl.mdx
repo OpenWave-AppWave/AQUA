@@ -94,6 +94,17 @@ Każdy agent ląduje w `.claude/agents/<name>.md` z polami frontmattera `name`, 
 - ścieżkami projektu: kod źródłowy, testy, specyfikacje, `DESIGN.md`, a przy kilku częściach ścieżka każdej z nich,
 - w tracker sync: narzędziami MCP trackera pod nazwą serwera, jakiej używa twoja sesja.
 
+Tak wygląda na przykład frontmatter test runnera w projekcie Bookshelf, w którym jako szybszy model wybrano `haiku`:
+
+```md title=".claude/agents/test-runner.md"
+---
+name: test-runner
+description: Runs the Bookshelf test suites and diagnoses failures. Use at the end of every feature (unit and smoke) and for full e2e runs. Does not change application code.
+tools: Read, Glob, Grep, Bash
+model: haiku
+---
+```
+
 W przejętym projekcie implementer i test runner respektują też [znane błędy](/pl/docs/concepts/testing) zapisane w polu `checks` pliku stanu. Implementer zgłasza znany błąd, zamiast go naprawiać, chyba że zadanie dotyczy właśnie jego. Test runner porównuje wynik z przebiegiem sprzed zmiany i wymienia tylko nowe błędy.
 
 ## Istniejących plików agentów AQUA nie nadpisuje

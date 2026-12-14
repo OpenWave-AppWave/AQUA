@@ -26,14 +26,21 @@ Tak. AQUA jest darmowa i ma otwarty kod na [licencji MIT](https://github.com/Ope
 
 W spec-driven development funkcja dostaje spisaną specyfikację, plan i listę zadań, zanim powstanie kod. AQUA używa do tego [GitHub Spec Kit](https://github.com/github/spec-kit).
 
-Stosuje go tylko przy dużych funkcjach. Chodzi o nowe możliwości, zmiany modelu danych albo API i wszystko, co dotyka logowania, płatności lub danych osobowych. Takie funkcje przechodzą pełny Spec Kit: specify, clarify, checklist, plan, tasks i analyze, a dopiero potem implementację. Małe zmiany, na przykład poprawki błędów, omijają Spec Kit i idą krótszą ścieżką. Szczegóły: [Spec Kit w AQUA](/pl/docs/concepts/spec-kit) i [pętla funkcji](/pl/docs/concepts/feature-loop).
+Stosuje go tylko przy dużych funkcjach. Chodzi o nowe możliwości, zmiany modelu danych albo API i wszystko, co dotyka logowania, płatności lub danych osobowych. Takie funkcje przechodzą pełny Spec Kit: specify, clarify, checklist, plan, tasks i analyze, a dopiero potem implementację. Małe zmiany, na przykład poprawki błędów, omijają Spec Kit i idą krótką ścieżką. Szczegóły: [Spec Kit w AQUA](/pl/docs/concepts/spec-kit) i [pętla funkcji](/pl/docs/concepts/feature-loop).
+
+</Accordion>
+<Accordion title="Czym AQUA różni się od GitHub Spec Kit?">
+
+AQUA korzysta ze Spec Kit, zamiast go zastępować. Duże funkcje przechodzą jego pełny przebieg. AQUA dokłada to, czego Spec Kit nie obejmuje: opis projektu, konfigurację wdrożenia, szkielet sprawdzony cold startem, toolkit, subagentów projektu, bramkę bezpieczeństwa, testy oraz CLAUDE.md i AGENTS.md spisane z tego, co powstało.
+
+Jeśli projekt używa już innego narzędzia do specyfikacji, na przykład OpenSpec, Kiro albo BMAD, Adapt nie rusza jego plików. Proponuje, żeby nowe duże funkcje szły przez Spec Kit, a stare specyfikacje służyły już tylko do czytania. Wybierasz ty. Zobacz [Spec Kit w AQUA](/pl/docs/concepts/spec-kit).
 
 </Accordion>
 <Accordion title="Czy muszę najpierw zainstalować Spec Kit albo Ponytail?">
 
 Nie. AQUA konfiguruje Spec Kit w każdym projekcie, uruchamiając jego CLI przez `uvx` w przypiętej wersji, więc nic nie trafia do instalacji globalnej. Potrzebny jest [`uv`](https://docs.astral.sh/uv/). Jeśli go brakuje, AQUA pyta, zanim go zainstaluje.
 
-Przy Ponytailu AQUA sprawdza, czy jest dostępny. Jeśli nie, prosi o instalację z `DietrichGebert/ponytail` albo proponuje skopiowanie do projektu jego pliku `AGENTS.md` jako zastępstwa. Bez jednego z tych dwóch pętla funkcji nie ruszy.
+Ponytail to wtyczka do Claude Code, która pilnuje, żeby każda zmiana w kodzie była najmniejszą, jaka w pełni rozwiązuje zadanie. AQUA sprawdza, czy Ponytail jest dostępny. Jeśli nie, prosi o instalację z `DietrichGebert/ponytail` albo proponuje skopiowanie do projektu jego pliku `AGENTS.md` jako zastępstwa. Bez jednego z tych dwóch pętla funkcji nie ruszy.
 
 Gdy w projekcie brakuje skilli Spec Kit, duże funkcje są zablokowane, dopóki się tego nie naprawi. Małe zmiany działają dalej. Zobacz [instalację](/pl/docs/installation).
 
@@ -61,6 +68,11 @@ AQUA nie pomija etapów po cichu. Etap, który nie ma zastosowania, na przykład
 Nie pominiesz za to kontroli, które zamykają funkcję. Duża funkcja nie omija kroków Spec Kit, a nic nie zostaje zamknięte, gdy testy nie przechodzą. Możesz zmienić ocenę rozmiaru zgłoszenia i uruchomić dowolny etap jeszcze raz po nazwie, żeby zmienić jego decyzje. Zobacz [komendy](/pl/docs/commands).
 
 </Accordion>
+<Accordion title="Czy mogę przerwać pracę i wrócić później?">
+
+Tak. Każdy etap zapisuje decyzje i postęp w `.aqua/state.json`. Uruchom `/aqua` w projekcie jeszcze raz, nawet w nowej sesji, a AQUA wróci do pierwszego etapu, który jeszcze czeka, albo po konfiguracji do kolejki funkcji. Przerwany Adapt rusza od ostatniego kroku zapisanego na gałęzi `aqua/adapt`. Zobacz [plik stanu](/pl/docs/concepts/state).
+
+</Accordion>
 <Accordion title="Czy AQUA współpracuje z Jirą albo Trello?">
 
 Tak, przez opcjonalne rozszerzenie `aqua-tracker`. Korzysta z serwera MCP Atlassiana dla Jiry albo z serwera MCP Trello. AQUA działa w pełni bez niego.
@@ -82,8 +94,15 @@ AQUA nie ma zamkniętej listy stacków. W nowym projekcie podajesz swoje prefere
 W istniejącym projekcie stack to ten, którego używa kod, a polecenia AQUA bierze z twojego CI i skryptów. AQUA rozmawia z tobą w języku, w którym piszesz. Kod, komunikaty commitów i generowana dokumentacja są po angielsku, chyba że poprosisz inaczej.
 
 </Accordion>
+<Accordion title="Dlaczego AQUA tworzy i CLAUDE.md, i AGENTS.md?">
+
+Claude Code wczytuje CLAUDE.md w każdej sesji. AGENTS.md to wspólny format, który czytają inni agenci do kodowania. W nowym projekcie etap Finalize zapisuje wspólne fakty o projekcie raz, w AGENTS.md. CLAUDE.md importuje je przez `@AGENTS.md` i dodaje tylko to, czego potrzebuje Claude: agentów, skille i komendy. Finalize raz pyta, czy wolisz dwa osobne pliki.
+
+W przejętym projekcie oba pliki zachowują swoją treść. Instrukcje AQUA trafiają do `.aqua/AQUA.md`, który importuje jedna linia. Zobacz [Finalize](/pl/docs/stages/finalize).
+
+</Accordion>
 </Accordions>
 
 ## Dalej masz pytania?
 
-Przeczytaj [przegląd etapów](/pl/docs/stages) albo zajrzyj do plików skilli w [repozytorium na GitHubie](https://github.com/OpenWave-AppWave/AQUA). To one są źródłem wszystkiego, co jest na tej stronie.
+Przeczytaj [przegląd etapów](/pl/docs/stages) albo zajrzyj do plików skilli w [repozytorium na GitHubie](https://github.com/OpenWave-AppWave/AQUA). To one są źródłem wszystkiego, co jest na tej stronie. Jeśli chcesz zgłosić problem albo zaproponować zmianę w samej AQUA, przeczytaj stronę [Współtworzenie](/pl/docs/contributing).

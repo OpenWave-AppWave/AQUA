@@ -30,6 +30,8 @@ export async function generateMetadata({ params }: PageProps<'/[lang]'>): Promis
         ...i18n.languages.map((l) => [l, localePath(l, '/')]),
         ['x-default', '/'],
       ]),
+      // The home page has no Markdown twin; the language's llms.txt index is the nearest thing.
+      types: { 'text/markdown': localePath(lang, '/llms.txt') },
     },
     openGraph: {
       type: 'website',
@@ -38,6 +40,7 @@ export async function generateMetadata({ params }: PageProps<'/[lang]'>): Promis
       title: t.meta.title,
       description: t.meta.description,
       locale: lang === 'pl' ? 'pl_PL' : 'en_US',
+      alternateLocale: [lang === 'pl' ? 'en_US' : 'pl_PL'],
       images: [{ url: localePath(lang, "/og/home.png"), width: 1200, height: 630, alt: t.meta.title }],
     },
     twitter: { card: 'summary_large_image', images: [localePath(lang, "/og/home.png")] },
@@ -136,19 +139,28 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
 
   const transcript = demo.transcript(lang);
 
+  // One graph with stable @ids, so docs pages can point at the same software and website.
+  // Only the English home page declares the software's @id: the Polish one describes it in
+  // another language, and two pages giving one @id different values would contradict each other.
+  const softwareId = `${siteUrl}/#software`;
+  const websiteId = `${siteUrl}/#website`;
+  const publisherId = `${siteUrl}/#publisher`;
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'SoftwareApplication',
+        ...(lang === i18n.defaultLanguage && { '@id': softwareId }),
         name: 'AQUA',
         alternateName: 'AI-powered Quality & Unified Application Engineering',
         applicationCategory: 'DeveloperApplication',
-        operatingSystem: 'macOS, Linux, Windows',
+        // The skills' scripts are bash and Python, and nothing in the skills covers Windows.
+        operatingSystem: 'macOS, Linux',
         description: t.meta.description,
         url: `${siteUrl}${localePath(lang, '/')}`,
         downloadUrl: repoUrl,
-        softwareHelp: `${siteUrl}${localePath(lang, '/docs')}`,
+        sameAs: [repoUrl],
+        softwareHelp: { '@type': 'CreativeWork', url: `${siteUrl}${localePath(lang, '/docs')}` },
         license: 'https://opensource.org/license/mit',
         isAccessibleForFree: true,
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
@@ -157,7 +169,7 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
           { '@type': 'Person', name: 'Mateusz Cieśliński', url: 'https://github.com/PyMati' },
           { '@type': 'Person', name: 'Antoni Łubisz', url: 'https://github.com/lubisz03' },
         ],
-        publisher: { '@type': 'Organization', name: 'AppWave', url: appwaveUrl },
+        publisher: { '@id': publisherId },
       },
       {
         '@type': 'VideoObject',
@@ -172,10 +184,14 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
       },
       {
         '@type': 'WebSite',
+        '@id': websiteId,
         name: 'AQUA',
         url: siteUrl,
         inLanguage: ['en', 'pl'],
+        about: { '@id': softwareId },
+        publisher: { '@id': publisherId },
       },
+      { '@type': 'Organization', '@id': publisherId, name: 'AppWave', url: appwaveUrl },
     ],
   };
 
@@ -487,6 +503,12 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
               </details>
             ))}
           </div>
+          <Link
+            href={localePath(lang, '/docs/faq')}
+            className="mt-8 inline-block text-[0.9375rem] font-medium text-aq-strong underline decoration-aq-line decoration-2 underline-offset-[6px] transition-colors hover:decoration-aq-strong"
+          >
+            {t.faq.more}
+          </Link>
         </Section>
 
         {/* Final call */}
@@ -535,10 +557,13 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
             <p className="mt-3 max-w-[36ch] text-aq-muted">{t.footer.tagline}</p>
             <LocaleSwitch lang={lang} className="mt-6" />
           </div>
+          {/* Group labels, not headings: the footer is not a section of the page outline. */}
           <nav aria-label={t.footer.navLabel} className="grid grid-cols-2 gap-8 md:col-span-6">
             <div>
-              <h2 className="text-[0.8125rem] font-medium text-aq-muted">{t.footer.docsTitle}</h2>
-              <ul className="mt-3">
+              <p id="footer-docs" className="text-[0.8125rem] font-medium text-aq-muted">
+                {t.footer.docsTitle}
+              </p>
+              <ul aria-labelledby="footer-docs" className="mt-3">
                 <li>
                   <Link href={localePath(lang, '/docs')} className={footerLink}>
                     {t.footer.docs}
@@ -557,8 +582,10 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
               </ul>
             </div>
             <div>
-              <h2 className="text-[0.8125rem] font-medium text-aq-muted">{t.footer.projectTitle}</h2>
-              <ul className="mt-3">
+              <p id="footer-project" className="text-[0.8125rem] font-medium text-aq-muted">
+                {t.footer.projectTitle}
+              </p>
+              <ul aria-labelledby="footer-project" className="mt-3">
                 <li>
                   <a href={repoUrl} className={footerLink}>
                     {t.footer.source}
@@ -570,7 +597,7 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
                   </a>
                 </li>
                 <li>
-                  <a href="/llms.txt" className={footerLink}>
+                  <a href={localePath(lang, '/llms.txt')} className={footerLink}>
                     {t.footer.llms}
                   </a>
                 </li>

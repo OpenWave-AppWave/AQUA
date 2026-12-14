@@ -11,7 +11,7 @@ import { notFound } from 'next/navigation';
 import { getMDXComponents } from '@/components/mdx';
 import type { Metadata } from 'next';
 import { createRelativeLink } from 'fumadocs-ui/mdx';
-import { appName, getPageImageUrl, gitConfig, repoUrl, siteUrl } from '@/lib/shared';
+import { appName, appwaveUrl, getPageImageUrl, gitConfig, repoUrl, siteUrl } from '@/lib/shared';
 import { i18n, localePath } from '@/lib/i18n';
 
 export default async function Page(props: PageProps<'/[lang]/docs/[[...slug]]'>) {
@@ -26,7 +26,7 @@ export default async function Page(props: PageProps<'/[lang]/docs/[[...slug]]'>)
     <DocsPage toc={toc} full={page.data.full}>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd(lang, slug ?? [], page.data.title, page.url)) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(pageJsonLd(page, lang, slug ?? [])).replace(/</g, '\\u003c') }}
       />
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription className="mb-0">{page.data.description}</DocsDescription>
@@ -63,7 +63,38 @@ function LastUpdated({ date, lang }: { date: Date; lang: string }) {
   );
 }
 
-/** Home > Docs > (section overview) > page, as schema.org BreadcrumbList with absolute URLs. */
+type DocsPage = NonNullable<ReturnType<typeof source.getPage>>;
+
+/**
+ * The page as a TechArticle next to its breadcrumb trail. The @ids point at the software
+ * and website the home page describes, so search engines read every page as part of one site.
+ */
+function pageJsonLd(page: DocsPage, lang: string, slug: string[]) {
+  const url = new URL(page.url, siteUrl).toString();
+  const breadcrumb = { ...breadcrumbJsonLd(lang, slug, page.data.title, page.url), '@id': `${url}#breadcrumb` };
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      breadcrumb,
+      {
+        '@type': 'TechArticle',
+        '@id': `${url}#article`,
+        headline: page.data.title,
+        description: page.data.description,
+        inLanguage: lang,
+        url,
+        image: new URL(getPageImageUrl(page).url, siteUrl).toString(),
+        dateModified: page.data.lastModified?.toISOString(),
+        publisher: { '@type': 'Organization', '@id': `${siteUrl}/#publisher`, name: 'AppWave', url: appwaveUrl },
+        isPartOf: { '@id': `${siteUrl}/#website` },
+        about: { '@id': `${siteUrl}/#software` },
+        breadcrumb: { '@id': breadcrumb['@id'] },
+      },
+    ],
+  };
+}
+
+/** Home > Docs > (section overview) > page, as a schema.org BreadcrumbList with absolute URLs. */
 function breadcrumbJsonLd(lang: string, slug: string[], title: string, url: string) {
   const docsRoot = source.getPage([], lang);
   const items: { name: string; url: string }[] = [
@@ -75,7 +106,6 @@ function breadcrumbJsonLd(lang: string, slug: string[], title: string, url: stri
   items.push({ name: title, url });
 
   return {
-    '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: items.map((item, i) => ({
       '@type': 'ListItem',
@@ -100,7 +130,8 @@ export async function generateMetadata(
   const languages: Record<string, string> = {};
   for (const locale of i18n.languages) {
     const twin = source.getPage(slug, locale);
-    if (twin) languages[locale] = twin.url;
+    // A missing translation falls back to the English page; that is not a Polish alternate.
+    if (twin && twin.locale === locale) languages[locale] = twin.url;
   }
   const en = source.getPage(slug, i18n.defaultLanguage);
   if (en) languages['x-default'] = en.url;
@@ -128,6 +159,7 @@ export async function generateMetadata(
       url: page.url,
       locale: lang === 'pl' ? 'pl_PL' : 'en_US',
       alternateLocale: [lang === 'pl' ? 'en_US' : 'pl_PL'],
+      modifiedTime: page.data.lastModified?.toISOString(),
       images: [{ url: image, width: 1200, height: 630, alt: page.data.title }],
     },
     twitter: {

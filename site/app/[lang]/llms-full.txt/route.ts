@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
-import { docsLlms } from '@/lib/source';
 import { i18n, isLocale } from '@/lib/i18n';
+import { llmsFull, llmsResponse } from '@/lib/llms';
 
 export const revalidate = false;
 
@@ -8,9 +8,7 @@ export const revalidate = false;
 export async function GET(_req: Request, { params }: RouteContext<'/[lang]/llms-full.txt'>) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
-  return new Response(await docsLlms.full(lang), {
-    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-  });
+  return llmsResponse(await llmsFull(lang));
 }
 
 export function generateStaticParams() {

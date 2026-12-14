@@ -1,23 +1,15 @@
 import { docsLlms } from '@/lib/source';
-import { i18n, localePath } from '@/lib/i18n';
-import { siteUrl } from '@/lib/shared';
+import { i18n } from '@/lib/i18n';
+import { docsMarkdown } from '@/lib/llms';
 
 export const revalidate = false;
 // other paths are 404s, never cached responses
 export const dynamicParams = false;
 
+/** The public `<page>.md` URLs (see next.config.mjs): built once and safe for any cache. */
 export async function GET(_req: Request, { params }: RouteContext<'/[lang]/llms.mdx/[...path]'>) {
   const { lang, path } = await params;
-  const file =
-    (await docsLlms.serve(`/${lang}/${path.join('/')}`, lang)) ??
-    (await docsLlms.serve(`/${path.join('/')}`, lang));
-  if (!file) return new Response(null, { status: 404 });
-
-  // The HTML page is the canonical version of this Markdown twin.
-  const htmlPath = localePath(lang, `/${path.join('/')}`.replace(/\.md$/, ''));
-  const headers = new Headers(file.headers);
-  headers.set('Link', `<${siteUrl}${htmlPath}>; rel="canonical"`);
-  return new Response(file.body, { status: file.status, headers });
+  return (await docsMarkdown(lang, path)) ?? new Response(null, { status: 404 });
 }
 
 export async function generateStaticParams() {

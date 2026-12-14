@@ -14,9 +14,9 @@ npm run build && npm run start
 
 Set `NEXT_PUBLIC_SITE_URL` to the public address before a production build. It feeds canonical URLs, hreflang links, the sitemap, Open Graph images and `llms.txt`. Without it the build uses `https://aqua.appwave.dev`.
 
-The site needs a Node server: `proxy.ts` redirects locales and serves Markdown to clients that send `Accept: text/markdown`, so a static export would drop both.
+The site needs a Node server: `proxy.ts` redirects locales and serves Markdown to clients that send `Accept: text/markdown`, so a static export would drop both. `/en` and `/en/*` redirect with 308 to the unprefixed path.
 
-The Markdown responses carry `Vary: Accept`; the HTML ones cannot, because Next.js sets its own `Vary` on pages. Behind a CDN, either keep docs HTML out of the edge cache or make the cache key include `Accept`, so an agent asking for Markdown never gets a cached HTML page.
+The Markdown responses carry `Vary: Accept`; the HTML ones cannot, because Next.js sets its own `Vary` on pages. Behind a CDN, either keep docs HTML and the home pages (`/`, `/pl`) out of the edge cache or make the cache key include `Accept`, so an agent asking for Markdown never gets a cached HTML page. The Markdown answer at `/` and `/pl` is rendered per request with `Cache-Control: private, no-cache`, so a shared cache never stores it in place of the home page.
 
 ## Where things are
 
@@ -29,15 +29,19 @@ The Markdown responses carry `Vary: Accept`; the HTML ones cannot, because Next.
 | `components/home/` | Landing components: the stage wave and the install command. |
 | `lib/i18n.ts`, `lib/ui-translations.ts` | Languages and the Polish interface strings. |
 | `lib/og.tsx` | Open Graph image template. |
+| `lib/llms.ts` | The llms.txt and llms-full.txt builders and their response headers. |
 
 English URLs have no prefix (`/docs/...`), Polish ones start with `/pl`.
 
 ## What the site serves for AI tools
 
-- `/llms.txt`: an index of every docs page in both languages, each linked to its Markdown.
+- `/llms.txt`: the English docs index, each page linked to its Markdown.
+- `/pl/llms.txt`: the same for the Polish docs.
 - `/llms-full.txt` and `/pl/llms-full.txt`: every docs page of one language in one file.
+- All llms files send `X-Robots-Tag: noindex`.
 - `<page>.md`, for example `/docs/installation.md`: the Markdown of one page.
-- The same Markdown for any docs URL requested with `Accept: text/markdown`.
+- The same Markdown for any docs URL requested with `Accept: text/markdown`. `/` and `/pl` return their language's llms.txt index instead, as `text/markdown` and without `noindex`, because it answers at the home page's own URL.
+- HTML docs pages and the home pages send `Link: <…>; rel="alternate"; type="text/markdown"`.
 
 ## Writing pages
 
