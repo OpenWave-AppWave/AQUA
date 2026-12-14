@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, Repeat } from 'lucide-react';
 import type { HomeContent } from '@/lib/home-content';
 import { cn } from '@/lib/cn';
@@ -39,6 +39,7 @@ const LANE_NEW = `M 0 ${UY} L ${JOIN} ${UY}`;
 const LANE_EXISTING = `M 0 ${UY} C 50 ${UY} 50 ${LY} 100 ${LY} L ${COL(2)} ${LY} C ${COL(2) + 100} ${LY} ${COL(2) + 100} ${UY} ${JOIN} ${UY}`;
 const SHARED = `M ${JOIN} ${UY} L ${COL(6)} ${UY}`;
 const pct = (x: number) => `${(x / VW) * 100}%`;
+
 
 export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: ReactNode }) {
   const stages = t.list;
@@ -99,14 +100,14 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
   const done = (n: number) => order.includes(n) && order.indexOf(n) < order.indexOf(active);
 
   const pathSwitch = (
-    <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-4 md:justify-end">
+    <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-end lg:gap-4">
       <span id={`${base}-path`} className="shrink-0 text-[0.875rem] font-medium text-aq-muted">
         {t.pathLabel}
       </span>
       <div
         role="radiogroup"
         aria-labelledby={`${base}-path`}
-        className="relative grid w-full grid-cols-2 rounded-full bg-aq-overlay p-1 sm:w-auto"
+        className="relative grid w-full grid-cols-2 rounded-full bg-aq-overlay p-1 lg:w-auto"
       >
         {/* One thumb slides under the chosen option. */}
         <span
@@ -245,8 +246,12 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
                 tabIndex={on ? 0 : -1}
                 onClick={() => select(n)}
                 onKeyDown={(e) => onKey(e, tabs.current)}
-                className="aq-node group absolute flex w-24 -translate-x-1/2 cursor-pointer flex-col items-center gap-1 rounded-xl px-1 text-center"
-                style={{ ['--i' as string]: k, left: pct(X[n]), top: lower ? LY - 16 : 0 }}
+                className={cn(
+                  'aq-node group absolute flex w-24 -translate-x-1/2 cursor-pointer flex-col items-center gap-1 rounded-xl px-1 text-center',
+                  // Upper tabs hang from their node: the bottom edge sits 16px under the line, so the 32px node box centres on it.
+                  !lower && '-translate-y-full',
+                )}
+                style={{ ['--i' as string]: k, left: pct(X[n]), top: lower ? LY - 16 : UY + 16 }}
               >
                 {lower ? (
                   <>
@@ -265,41 +270,74 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
         </div>
       </div>
 
-      {/* Narrow screens: the new-project lane, Adapt beside it as the other way in, then the shared stages. */}
-      <div role="tablist" aria-label={t.tablistLabel} className="mt-8 grid grid-cols-12 gap-2 md:hidden">
-        {DISPLAY_ORDER.map((n) => {
+      {/*
+        Narrow screens: a plain vertical stepper of the chosen path only. Switching path folds
+        Discover, Deploy and Init into Adapt, or opens them out again.
+      */}
+      <p className="mt-3 text-[0.875rem] leading-relaxed text-aq-muted md:hidden">{t.pathNote[path]}</p>
+      <div role="tablist" aria-label={t.tablistLabel} aria-orientation="vertical" className="mt-6 md:hidden">
+        {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => {
           const s = stages[n];
           const on = n === active;
-          const inPath = order.includes(n);
+          const shown = order.includes(n);
+          const num = step(n);
           return (
-            <button
+            <div
               key={n}
-              ref={(el) => {
-                mobileTabs.current[n] = el;
-              }}
-              id={tabId(n, 'm')}
-              type="button"
-              role="tab"
-              aria-selected={on}
-              aria-controls={panelId(n)}
-              tabIndex={on ? 0 : -1}
-              onClick={() => select(n)}
-              onKeyDown={(e) => onKey(e, mobileTabs.current)}
+              inert={!shown}
+              aria-hidden={shown ? undefined : true}
               className={cn(
-                'flex min-h-14 flex-col items-start justify-center rounded-xl px-3 py-2 text-left transition-colors duration-300',
-                n === 0 ? 'col-span-12' : n <= 3 ? 'col-span-4' : 'col-span-3 px-2.5',
-                on && 'bg-aq-strong text-aq-base',
-                !on && inPath && 'bg-aq-tint text-aq-strong',
-                !on && !inPath && 'text-aq-muted shadow-[inset_0_0_0_1px_var(--aq-line)]',
+                'grid transition-[grid-template-rows,opacity] duration-250 ease-out motion-reduce:transition-none',
+                shown ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
               )}
             >
-              <span className="h-4 text-[0.6875rem] tabular-nums opacity-75">{step(n) ?? ''}</span>
-              <span className="inline-flex flex-wrap items-center gap-x-1 text-[0.8125rem] font-semibold">
-                {s.name}
-                {n === LOOP_STAGE ? <Repeat className="size-3" role="img" aria-label={t.repeats} /> : null}
-                {n === 0 ? <span className="font-normal opacity-80">· {t.replaces}</span> : null}
-              </span>
-            </button>
+              <div className="relative min-h-0 overflow-hidden">
+                {/* Each row carries its piece of the line, so the line stays whole as rows fold away. */}
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'absolute left-3.25 w-0.5 bg-aq-line',
+                    n === order[0] ? 'top-6' : 'top-0',
+                    n === order[0] || n === LAST_STAGE ? 'h-6' : 'h-12',
+                  )}
+                />
+                <button
+                  ref={(el) => {
+                    mobileTabs.current[n] = el;
+                  }}
+                  id={tabId(n, 'm')}
+                  type="button"
+                  role="tab"
+                  aria-selected={on}
+                  aria-controls={panelId(n)}
+                  tabIndex={on ? 0 : -1}
+                  onClick={() => select(n)}
+                  onKeyDown={(e) => onKey(e, mobileTabs.current)}
+                  className="relative flex h-12 w-full items-center gap-4 rounded-lg text-left"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'grid size-7 shrink-0 place-items-center rounded-full border text-xs font-medium tabular-nums transition-colors duration-300',
+                      on && 'border-aq-strong bg-aq-strong text-aq-base',
+                      !on && done(n) && 'border-aq-strong bg-aq-base text-aq-strong',
+                      !on && !done(n) && 'border-aq-line bg-aq-base text-aq-muted',
+                    )}
+                  >
+                    {num}
+                  </span>
+                  <span
+                    className={cn(
+                      'inline-flex items-center gap-1.5 text-base font-semibold tracking-[-0.01em] transition-colors duration-300',
+                      on ? 'text-aq-strong' : 'text-aq-body',
+                    )}
+                  >
+                    {s.name}
+                    {n === LOOP_STAGE ? <Repeat className="size-4 shrink-0" role="img" aria-label={t.repeats} /> : null}
+                  </span>
+                </button>
+              </div>
+            </div>
           );
         })}
       </div>
@@ -450,31 +488,3 @@ function StepButton({
   );
 }
 
-/**
- * Marks its box with data-run the first time half of it is in view, and never again. The sizing
- * rails use it to send one light along each path; CSS skips the motion for reduced-motion readers.
- */
-export function RunOnView({ className, children }: { className?: string; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [run, setRun] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setRun(true);
-          io.disconnect();
-        }
-      },
-      { threshold: 0.4 },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  return (
-    <div ref={ref} data-run={run ? '' : undefined} className={className}>
-      {children}
-    </div>
-  );
-}
