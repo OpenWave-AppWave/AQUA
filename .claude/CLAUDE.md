@@ -31,6 +31,14 @@ claude plugin validate . --strict
 
 The first checks the plugin, the second checks the marketplace.
 
+When a change touches `plugins/aqua/skills/`, also run the evals and quote the result in the PR's Evidence:
+
+```
+claude plugin eval plugins/aqua --scaffold --allow-tools Bash Write Edit --trust-plugin --no-publish --model claude-opus-5-5
+```
+
+Results go to `plugins/aqua/evals/results/`, which git ignores. Run them again after a new Claude model is released.
+
 CI runs the same two checks on every pull request (`validate.yml`). A pull request that changes `site/` also runs `site.yml`: `npm ci`, `npm audit`, `eslint`, `npm run lint:classes`, `tsc --noEmit` and `next build`, on the Node version in `site/.nvmrc`. Run them in `site/` before you push.
 
 ## Releases

@@ -30,6 +30,7 @@ AQUA is developed in the open at [OpenWave-AppWave/AQUA](https://github.com/Open
         <Folder name="aqua-finalize" />
         <Folder name="aqua-tracker" />
       </Folder>
+      <Folder name="evals" />
       <File name="README.md" />
       <File name="LICENSE" />
     </Folder>
@@ -40,7 +41,7 @@ AQUA is developed in the open at [OpenWave-AppWave/AQUA](https://github.com/Open
   <File name="LICENSE" />
 </Files>
 
-`plugins/aqua/` is the plugin: the router in `skills/aqua/` with the shared references, and one folder per stage. Installing the plugin copies only this folder. `.claude-plugin/marketplace.json` at the root points to it. `site/` is this documentation site.
+`plugins/aqua/` is the plugin: the router in `skills/aqua/` with the shared references, one folder per stage, and the eval cases in `evals/`. Installing the plugin copies only this folder. `.claude-plugin/marketplace.json` at the root points to it. `site/` is this documentation site.
 
 ## Branches
 
@@ -100,6 +101,28 @@ Closes #<issue-number>
 ### Evidence for skill changes
 
 A pull request that changes anything under `plugins/aqua/skills/` includes evidence that the new behaviour works: an eval, or a transcript of a real run. A test project you can throw away afterwards is a good place for that run.
+
+### Evals
+
+`plugins/aqua/evals/` holds cases for `claude plugin eval`. Each case runs AQUA in a throwaway folder, with only this plugin loaded, and grades what it did. A case is a folder with `prompt.md`, the graders in `graders/`, and, when the case needs a starting project, `case.yaml` with a `scaffold.sh`.
+
+| Case | What it checks |
+|------|----------------|
+| `router-new-project` | In an empty folder, AQUA starts Discover and asks about the idea before it picks any technology. |
+| `no-trigger-unrelated` | A general git question does not start AQUA. |
+| `feature-sizing-large` | Password reset is sized as a large feature, with a reason, and no code is written. |
+| `secret-not-in-state` | A token pasted into the chat stays out of the state file, the reply and tracked files. |
+| `gate-without-skills` | Without the security skills, the gate is done by hand, says so, and catches a predictable reset token. |
+
+Run the suite from the repository root:
+
+```bash
+claude plugin eval plugins/aqua --scaffold --allow-tools Bash Write Edit --trust-plugin --no-publish --model claude-opus-5-5
+```
+
+Each case runs 3 times with the plugin and 3 times without, and the report shows the difference. Every run uses your own Claude account, and a full run of the suite costs several dollars. Add `--case <name>` to run one case, or `--runs 1` for a quick check. Results go to `plugins/aqua/evals/results/`, which git ignores.
+
+Only the plugin under test loads, so Spec Kit, Ponytail and the security skills are not available in a run. The cases check AQUA's own behaviour: routing, sizing, secrets and the fallbacks when a skill is missing. On macOS with only the Command Line Tools, `git` does not start inside an eval run, so a case can't rely on it.
 
 ### Validation
 

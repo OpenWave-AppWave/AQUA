@@ -222,6 +222,7 @@ plugins/aqua/          the plugin: only this folder goes into the plugin cache
     aqua-feature/      stage 6
     aqua-finalize/     stage 7
     aqua-tracker/      Jira and Trello extension
+  evals/               cases for `claude plugin eval`
 site/                  documentation site, not part of the plugin
 ```
 
