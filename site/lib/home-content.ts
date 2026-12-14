@@ -1,0 +1,694 @@
+/**
+ * Landing page copy. Every claim here comes from the skills in ../skills,
+ * which stay the source of truth. Change a skill, check this file.
+ */
+
+import { bindShortWordsDeep } from './typography';
+
+export interface Stage {
+  n: number;
+  name: string;
+  skill: string;
+  summary: string;
+  asks: string[];
+  gives: string[];
+  href: string;
+}
+
+export interface LoopStep {
+  title: string;
+  detail: string;
+}
+
+export interface HomeContent {
+  meta: { title: string; description: string };
+  hero: {
+    title: string;
+    lead: string;
+    copy: string;
+    copied: string;
+    copyFailed: string;
+    commandsLabel: string;
+    docs: string;
+    github: string;
+    then: string;
+  };
+  stages: {
+    title: string;
+    lead: string;
+    asksLabel: string;
+    givesLabel: string;
+    more: string;
+    tablistLabel: string;
+    list: Stage[];
+  };
+  doors: {
+    title: string;
+    items: { title: string; body: string; command: string; href: string; link: string }[];
+  };
+  loop: {
+    title: string;
+    lead: string;
+    small: { title: string; when: string; steps: LoopStep[] };
+    large: { title: string; when: string; steps: LoopStep[] };
+    cadence: string;
+    link: string;
+  };
+  adapt: {
+    title: string;
+    lead: string;
+    points: { title: string; body: string }[];
+    terminalLabel: string;
+    terminal: {
+      heading: string;
+      rows: { state: 'pass' | 'known'; name: string; cmd: string; note?: string }[];
+      blank: string;
+      branch: string;
+      question: string;
+      options: string[];
+      passed: string;
+      selected: string;
+    };
+    link: string;
+  };
+  limits: { title: string; lead: string; items: string[] };
+  builtOn: {
+    title: string;
+    lead: string;
+    items: { name: string; role: string; href: string }[];
+  };
+  faq: { title: string; items: { q: string; a: string }[] };
+  final: { title: string; lead: string; docs: string };
+  footer: {
+    madeBy: string;
+    license: string;
+    source: string;
+    docs: string;
+    llms: string;
+    language: string;
+    navLabel: string;
+  };
+}
+
+const en: HomeContent = {
+  meta: {
+    title: 'AQUA: a Claude Code plugin from idea to production',
+    description:
+      'Open-source Claude Code plugin that takes a project from idea to production: brief, deploy plan, scaffold, subagents, spec-driven features, CLAUDE.md.',
+  },
+  hero: {
+    title: 'From idea to production, inside Claude Code',
+    lead: 'AQUA is an open-source Claude Code plugin. It asks only questions that change what gets built, sets the project up, and puts every large feature through a spec, a security review and tests. Already have code? It takes that over too.',
+    copy: 'Copy',
+    copied: 'Copied',
+    copyFailed: 'Copy failed. Select the commands and copy them by hand.',
+    commandsLabel: 'Install in Claude Code',
+    docs: 'Read the docs',
+    github: 'Source on GitHub',
+    then: 'Then run /aqua in your project.',
+  },
+  stages: {
+    title: 'One command, one stage at a time',
+    lead: '/aqua reads .aqua/state.json and runs whatever comes next. Stop whenever you like. It picks up where you left off.',
+    asksLabel: 'AQUA asks',
+    givesLabel: 'You get',
+    more: 'Read about this stage',
+    tablistLabel: 'AQUA stages',
+    list: [
+      {
+        n: 0,
+        name: 'Adapt',
+        skill: 'aqua-adapt',
+        summary: 'For a project that already has code, in place of stages 1 to 3.',
+        asks: [
+          'Will the whole team work through AQUA, or just you?',
+          'How do changes land: merge, or pull request?',
+          'What should it work on first?',
+        ],
+        gives: [
+          'Your real commands, checked in a copy',
+          'Failures that already exist, written down',
+          'Spec Kit and AQUA’s files on one branch',
+        ],
+        href: '/docs/stages/adapt',
+      },
+      {
+        n: 1,
+        name: 'Discover',
+        skill: 'aqua-discover',
+        summary: 'The goal, the problem, the users, and the smallest version that would help.',
+        asks: [
+          'What should the project achieve, and for whom?',
+          'What hurts today, and how do people cope?',
+          'Any stack you want, or should AQUA research one?',
+        ],
+        gives: ['A project definition', 'A proposed stack with a reason per layer'],
+        href: '/docs/stages/discover',
+      },
+      {
+        n: 2,
+        name: 'Deploy',
+        skill: 'aqua-deploy',
+        summary: 'Where the app runs and how it gets there. Skipped for a library.',
+        asks: [
+          'Docker, or not?',
+          'Where does production run, and is there staging?',
+          'Managed database, or one in a container?',
+        ],
+        gives: ['Deployment decisions', 'The names of the secrets it needs, never their values'],
+        href: '/docs/stages/deploy',
+      },
+      {
+        n: 3,
+        name: 'Init',
+        skill: 'aqua-init',
+        summary: 'The final stack, a scaffold, and a cold start that proves it runs.',
+        asks: ['Is this the stack?', 'Create a remote and push?'],
+        gives: [
+          'A repository from the framework’s own generator',
+          'Spec Kit, Ponytail, tests, containers and CI',
+          'A first smoke test of the running app',
+        ],
+        href: '/docs/stages/init',
+      },
+      {
+        n: 4,
+        name: 'Toolkit',
+        skill: 'aqua-toolkit',
+        summary: 'Packages, skills, plugins and MCP servers for this project, after research.',
+        asks: [
+          'Which of the close candidates?',
+          'How deep should the security checks go?',
+          'Which MCP servers to connect?',
+        ],
+        gives: ['Only what you picked, installed from its original source'],
+        href: '/docs/stages/toolkit',
+      },
+      {
+        n: 5,
+        name: 'Agents',
+        skill: 'aqua-agents',
+        summary: 'A small team of project subagents, each with one job.',
+        asks: [
+          'Which agents to create?',
+          'May the implementer commit, or does it report?',
+          'Which model for each one?',
+        ],
+        gives: ['Agents in .claude/agents, wired to the skills they need'],
+        href: '/docs/stages/agents',
+      },
+      {
+        n: 6,
+        name: 'Feature',
+        skill: 'aqua-feature',
+        summary: 'The loop that repeats for every change you ask for.',
+        asks: ['At least 3 questions for every large feature'],
+        gives: ['A spec, a plan and tasks', 'Code that passed the security gate and the tests'],
+        href: '/docs/stages/feature',
+      },
+      {
+        n: 7,
+        name: 'Finalize',
+        skill: 'aqua-finalize',
+        summary: 'Instructions and records written from what was actually built.',
+        asks: [],
+        gives: [
+          'CLAUDE.md, AGENTS.md and a README, every command in them run first',
+          'A decision record in docs/aqua.md',
+          'In files it did not create, edits only between AQUA markers',
+        ],
+        href: '/docs/stages/finalize',
+      },
+    ],
+  },
+  doors: {
+    title: 'Start from where you are',
+    items: [
+      {
+        title: 'An empty folder',
+        body: 'Describe the idea. AQUA runs discovery, plans the deploy and scaffolds the project.',
+        command: '/aqua I want to build <your idea>',
+        href: '/docs/quickstart',
+        link: 'Quickstart',
+      },
+      {
+        title: 'A project with code',
+        body: 'Run /aqua in it. Stage 0 reads the project and runs its checks in a copy first.',
+        command: '/aqua',
+        href: '/docs/existing-project',
+        link: 'Existing projects',
+      },
+      {
+        title: 'One more change',
+        body: 'Ask for it. AQUA sizes the request and puts it first in the queue.',
+        command: '/aqua <your change>',
+        href: '/docs/commands',
+        link: 'Commands',
+      },
+    ],
+  },
+  loop: {
+    title: 'Every change is sized first',
+    lead: 'A typo fix and a payments flow do not deserve the same process. AQUA decides which path a request takes before it writes any code.',
+    small: {
+      title: 'Small change',
+      when: 'A bug fix or a contained tweak.',
+      steps: [
+        { title: 'Ponytail', detail: 'The smallest change that fully solves it.' },
+        { title: 'Security check', detail: '/security-review on every diff, the full gate when it touches input, auth, secrets, files, the network or dependencies.' },
+        { title: 'Checks', detail: 'Lint, typecheck, unit and smoke tests.' },
+        { title: 'Commit', detail: 'With a message that says what changed and why.' },
+      ],
+    },
+    large: {
+      title: 'Large feature',
+      when: 'A new capability, a data model or API change, or anything near auth, payments or personal data.',
+      steps: [
+        { title: 'Research', detail: 'How to build it well, and which packages and skills help.' },
+        { title: 'Questions', detail: 'At least 3, grounded in that research.' },
+        { title: 'Spec Kit', detail: 'Specify, clarify, checklist, plan, tasks, analyze.' },
+        { title: 'Implement', detail: 'The project agents work the tasks under Ponytail, tests with the code.' },
+        { title: 'Security gate', detail: 'Differential review, Semgrep, /security-review and a dependency audit.' },
+        { title: 'Review', detail: 'Ponytail looks for excess. UI work also gets a design and accessibility review.' },
+        { title: 'Checks', detail: 'Lint, typecheck, unit, smoke and the feature’s own e2e specs.' },
+      ],
+    },
+    cadence: 'The full e2e suite is slow, so AQUA batches it: after every third large feature, and when no other large feature is waiting.',
+    link: 'How the feature loop works',
+  },
+  adapt: {
+    title: 'Already have code?\nStart there.',
+    lead: 'Stage 0 brings an existing project into AQUA so later work goes as if AQUA had built it. Nothing in your folder changes until you say yes.',
+    points: [
+      {
+        title: 'Checks run in a copy',
+        body: 'Your own install, lint, build and tests run in a temporary copy of the default branch, the way CI would. Never your deploy, migrate or seed scripts.',
+      },
+      {
+        title: 'Secret values stay unread',
+        body: 'Env files are read for key names only. Every key that points at a remote database or service is empty while checks run.',
+      },
+      {
+        title: 'Today’s failures are written down',
+        body: 'Tests that already fail are recorded. Later features must not add new failures, which is a bar a real project can meet.',
+      },
+      {
+        title: 'You decide how it lands',
+        body: 'AQUA’s files go on the aqua/adapt branch. Merge it, open a pull request, or leave it. The summary ends with the commands that undo it.',
+      },
+    ],
+    terminalLabel: 'Example of what stage 0 shows before the branch lands',
+    terminal: {
+      heading: 'Checks on a copy of main',
+      rows: [
+        { state: 'pass', name: 'install', cmd: 'npm ci' },
+        { state: 'pass', name: 'lint', cmd: 'npm run lint' },
+        { state: 'pass', name: 'typecheck', cmd: 'npm run typecheck' },
+        { state: 'known', name: 'unit', cmd: 'npm test', note: '3 known failures, recorded' },
+        { state: 'pass', name: 'build', cmd: 'npm run build' },
+      ],
+      blank: 'Empty during checks: DATABASE_URL, STRIPE_SECRET_KEY',
+      branch: 'Branch aqua/adapt, ready to land',
+      question: 'How should it land?',
+      options: ['Leave it for review', 'Open a pull request'],
+      passed: 'passed',
+      selected: '(selected)',
+    },
+    link: 'Bring an existing project',
+  },
+  limits: {
+    title: 'What AQUA will not do',
+    lead: 'The rules below are written into the skills. A standing permission you record, such as auto-push, covers the one action it names.',
+    items: [
+      'Push, deploy, open tracker issues or spend money on a host without your go-ahead.',
+      'Install a package, skill or plugin you have not approved, or install from a mirror when the original exists.',
+      'Write a secret to a tracked file, a commit, the state file or a tracker issue.',
+      'Mark a stage done on a failed check.',
+      'Skip the spec, the security gate or the tests on a large feature.',
+    ],
+  },
+  builtOn: {
+    title: 'Built on tools you can check',
+    lead: 'AQUA does not reinvent them or bundle them. It installs each one from its original repository, after you agree.',
+    items: [
+      { name: 'GitHub Spec Kit', role: 'A spec, a plan and tasks before code', href: 'https://github.com/github/spec-kit' },
+      { name: 'Ponytail', role: 'The least code that fully solves the task', href: 'https://github.com/DietrichGebert/ponytail' },
+      { name: 'Trail of Bits skills', role: 'Differential review and static analysis', href: 'https://github.com/trailofbits/skills' },
+      { name: 'Semgrep', role: 'Pattern-based security scanning', href: 'https://github.com/semgrep/semgrep' },
+      { name: 'Strix', role: 'Optional dynamic testing mapped to the OWASP Top 10', href: 'https://github.com/usestrix/strix' },
+    ],
+  },
+  faq: {
+    title: 'Questions',
+    items: [
+      {
+        q: 'What is AQUA?',
+        a: 'An open-source plugin for Claude Code, released under the MIT license. It walks a project through stages, from the first idea or the code you already have to shipped features, and records every decision in .aqua/state.json.',
+      },
+      {
+        q: 'Does it work on an existing project?',
+        a: 'Yes. Run /aqua in a folder that has code and no AQUA state. Stage 0 reads the project, runs your checks in a temporary copy, and puts its own files on a separate branch for you to land.',
+      },
+      {
+        q: 'What is spec-driven development?',
+        a: 'Writing down what a feature must do, and the plan and tasks to get there, before any code exists. AQUA does this for large features with GitHub Spec Kit. Small changes skip it.',
+      },
+      {
+        q: 'Do I have to go through every stage?',
+        a: 'No. Deploy is skipped for projects that are not deployed, such as a library. An existing project goes through stage 0 instead of stages 1 to 3. In an adapted project you can put off the toolkit and agents stages and run them later.',
+      },
+      {
+        q: 'Does AQUA see my secrets?',
+        a: 'AQUA is set up not to need them. For hosting access it first offers a CLI login you run yourself, so the token never passes through the chat, then a gitignored env file you fill in. Pasting a key is the last resort. In an existing project it reads env files for key names only. Secrets never go into a tracked file, a commit, the state file or a tracker issue.',
+      },
+      {
+        q: 'What does it cost?',
+        a: 'AQUA is free. You need Claude Code, which has its own plans, and the tools AQUA recommends come from their own authors.',
+      },
+      {
+        q: 'Does it work with Jira or Trello?',
+        a: 'Yes, as an optional extension. With the matching MCP server connected, large features open an issue, sync their tasks, and move to review or done when they close.',
+      },
+    ],
+  },
+  final: {
+    title: 'Try it on your next project',
+    lead: 'Two commands in Claude Code, then /aqua.',
+    docs: 'Read the docs',
+  },
+  footer: {
+    madeBy: 'Made by',
+    license: 'MIT license',
+    source: 'Source',
+    docs: 'Docs',
+    llms: 'llms.txt',
+    language: 'Polski',
+    navLabel: 'Footer',
+  },
+};
+
+const pl: HomeContent = {
+  meta: {
+    title: 'AQUA – wtyczka Claude Code od pomysłu do produkcji',
+    description:
+      'Otwarta wtyczka do Claude Code prowadzi projekt od pomysłu do wdrożenia: brief, plan hostingu, szkielet z testami, subagenci, specyfikacje i CLAUDE.md.',
+  },
+  hero: {
+    title: 'Od pomysłu do produkcji, w Claude Code',
+    lead: 'AQUA to otwarta wtyczka do Claude Code. Zadaje tylko pytania, od których coś zależy, stawia projekt i każdą dużą funkcję przeprowadza przez specyfikację, przegląd bezpieczeństwa i testy. Masz już kod? Przejmie też istniejący projekt.',
+    copy: 'Kopiuj',
+    copied: 'Skopiowano',
+    copyFailed: 'Nie udało się skopiować. Zaznacz komendy i skopiuj je ręcznie.',
+    commandsLabel: 'Instalacja w Claude Code',
+    docs: 'Przeczytaj dokumentację',
+    github: 'Kod na GitHubie',
+    then: 'Potem uruchom /aqua w swoim projekcie.',
+  },
+  stages: {
+    title: 'Jedna komenda, etap po etapie',
+    lead: '/aqua czyta plik .aqua/state.json i uruchamia to, co jest następne. Możesz przerwać w dowolnym momencie, a AQUA wróci tam, gdzie skończyła.',
+    asksLabel: 'AQUA pyta',
+    givesLabel: 'Dostajesz',
+    more: 'Więcej o tym etapie',
+    tablistLabel: 'Etapy AQUA',
+    list: [
+      {
+        n: 0,
+        name: 'Adapt',
+        skill: 'aqua-adapt',
+        summary: 'Dla projektu, który ma już kod. Zastępuje etapy od 1 do 3.',
+        asks: [
+          'Czy z AQUA pracujesz tylko ty, czy cały zespół?',
+          'Jak trafiają zmiany: merge czy pull request?',
+          'Od czego zacząć?',
+        ],
+        gives: [
+          'Prawdziwe komendy projektu, sprawdzone na kopii',
+          'Spis błędów, które już istnieją',
+          'Spec Kit i pliki AQUA na jednej gałęzi',
+        ],
+        href: '/pl/docs/stages/adapt',
+      },
+      {
+        n: 1,
+        name: 'Discover',
+        skill: 'aqua-discover',
+        summary: 'Cel, problem, użytkownicy i najmniejsza wersja, która już pomoże.',
+        asks: [
+          'Co projekt ma osiągnąć i dla kogo?',
+          'Co dziś boli i jak ludzie sobie radzą?',
+          'Masz preferowany stack, czy AQUA ma go dobrać?',
+        ],
+        gives: ['Definicję projektu', 'Proponowany stack z uzasadnieniem dla każdej warstwy'],
+        href: '/pl/docs/stages/discover',
+      },
+      {
+        n: 2,
+        name: 'Deploy',
+        skill: 'aqua-deploy',
+        summary: 'Gdzie aplikacja działa i jak tam trafia. Pomijany dla biblioteki.',
+        asks: [
+          'Docker czy nie?',
+          'Gdzie działa produkcja i czy jest staging?',
+          'Baza zarządzana czy w kontenerze?',
+        ],
+        gives: ['Decyzje o wdrożeniu', 'Nazwy potrzebnych sekretów, nigdy ich wartości'],
+        href: '/pl/docs/stages/deploy',
+      },
+      {
+        n: 3,
+        name: 'Init',
+        skill: 'aqua-init',
+        summary: 'Ostateczny stack, szkielet projektu i cold start, który dowodzi, że całość działa.',
+        asks: ['Czy to ostateczny stack?', 'Założyć zdalne repozytorium i wypchnąć kod?'],
+        gives: [
+          'Repozytorium z oficjalnego generatora frameworka',
+          'Spec Kit, Ponytail, testy, kontenery i CI',
+          'Pierwszy test smoke działającej aplikacji',
+        ],
+        href: '/pl/docs/stages/init',
+      },
+      {
+        n: 4,
+        name: 'Toolkit',
+        skill: 'aqua-toolkit',
+        summary: 'Paczki, skille, wtyczki i serwery MCP dla tego projektu, dobrane po researchu.',
+        asks: [
+          'Który z dwóch podobnych kandydatów?',
+          'Jak głęboko mają sięgać kontrole bezpieczeństwa?',
+          'Które serwery MCP podłączyć?',
+        ],
+        gives: ['Tylko to, co wybierzesz, instalowane z oryginalnego źródła'],
+        href: '/pl/docs/stages/toolkit',
+      },
+      {
+        n: 5,
+        name: 'Agents',
+        skill: 'aqua-agents',
+        summary: 'Mały zespół subagentów projektu. Każdy ma jedno zadanie.',
+        asks: [
+          'Których agentów utworzyć?',
+          'Czy implementer może commitować, czy tylko raportuje?',
+          'Jaki model dla którego agenta?',
+        ],
+        gives: ['Agentów w .claude/agents, podpiętych do potrzebnych skilli'],
+        href: '/pl/docs/stages/agents',
+      },
+      {
+        n: 6,
+        name: 'Feature',
+        skill: 'aqua-feature',
+        summary: 'Pętla, która powtarza się przy każdej zmianie.',
+        asks: ['Co najmniej 3 pytania przy każdej dużej funkcji'],
+        gives: ['Specyfikację, plan i zadania', 'Kod po bramce bezpieczeństwa i testach'],
+        href: '/pl/docs/stages/feature',
+      },
+      {
+        n: 7,
+        name: 'Finalize',
+        skill: 'aqua-finalize',
+        summary: 'Instrukcje i dokumentacja napisane na podstawie tego, co faktycznie powstało.',
+        asks: [],
+        gives: [
+          'CLAUDE.md, AGENTS.md i README, w których każda komenda została najpierw uruchomiona',
+          'Zapis decyzji w docs/aqua.md',
+          'W cudzych plikach zmiany tylko między znacznikami AQUA',
+        ],
+        href: '/pl/docs/stages/finalize',
+      },
+    ],
+  },
+  doors: {
+    title: 'Zacznij tam, gdzie jesteś',
+    items: [
+      {
+        title: 'Pusty folder',
+        body: 'Opisz pomysł. AQUA zbierze wymagania, zaplanuje wdrożenie i postawi szkielet projektu.',
+        command: '/aqua Chcę zbudować <twój pomysł>',
+        href: '/pl/docs/quickstart',
+        link: 'Pierwsze kroki',
+      },
+      {
+        title: 'Projekt z kodem',
+        body: 'Uruchom w nim /aqua. Etap 0 najpierw przeczyta projekt i uruchomi jego kontrole na kopii: instalację, lint, build i testy.',
+        command: '/aqua',
+        href: '/pl/docs/existing-project',
+        link: 'Istniejące projekty',
+      },
+      {
+        title: 'Kolejna zmiana',
+        body: 'Po prostu o nią poproś. AQUA oceni jej rozmiar i postawi ją na początku kolejki.',
+        command: '/aqua <twoja zmiana>',
+        href: '/pl/docs/commands',
+        link: 'Komendy',
+      },
+    ],
+  },
+  loop: {
+    title: 'Najpierw rozmiar zmiany',
+    lead: 'Poprawka literówki i nowe płatności nie potrzebują tego samego procesu. AQUA wybiera ścieżkę, zanim napisze pierwszą linię kodu.',
+    small: {
+      title: 'Mała zmiana',
+      when: 'Poprawka błędu albo drobna zmiana w jednym miejscu.',
+      steps: [
+        { title: 'Ponytail', detail: 'Najmniejsza zmiana, która w pełni rozwiązuje problem.' },
+        { title: 'Kontrola bezpieczeństwa', detail: '/security-review na każdym diffie, pełna bramka, gdy zmiana dotyka danych wejściowych, uwierzytelniania, sekretów, plików, sieci albo zależności.' },
+        { title: 'Kontrole', detail: 'Lint, typecheck, testy jednostkowe i smoke.' },
+        { title: 'Commit', detail: 'Z opisem, co się zmieniło i dlaczego.' },
+      ],
+    },
+    large: {
+      title: 'Duża funkcja',
+      when: 'Nowa funkcja dla użytkownika, zmiana modelu danych albo API, wszystko, co dotyka logowania, uprawnień, płatności lub danych osobowych.',
+      steps: [
+        { title: 'Research', detail: 'Jak zrobić to dobrze i które paczki oraz skille pomogą.' },
+        { title: 'Pytania', detail: 'Co najmniej 3, oparte na researchu.' },
+        { title: 'Spec Kit', detail: 'Specify, clarify, checklist, plan, tasks, analyze.' },
+        { title: 'Implementacja', detail: 'Agenci projektu realizują zadania z Ponytail, testy powstają razem z kodem.' },
+        { title: 'Bramka bezpieczeństwa', detail: 'Differential review, Semgrep, /security-review i audyt zależności.' },
+        { title: 'Przegląd', detail: 'Ponytail szuka nadmiaru. Interfejs przechodzi też przegląd designu i dostępności.' },
+        { title: 'Kontrole', detail: 'Lint, typecheck, unit, smoke i własne testy e2e funkcji.' },
+      ],
+    },
+    cadence: 'Pełny zestaw testów e2e trwa długo, więc AQUA uruchamia go zbiorczo: po każdej trzeciej dużej funkcji i wtedy, gdy w kolejce nie czeka już żadna duża funkcja.',
+    link: 'Jak działa pętla funkcji',
+  },
+  adapt: {
+    title: 'Masz już kod?\nZacznij od niego.',
+    lead: 'Etap 0 wprowadza istniejący projekt do AQUA tak, żeby dalsza praca szła, jakby AQUA zbudowała go od początku. W twoim folderze nic się nie zmienia, dopóki się nie zgodzisz.',
+    points: [
+      {
+        title: 'Kontrole na kopii',
+        body: 'Twoja instalacja, lint, build i testy działają na tymczasowej kopii głównej gałęzi, tak jak w CI. Nigdy skrypty deployu, migracji ani seedów.',
+      },
+      {
+        title: 'AQUA nie czyta wartości sekretów',
+        body: 'Z plików env AQUA czyta tylko nazwy kluczy. Każdy klucz wskazujący na zdalną bazę albo usługę jest pusty, gdy działają kontrole.',
+      },
+      {
+        title: 'Dzisiejsze błędy są zapisane',
+        body: 'Kontrole, które już nie przechodzą, trafiają na listę. Kolejne funkcje nie mogą dodać nowych błędów. Taki próg da się spełnić w prawdziwym projekcie.',
+      },
+      {
+        title: 'Ty decydujesz, jak to trafi do repo',
+        body: 'Pliki AQUA lądują na gałęzi aqua/adapt. Możesz ją scalić, otworzyć pull request albo zostawić. Podsumowanie kończy się komendami, które wszystko cofają.',
+      },
+    ],
+    terminalLabel: 'Przykład tego, co etap 0 pokazuje przed domknięciem gałęzi',
+    terminal: {
+      heading: 'Kontrole na kopii gałęzi main',
+      rows: [
+        { state: 'pass', name: 'install', cmd: 'npm ci' },
+        { state: 'pass', name: 'lint', cmd: 'npm run lint' },
+        { state: 'pass', name: 'typecheck', cmd: 'npm run typecheck' },
+        { state: 'known', name: 'unit', cmd: 'npm test', note: '3 znane błędy, zapisane' },
+        { state: 'pass', name: 'build', cmd: 'npm run build' },
+      ],
+      blank: 'Puste podczas kontroli: DATABASE_URL, STRIPE_SECRET_KEY',
+      branch: 'Gałąź aqua/adapt gotowa',
+      question: 'Jak ma trafić do repo?',
+      options: ['Zostaw do przejrzenia', 'Otwórz pull request'],
+      passed: 'zaliczone',
+      selected: '(wybrane)',
+    },
+    link: 'Wprowadź istniejący projekt',
+  },
+  limits: {
+    title: 'Czego AQUA nie zrobi',
+    lead: 'Te zasady są zapisane w skillach. Stała zgoda, którą zapiszesz, na przykład na automatyczny push, obejmuje tylko tę jedną czynność.',
+    items: [
+      'Nie wypchnie kodu, nie wdroży, nie założy zgłoszeń w trackerze i nie wyda pieniędzy na hosting bez twojej zgody.',
+      'Nie zainstaluje paczki, skilla ani wtyczki, których nie zatwierdzisz, ani nie zainstaluje kopii, gdy istnieje oryginał.',
+      'Nie zapisze sekretu w śledzonym pliku, commicie, pliku stanu ani zgłoszeniu w trackerze.',
+      'Nie oznaczy etapu jako ukończonego, gdy któraś kontrola nie przeszła.',
+      'Nie pominie specyfikacji, bramki bezpieczeństwa ani testów przy dużej funkcji.',
+    ],
+  },
+  builtOn: {
+    title: 'Narzędzia, które możesz sprawdzić',
+    lead: 'AQUA ich nie przepisuje i nie dołącza do siebie. Każde instaluje z oryginalnego repozytorium, po twojej zgodzie.',
+    items: [
+      { name: 'GitHub Spec Kit', role: 'Specyfikacja, plan i zadania przed kodem', href: 'https://github.com/github/spec-kit' },
+      { name: 'Ponytail', role: 'Najmniej kodu, który w pełni rozwiązuje zadanie', href: 'https://github.com/DietrichGebert/ponytail' },
+      { name: 'Skille Trail of Bits', role: 'Differential review i analiza statyczna', href: 'https://github.com/trailofbits/skills' },
+      { name: 'Semgrep', role: 'Skanowanie bezpieczeństwa oparte na wzorcach', href: 'https://github.com/semgrep/semgrep' },
+      { name: 'Strix', role: 'Opcjonalne testy dynamiczne według OWASP Top 10', href: 'https://github.com/usestrix/strix' },
+    ],
+  },
+  faq: {
+    title: 'Pytania',
+    items: [
+      {
+        q: 'Czym jest AQUA?',
+        a: 'Otwartą wtyczką do Claude Code na licencji MIT. Prowadzi projekt etapami, od pomysłu albo istniejącego kodu do wdrożonych funkcji, a każdą decyzję zapisuje w .aqua/state.json.',
+      },
+      {
+        q: 'Czy działa z istniejącym projektem?',
+        a: 'Tak. Uruchom /aqua w folderze, który ma kod, a nie ma stanu AQUA. Etap 0 przeczyta projekt, uruchomi kontrole na tymczasowej kopii i zapisze swoje pliki na osobnej gałęzi. Potem decydujesz, czy ją scalić, otworzyć pull request, czy zostawić.',
+      },
+      {
+        q: 'Czym jest spec-driven development?',
+        a: 'To praca, w której najpierw zapisujesz, co funkcja ma robić, a potem plan i zadania. Dopiero na końcu powstaje kod. AQUA robi tak przy dużych funkcjach, z pomocą GitHub Spec Kit. Małe zmiany idą krótszą ścieżką.',
+      },
+      {
+        q: 'Czy muszę przechodzić przez każdy\u00a0etap?',
+        a: 'Nie. Deploy jest pomijany w projektach, których się nie wdraża, na przykład w bibliotece. Istniejący projekt przechodzi etap 0 zamiast etapów od 1 do 3. W przejętym projekcie możesz odłożyć etapy toolkit i agents na później.',
+      },
+      {
+        q: 'Czy AQUA widzi moje sekrety?',
+        a: 'AQUA jest tak zbudowana, żeby ich nie potrzebować. Do kont hostingowych najpierw proponuje logowanie przez CLI, które uruchamiasz sam, więc token nie przechodzi przez czat. Potem plik env w .gitignore, który sam uzupełniasz. Wklejenie klucza to ostateczność. W istniejącym projekcie czyta z plików env tylko nazwy kluczy. Sekret nigdy nie trafia do śledzonego pliku, commita, pliku stanu ani trackera.',
+      },
+      {
+        q: 'Ile to kosztuje?',
+        a: 'AQUA jest darmowa. Potrzebujesz Claude Code, który ma własne plany, a narzędzia polecane przez AQUA pochodzą od swoich autorów.',
+      },
+      {
+        q: 'Czy działa z Jirą albo Trello?',
+        a: 'Tak, jako opcjonalne rozszerzenie. Gdy podłączysz odpowiedni serwer MCP, duże funkcje dostają zgłoszenie, ich zadania się synchronizują, a po zamknięciu funkcji zgłoszenie przechodzi do przeglądu albo do ukończonych.',
+      },
+    ],
+  },
+  final: {
+    title: 'Wypróbuj ją przy następnym projekcie',
+    lead: 'Dwie komendy w Claude Code, a potem /aqua.',
+    docs: 'Przeczytaj dokumentację',
+  },
+  footer: {
+    madeBy: 'Tworzy',
+    license: 'Licencja MIT',
+    source: 'Kod źródłowy',
+    docs: 'Dokumentacja',
+    llms: 'llms.txt',
+    language: 'English',
+    navLabel: 'Stopka',
+  },
+};
+
+// Polish copy keeps one-letter words off line ends; commands and URLs stay as written.
+const plTypeset = bindShortWordsDeep(pl, new Set(['href', 'cmd', 'command', 'skill']));
+
+export const homeContent = { en, pl: plTypeset } as const;
+
+export function getHomeContent(lang: string): HomeContent {
+  return lang === 'pl' ? plTypeset : en;
+}

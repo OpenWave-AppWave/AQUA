@@ -1,0 +1,102 @@
+---
+title: Spec Kit
+seoTitle: "GitHub Spec Kit w Claude Code: konfiguracja i skille"
+description: Jak AQUA konfiguruje GitHub Spec Kit, pisze konstytucję projektu i w jakiej kolejności uruchamia skille speckit przy dużej funkcji.
+icon: ScrollText
+---
+
+[GitHub Spec Kit](https://github.com/github/spec-kit) daje dużej funkcji specyfikację, plan i listę zadań, zanim powstanie kod. AQUA konfiguruje go w [etapie 3](/pl/docs/stages/init) dla nowego projektu albo w [etapie 0](/pl/docs/stages/adapt) dla istniejącego. Potem przy każdej dużej funkcji uruchamia jego skille `speckit-*`. Małe zmiany obchodzą się bez Spec Kit.
+
+## Konfiguracja
+
+AQUA uruchamia CLI Spec Kit, czyli `specify`, przez `uvx` w przypiętej wersji, więc nic nie instaluje się globalnie:
+
+```bash
+uvx --from git+https://github.com/github/spec-kit.git@v<X> specify <command>
+```
+
+`<X>` to najnowszy tag wydania `github/spec-kit`, sprawdzany w chwili uruchomienia. Jeśli sprawdzenie zostanie zablokowane, AQUA pyta cię o tag. Nigdy nie bierze wersji starszej niż ta zapisana w `.specify/integration.json`, a użytą wersję zapisuje w `decisions`. Jeśli brakuje `uv`, AQUA pyta, zanim go zainstaluje.
+
+W projekcie bez Spec Kit AQUA uruchamia:
+
+```bash
+specify init --here --force --non-interactive --integration claude
+```
+
+To polecenie dodaje `.specify/` i skille `speckit-*` w `.claude/skills/`. CLAUDE.md, AGENTS.md i README zostawia w spokoju. Repozytorium ma jeden `.specify/`, w katalogu głównym.
+
+Po każdym poleceniu `specify` AQUA sprawdza status gita. Zmienić mogą się tylko `.specify/` i `.claude/skills/speckit-*`. Wszystko inne AQUA przywraca i zgłasza. Jeśli git ignoruje te ścieżki, nie trafiłyby do commita, więc AQUA staje i najpierw ustala z tobą regułę w `.gitignore`.
+
+## Projekty, które już mają Spec Kit
+
+Twoją konstytucję, specyfikacje i szablony AQUA zostawia, a dodaje tylko to, czego brakuje. Najpierw czyta to, co już jest. Gdy pliki nie dają jasnej odpowiedzi, uruchamia `specify integration status`, które niczego nie zmienia. Potem decyduje:
+
+| Co istnieje | Co robi AQUA |
+|-------------|--------------|
+| Nic | Uruchamia `specify init` jak wyżej. |
+| `.specify/` z integracją Claude | Niczego nie rusza. Aktualizacja Spec Kit to osobna zmiana, o którą musisz poprosić. |
+| `.specify/` tylko z innymi integracjami | Najpierw pyta, potem uruchamia `specify integration install claude --force`. Skille Claude dochodzą obok istniejącej integracji, a szablony, skrypty, konstytucja i specyfikacje zostają. Ostrzeżenie z `integration status` o instalacji kilku integracji naraz jest spodziewane. |
+| `.specify/` ze starszej instalacji, bez folderu `integrations/` | Niczego nie rusza, jeśli wymagane skille są na miejscu. Jeśli części brakuje, pyta, odkłada na bok twoje szablony, skrypty i skille, uruchamia `init`, pokazuje diff i przywraca to, co zespół dostosował. |
+| Skille `speckit-*` bez `.specify/` | Staje i pyta, bo `init` nadpisałby te skille. |
+
+AQUA nigdy nie uruchamia `specify init` w projekcie, który ma już `.specify/`, poza przypadkiem starszej instalacji. Nie używa `integration switch`, które usuwa integrację zespołu. Nie dodaje też `--force` do `integration upgrade`, bo bez tej flagi aktualizacja celowo odmawia, gdy zespół zmienił pliki zarządzane przez Spec Kit.
+
+Specyfikacje w `specs/` z niezaznaczonymi zadaniami AQUA proponuje jako pozycje w kolejce funkcji. Gdy `/aqua next` weźmie taką pozycję, AQUA pomija research, pytania i kroki specyfikacji, uruchamia `speckit-analyze` na istniejącej specyfikacji i realizuje niezaznaczone zadania. Jeśli tracker jest włączony, zgłoszenie funkcji i tak powstaje.
+
+Jeśli projekt używa innego narzędzia do specyfikacji, AQUA pyta, co dalej. Jej rekomendacja: nowe duże funkcje idą przez Spec Kit, a stare specyfikacje zostają jako materiał tylko do odczytu.
+
+## Wymagane skille
+
+Pętla funkcji potrzebuje tych siedmiu skilli w `.claude/skills/`, a git nie może ich ignorować:
+
+- `speckit-specify`
+- `speckit-clarify`
+- `speckit-checklist`
+- `speckit-plan`
+- `speckit-tasks`
+- `speckit-analyze`
+- `speckit-implement`
+
+Jeśli któregoś brakuje albo konfiguracja nie ruszyła z braku sieci, AQUA zgłasza, że duże funkcje są zablokowane, dopóki to się nie zmieni. Małe zmiany działają dalej. `speckit-converge` i `speckit-constitution` są opcjonalne: AQUA zgłasza ich brak, ale niczego nie blokuje.
+
+## Konstytucja
+
+`specify init` zostawia w `.specify/memory/constitution.md` szablon pełen symboli zastępczych, takich jak `[PROJECT_NAME]`. Konstytucję, w której zostały takie symbole, AQUA uznaje za jeszcze nienapisaną.
+
+- **Już napisana:** zostaje bez zmian.
+- **Nowy projekt:** AQUA pisze ją skillem `speckit-constitution` z celu i ograniczeń projektu oraz ze stałych zasad AQUA: najmniejsza pełna zmiana, bramka bezpieczeństwa, rytm testów i design system dla UI.
+- **Przejęty projekt:** AQUA pisze ją wyłącznie na podstawie dowodów. Dowodami są README, CONTRIBUTING, CI, konfiguracja lintera i formatera, ADR-y oraz CLAUDE.md albo AGENTS.md zespołu. Każda reguła opisuje coś, co projekt już robi, i wskazuje plik, z którego pochodzi. Stałe zasady AQUA dochodzą na końcu, oznaczone jako zasady AQUA.
+
+W przejętym projekcie brak czegoś, na przykład „brak testów”, nie staje się regułą. Konstytucja nie rozstrzyga też pytań, które zada funkcja z kolejki.
+
+## Kolejność w dużej funkcji
+
+W [pętli funkcji](/pl/docs/concepts/feature-loop), po researchu i twoich odpowiedziach na co najmniej 3 pytania, AQUA przechodzi cały proces. Przy dużej funkcji nie pomija żadnej z tych bramek.
+
+<Steps>
+<Step>
+`speckit-specify` z opisem funkcji i twoimi odpowiedziami. Specyfikacja mówi co i dlaczego, a nie jak.
+</Step>
+<Step>
+`security-requirement-extraction` dopisuje do specyfikacji wymagania bezpieczeństwa i scenariusze nadużyć. Zobacz [Bezpieczeństwo](/pl/docs/concepts/security).
+</Step>
+<Step>
+`speckit-clarify` usuwa pozostałe niejasności. Jego pytania trafiają do ciebie.
+</Step>
+<Step>
+`speckit-checklist` sprawdza wymagania.
+</Step>
+<Step>
+`speckit-plan` ze stackiem i wybranymi paczkami. Jeśli istnieje agent `architect`, jego projekt trafia do planu. Każda nowa zależność, abstrakcja, usługa czy tabela potrzebuje powodu związanego z wymaganiem, a `sharp-edges` sprawdza nowe API i konfigurację.
+</Step>
+<Step>
+`speckit-tasks`. Każde zachowanie widoczne dla użytkownika dostaje zadanie testowe, a pokrycie e2e jest częścią listy, chyba że projekt nie ma jeszcze runnera e2e.
+</Step>
+<Step>
+`speckit-analyze`, zanim powstanie jakikolwiek kod. To, co znajdzie, AQUA poprawia w specyfikacji, planie albo zadaniach, a nie później w kodzie.
+</Step>
+</Steps>
+
+Przed implementacją AQUA pokazuje ci podsumowanie planu i listę zadań. Potem uruchamia `speckit-implement` z włączonym Ponytailem. Na końcu porównuje wynik z kryteriami akceptacji ze specyfikacji i uruchamia `speckit-converge`, jeśli kod i specyfikacja się rozjechały.
+
+Źródłem tej strony jest [`speckit.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua/references/speckit.md).

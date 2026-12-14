@@ -1,0 +1,85 @@
+---
+title: What is AQUA
+description: AQUA is a Claude Code plugin that takes a project from an idea, or from code you already have, to tested and reviewed features, one stage at a time.
+icon: BookOpen
+---
+
+AQUA is a Claude Code plugin that walks a project from an idea, or from the code you already have, to shipped features, one stage at a time. You type `/aqua`, and AQUA reads where the project stands and runs the next step. You make the decisions. AQUA researches the options, asks only questions that change what gets built, sets things up, and refuses to skip the tests and the security review.
+
+The name stands for AI-powered Quality & Unified Application Engineering. AQUA is open source under the MIT license.
+
+## Who it is for
+
+AQUA is for developers who already work in Claude Code and want a fixed path from "I have an idea" to a running, tested project, with every choice of stack, host and tooling left to them.
+
+It works in two situations:
+
+- **A new project.** Start in an empty folder with `/aqua I want to build <your idea>`. See the [quickstart](/docs/quickstart).
+- **Code you already have.** Run `/aqua` in the project. AQUA adapts it instead of building from scratch, and nothing in your folder changes without your yes. See [Existing project](/docs/existing-project).
+
+## The stages at a glance
+
+`/aqua` is the only command you need to remember. It reads `.aqua/state.json` in your project and runs whatever comes next.
+
+```mermaid
+flowchart TD
+    start(["/aqua"]) -- new project --> s1["1. Discover<br/>goal, problem, stack"]
+    start -- existing code --> s0["0. Adapt<br/>survey, safe check run, queue"]
+    s1 --> s2["2. Deploy<br/>Docker, hosting, access"]
+    s2 --> s3["3. Init<br/>scaffold, cold start"]
+    s3 --> s4["4. Toolkit<br/>packages, skills, MCP"]
+    s0 --> s4
+    s4 --> s5["5. Agents<br/>project subagents"]
+    s5 --> size{"6. Feature<br/>small or large?"}
+    size -- small --> lean["Ponytail, diff check<br/>lint, unit, smoke"]
+    size -- large --> full["Research, Spec Kit,<br/>security gate, tests"]
+    lean --> more{"More in the queue?"}
+    full --> more
+    more -- "yes, next item" --> size
+    more -. "no, when you ask" .-> s7["7. Finalize<br/>CLAUDE.md, AGENTS.md, README"]
+    full -. optional .-> tracker["Tracker<br/>Jira or Trello"]
+```
+
+Stages 1 to 5 run once, in order. Stage 6, the [feature loop](/docs/concepts/feature-loop), repeats for every change. Stage 7 writes the project's instructions and docs from what was built, when you run `/aqua finalize` or a feature calls for it. An existing project starts at stage 0 instead of stages 1 to 3. The [stages overview](/docs/stages) describes each one.
+
+## What AQUA builds on
+
+AQUA leans on three existing tools instead of reinventing them:
+
+- [GitHub Spec Kit](https://github.com/github/spec-kit) gives large features a spec, a plan and a task list before any code exists. See [Spec Kit in AQUA](/docs/concepts/spec-kit).
+- [Ponytail](https://github.com/DietrichGebert/ponytail) keeps the code small: the least change that fully solves the task.
+- Security skills check every large feature: [Trail of Bits skills](https://github.com/trailofbits/skills), Semgrep and Claude Code's `/security-review`. Strix can add OWASP testing before a release, if you want it. See [Security](/docs/concepts/security).
+
+AQUA does not bundle any of them. It installs each one from its original repository, and only after you approve.
+
+## What AQUA will not do
+
+AQUA does not decide for you. It researches, recommends with reasons, and you pick the stack, the host, the packages and the agents.
+
+It also will not:
+
+- install anything without your approval
+- push, deploy, open tracker issues or spend money on a host without your go-ahead, unless you gave a standing permission for that one action
+- write a secret to a tracked file, a commit, the state file or a tracker issue
+- skip the tests or the security gate to close a feature, or mark a stage done on a failed check
+- change your code, CI or deploy setup while adapting an existing project; fixes become queued features instead
+
+## Next steps
+
+<Cards>
+  <Card title="Installation" href="/docs/installation">
+    Add AQUA to Claude Code with two `/plugin` commands.
+  </Card>
+  <Card title="Quickstart" href="/docs/quickstart">
+    Go from an empty folder to your first feature.
+  </Card>
+  <Card title="Existing project" href="/docs/existing-project">
+    Bring code you already have into AQUA. Nothing changes without your yes.
+  </Card>
+  <Card title="Stages" href="/docs/stages">
+    What each stage asks, decides and creates.
+  </Card>
+  <Card title="Feature loop" href="/docs/concepts/feature-loop">
+    How AQUA sizes, builds, checks and closes every change.
+  </Card>
+</Cards>

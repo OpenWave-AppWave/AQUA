@@ -1,0 +1,6 @@
+{
+  "title": "Stages",
+  "icon": "ListOrdered",
+  "defaultOpen": true,
+  "pages": ["index", "adapt", "discover", "deploy", "init", "toolkit", "agents", "feature", "finalize", "tracker"]
+}

@@ -1,0 +1,175 @@
+---
+title: State file
+seoTitle: "State file: how .aqua/state.json tracks progress"
+description: .aqua/state.json records your project's decisions and progress. It is committed to git, never holds secrets, and lets /aqua resume where it stopped.
+icon: FileBraces
+---
+
+Every AQUA project has one state file, `.aqua/state.json`, at the repository root. Each stage reads it when it starts and writes it when it ends, so the next session, a teammate or a project agent works from the same decisions you made.
+
+The file is committed to git, in the same change that updated it. It holds decisions and progress. It never holds secrets, only the names of the environment variables that carry them.
+
+## What lives in `.aqua/`
+
+<Files>
+  <Folder name=".aqua" defaultOpen>
+    <File name="state.json" />
+    <File name="AQUA.md" />
+    <File name="ponytail.md" />
+  </Folder>
+</Files>
+
+- `state.json` exists in every AQUA project.
+- `AQUA.md` exists only in an [adapted project](/docs/existing-project). It holds AQUA's instructions for that project, filled in from the state file, and is imported by one line in CLAUDE.md (whole team) or in your own CLAUDE.local.md (just you). Where it and the team's own rules disagree, the team's rules win.
+- `ponytail.md` exists only in an adapted project where Ponytail is not installed as a skill. It is a copy of Ponytail's `AGENTS.md`, imported from `AQUA.md`.
+
+## What the state file records
+
+| Key | What it holds |
+|-----|---------------|
+| `version`, `language` | The schema version, and the language AQUA talks to you in. |
+| `project` | Name, goal, problem, users, type (`web`, `api`, `cli`, `mobile`, `desktop`, `library`, `data` or `other`) and constraints. |
+| `stack` | The chosen stack, whether it is `proposed` or `final`, and why. |
+| `deploy` | Whether the app runs in containers, the hosting target, environments, the secrets file, the names of secret variables, and `autoDeploy`. |
+| `git` | The remote's name, the default branch, `autoPush`, `landing` and the commit conventions. See [Git and pull requests](/docs/concepts/git). |
+| `commands` | One exact command each for install, dev, build, lint, typecheck, unit, smoke, e2e, audit and contract. |
+| `parts` | Only when the project has several parts, such as a frontend and a backend: each part's path and role. |
+| `checks` | Adapted projects only: how each command behaved when AQUA first ran it. See [Testing](/docs/concepts/testing). |
+| `checkEnv` | Adapted projects only: the environment every project command runs with. |
+| `contract` | The API contract between parts. See [API contract](/docs/concepts/api-contract). |
+| `adapt` | Only in a project brought in by [stage 0](/docs/stages/adapt). |
+| `toolkit` | Packages, skills, plugins and MCP servers chosen in [stage 4](/docs/stages/toolkit), including the ones deferred until a feature needs them. |
+| `agents` | The project subagents: name, file, role and skills. |
+| `tracker` | `none`, `jira` or `trello`, the tracker project, `autoSync`, and a map from feature and task ids to issue keys. |
+| `stages` | The status of each stage. |
+| `decisions` | Every answer you gave, with the stage, the question and the date. |
+| `features` | The feature queue, the history, and the counter for the full e2e suite. |
+
+### Commands
+
+`commands` is the single source for how to run things in your project. Stage 3 or stage 0 fills it, and every later stage and every agent reads it.
+
+Each entry is one command that ends by itself, except `dev`. A project with several parts uses its own runner, such as a workspace tool or a Makefile target, never a list of commands joined with `&`. An empty command means the project does not have it.
+
+### Stages
+
+A stage is `pending`, `done` or `skipped`. A skipped stage carries its reason, for example `"skipped: library, nothing to deploy"`.
+
+An adapted project has `init` set to `"skipped: adapted"`, and the toolkit and agents stages may be `"skipped: later"` until you run them. `stages.adapt` records the last finished step of stage 0 (`ran`, `set up` or `done`), so an interrupted adapt can resume.
+
+### Decisions
+
+`decisions` is append-only. When you revise a decision, AQUA adds a new entry instead of editing the old one, so you can see how it changed. [Stage 7](/docs/stages/finalize) writes the project's decision record from `decisions` and `features.history`.
+
+### Features
+
+`features.queue` lists the work still to do, in order: an id, a title, a size (`small` or `large`), and `spec` when the item continues an existing Spec Kit spec folder. `features.history` keeps one entry per finished feature with its spec path, tracker key, test results and date.
+
+`features.largeSinceE2E` and `features.lastE2E` drive the full e2e suite cadence described in [Testing](/docs/concepts/testing).
+
+### Standing permissions
+
+Three flags let AQUA act without asking each time: `git.autoPush`, `tracker.autoSync` and `deploy.autoDeploy`. Each one is a go-ahead for the action it names and nothing wider. In the schema all three start as `false`.
+
+## No secrets, ever
+
+AQUA writes no secret value to the state file. Where a credential is involved, it records only the variable name:
+
+- `deploy.secretNames` lists the names of secret variables. AQUA mirrors them, without values, in a committed `.env.example`.
+- `git.remote` is the remote's name, such as `origin`, never its URL, because a URL can hold a token.
+- `checkEnv` holds key names with empty values.
+
+The full rules are in [Security](/docs/concepts/security#secrets).
+
+## How `/aqua` resumes
+
+`/aqua` looks for `.aqua/state.json` in the current folder, then in each folder above it up to the git root. What it runs next depends on what it finds:
+
+- **No state file.** If the branch `aqua/adapt` exists, AQUA's setup of an existing project is waiting there, and AQUA resumes it or offers it for review. If the folder holds code, AQUA runs [stage 0](/docs/stages/adapt). Otherwise it starts [stage 1](/docs/stages/discover).
+- **Stage 0 not finished.** If `stages.adapt` is set and not `done`, AQUA continues stage 0. It commits every state change on `aqua/adapt` before the next question, so a stopped run resumes from a clean branch.
+- **No argument, or `next`.** AQUA runs the first of stages 1 to 5 that is still `pending`. When none is pending, it goes to the [feature loop](/docs/concepts/feature-loop).
+- **A stage name.** AQUA runs that stage again. A re-run revises its decisions and does not wipe later stages.
+- **`status`.** AQUA prints each stage with its status, the feature queue, the count of large features since the last full e2e run and the tracker status. In an adapted project it also prints the actions only you can take and every check that is not `pass`. It ends with what `next` would run.
+- **Anything else.** AQUA treats it as a feature request. If one of stages 1 to 5 is still pending, the request goes first in the queue and that stage runs first.
+
+```text
+/aqua status
+/aqua next
+/aqua toolkit
+/aqua add a password reset flow
+```
+
+In an adapted project, the state holds facts read from the code and your answers to AQUA's questions. AQUA does not fill it with guesses.
+
+## Example
+
+<Callout title="Example only">
+  This is a trimmed, made-up state file for an existing API project after stage 0. Your file has more keys, with values from your project. The full schema is in [`state.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua/references/state.md).
+</Callout>
+
+```json title=".aqua/state.json (example)"
+{
+  "version": 1,
+  "language": "en",
+  "project": {
+    "name": "shop-api",
+    "goal": "Let customers order from the catalogue online",
+    "type": "api",
+    "constraints": []
+  },
+  "stack": {
+    "status": "final",
+    "items": { "language": "TypeScript", "framework": "Fastify", "database": "PostgreSQL", "other": [] }
+  },
+  "deploy": {
+    "containerized": true,
+    "secretsFile": ".env",
+    "secretNames": ["DATABASE_URL", "STRIPE_SECRET_KEY"],
+    "autoDeploy": false
+  },
+  "git": {
+    "remote": "origin", "defaultBranch": "main", "autoPush": false,
+    "landing": "pr",
+    "conventions": "Conventional Commits, PR template"
+  },
+  "commands": {
+    "install": "npm ci", "dev": "npm run dev", "build": "npm run build",
+    "lint": "npm run lint", "typecheck": "npm run typecheck",
+    "unit": "npm test", "smoke": "", "e2e": "", "audit": "npm audit", "contract": ""
+  },
+  "checks": {
+    "install": "pass", "dev": "not run: long-running", "build": "pass",
+    "lint": "known failures", "typecheck": "pass", "unit": "pass",
+    "smoke": "not run: not set up", "e2e": "not run: not set up",
+    "audit": "pass", "contract": "not run: not set up"
+  },
+  "checkEnv": { "CI": "true", "DATABASE_URL": "", "STRIPE_SECRET_KEY": "" },
+  "adapt": {
+    "date": "2026-12-01",
+    "branch": "aqua/adapt",
+    "who": "team",
+    "import": "",
+    "forUser": ["Rotate the key committed in config/legacy.env"]
+  },
+  "stages": {
+    "adapt": "done",
+    "discover": "done",
+    "deploy": "done",
+    "init": "skipped: adapted",
+    "toolkit": "skipped: later",
+    "agents": "skipped: later",
+    "finalize": "pending"
+  },
+  "decisions": [
+    { "stage": "adapt", "question": "How do changes land?", "answer": "pr", "date": "2026-12-01" }
+  ],
+  "features": {
+    "largeSinceE2E": 0,
+    "lastE2E": { "date": "", "result": "" },
+    "queue": [
+      { "id": "smoke-test", "title": "Add a smoke test", "size": "small", "spec": "" }
+    ],
+    "history": []
+  }
+}
+```

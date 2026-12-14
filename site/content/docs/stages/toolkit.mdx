@@ -1,0 +1,98 @@
+---
+title: Toolkit
+seoTitle: "Toolkit stage: skills, plugins and MCP servers"
+description: Stage 4. AQUA researches the packages, skills, plugins and MCP servers this project needs, and installs only the ones you pick.
+icon: Package
+---
+
+Toolkit picks the few packages, agent skills, plugins and MCP servers that make this particular project easier to build. Every item has to earn its place. A long list counts as a failure of this stage, not a success.
+
+## When it runs
+
+Toolkit runs after [init](/docs/stages/init) in a new project. In an adapted project it runs after you merge the `aqua/adapt` branch, if you chose to run it next. Run `/aqua toolkit` at any time to revisit the toolkit.
+
+## What AQUA researches
+
+AQUA runs the research as parallel threads where it can.
+
+**Packages.** From the goal and the first usable version, AQUA lists the capabilities the project needs beyond the framework: validation, data access and migrations, auth, forms, state, background jobs, payments, email, file storage, logging, error tracking, i18n, dates, and whatever is specific to your domain. For each one it first checks whether the framework or the standard library already covers it. Only then does it look for up to 3 candidate packages and compare them on fit, maintenance (last release, issue backlog), license, bundle or install size, known advisories, and how hard the package would be to replace later.
+
+**Skills, plugins and MCP servers.** AQUA looks for what helps an agent build your stack:
+
+1. What is already installed in your session and matches the stack.
+2. More candidates from the `find-skills` skill (`npx skills find <query>`) if it is available, the Claude Code plugin marketplaces, the framework vendor's own skills or MCP server, and a web search for the stack name plus "agent skill".
+3. The areas it always covers: the [security stack](/docs/concepts/security), the [design stack](/docs/concepts/web-apps) for UI projects, a documentation source for your framework (a vendor MCP server or a docs skill), a browser or e2e driver for web apps, and tooling for your database.
+
+Third-party skills and plugins run with the agent's permissions. Before proposing one, AQUA reads its source, names the original repository, and notes anything it runs: hooks, scripts, network calls. It drops anything it could not inspect, and it does not install from mirrors or forks when an original exists.
+
+## What AQUA shows you
+
+The results come as one compact table per group: packages, skills and plugins, MCP servers. Each row gives the name, what it is for in this project, its source and the main reason against it, with AQUA's recommendation marked.
+
+Each table separates **install now** from **add when the feature that needs it arrives**. Most packages belong in the second group.
+
+## What AQUA asks
+
+Toolkit asks at least 5 questions, about what is actually open for your project. Typical ones:
+
+- which package to use where two candidates are close, one question per close call that matters,
+- whether to build a capability on the standard library or take a dependency, where both are reasonable,
+- which of the proposed third-party skills and plugins to install, and at which scope,
+- security depth: which parts of the security stack run on every feature and which only before release, and whether you want dynamic testing with Strix,
+- design direction for UI projects: which design skills to use, and any brand constraints such as colours, fonts or an existing design system,
+- which MCP servers to connect (docs, database, browser, tracker),
+- dependency policy: version pinning, automated update pull requests, licences that are not allowed,
+- how much you want installed up front versus on demand.
+
+For UI projects the design skills are on by default. You can opt out here.
+
+## Install scopes
+
+A skill, plugin or MCP server is installed at a scope that decides who and what it reaches.
+
+| Scope | What it reaches | When AQUA uses it |
+|-------|-----------------|-------------------|
+| project | This project, shared with the team through the repository | Offered for skills and plugins so the team shares them. The default for MCP servers. |
+| local | This project only, not shared | For plugins and MCP servers when only you work through AQUA in an adapted project |
+| user | Every project on your machine, for example `npx skills add -g` | Only after you say yes to it |
+
+<Callout type="warn" title="User scope needs your explicit yes">
+  A user-scope install reaches every project on your machine, not just this one. AQUA says so when it asks, and installs at user scope only after you agree.
+</Callout>
+
+## Install and verify
+
+AQUA installs only what you chose.
+
+- **Packages.** AQUA adds them with the project's package manager, runs the audit command, then runs lint, typecheck, unit and smoke tests to confirm nothing broke.
+- **Skills and plugins.** They come from the original source, at the scope you chose. Slash commands such as `/plugin install` have to be typed by you, so AQUA hands you the exact lines to type. Afterwards it confirms each one is visible in the session.
+- **MCP servers.** AQUA adds them with `claude mcp add`, at project scope, or local scope when only you work through AQUA. Secrets are referenced by environment variable name, never written in. AQUA never opens an existing `.mcp.json` directly, because it can hold literal tokens.
+- **Design system, for UI projects.** AQUA now runs the design system setup from the design stack and writes `DESIGN.md`, which replaces the placeholder init left.
+
+```bash title="MCP server, project scope"
+claude mcp add --scope project <name> …
+```
+
+## What it writes
+
+- The chosen packages, skills, plugins and MCP servers, installed.
+- `toolkit` in the state file, with `packages`, `skills`, `plugins` and `mcp`, including the items deferred until a feature needs them.
+- Your answers in `decisions`.
+- `DESIGN.md` for UI projects.
+- `stages.toolkit` set to `done`, and a commit.
+
+## What it will not do
+
+Toolkit installs nothing you did not pick. It does not propose a third-party skill or plugin whose source it could not read. It does not install a package up front when a later feature is the one that needs it, unless you ask for that.
+
+## Next stage
+
+AQUA commits and continues to [Agents](/docs/stages/agents), which builds the project's subagents from the skills chosen here.
+
+## In an adapted project
+
+In a project brought in through [stage 0](/docs/stages/adapt), the code already has its packages, so toolkit installs none. Every package candidate goes into the "add when the feature that needs it arrives" group. The stage covers skills, plugins and MCP servers, and keeps what the project's `.claude/` folder and `.mcp.json` already hold.
+
+The minimum of 5 questions does not apply there. AQUA asks only questions whose answer changes what gets installed now. It does not ask about anything the project already settles, such as its dependency policy, or anything a queued feature will decide.
+
+If you chose to run toolkit later during adapt, the stage is marked `skipped: later` until you run `/aqua toolkit`.

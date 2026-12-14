@@ -1,0 +1,79 @@
+---
+title: Discover
+seoTitle: "Discover stage: goal, users and stack choice"
+description: Stage 1. AQUA pins down the goal, the problem and the users, then proposes a stack from your preferences or from its own research.
+icon: Compass
+---
+
+Discover decides what you are building and for whom, before any technology is chosen. It ends with a project definition you have confirmed and a stack marked as proposed.
+
+## When it runs
+
+`/aqua` starts discover in a folder that has no code and no state file, and passes along any idea you typed after it:
+
+```text
+/aqua I want to build <your idea>
+```
+
+Run `/aqua discover` later to revisit the project definition or the stack. Re-running it revises those decisions and leaves later stages in place.
+
+## What AQUA asks
+
+Discover has no minimum question count. AQUA uses what you already said and asks only for what is missing from this list:
+
+- **Goal**: what the project should achieve, in one or two sentences.
+- **Problem**: what hurts today, for whom, and how they cope without this project.
+- **Users**: who uses it and roughly how many.
+- **Type**: web app, API, CLI, mobile, desktop, library, data pipeline or other.
+- **Constraints**: deadline, budget, team size and skills, compliance, an existing system it must fit into, expected load, offline or region needs.
+- **First usable version**: the smallest thing that would solve the problem.
+
+AQUA then restates the definition in a short paragraph so you can correct it. It does not move on while the problem statement is still vague. It asks a follow-up instead, because a fuzzy goal here costs more than any later mistake.
+
+## Choosing the stack
+
+Next, AQUA asks whether you have stack preferences: language, framework, database, hosting style, and anything you want to avoid.
+
+<Tabs items={['You have preferences', 'No preferences, or only some']}>
+  <Tab value="You have preferences">
+    AQUA takes your choices as the baseline and checks them against the goal and constraints. It speaks up only where a choice works against the goal, for example a requirement the framework cannot meet or an abandoned dependency. Layers you left open go through the research on the other tab.
+  </Tab>
+  <Tab value="No preferences, or only some">
+    AQUA researches the open layers:
+
+    1. It derives what the stack must do from the goal: rendering model, data shape, real-time or background work, auth, integrations, scale, and who maintains it.
+    2. For each open layer (language and runtime, framework, data store, auth, UI layer for web apps, testing tools) it finds up to 3 current candidates.
+    3. It compares them on fit for this project, maturity and maintenance, ecosystem, hosting cost, how well coding agents handle them, and the main drawback.
+    4. It presents one recommended stack as a whole, with a one-line reason per layer and alternatives where the choice is close.
+    5. It asks one question per layer that is truly open. Where one option clearly wins, it states the choice instead of asking.
+  </Tab>
+</Tabs>
+
+AQUA prefers boring, well-supported technology unless the goal needs something else. Fewer moving parts beat a fashionable stack.
+
+Research uses current sources, not memory, because versions and maintenance status age fast. AQUA prefers official docs, the project's own repository and release notes over roundup articles.
+
+## What it writes
+
+At the end of the stage AQUA creates `.aqua/` and the state file if they do not exist yet. Discover writes:
+
+- `project`: name, goal, problem, users, type and constraints.
+- `language`: the language you write in, which AQUA keeps using to talk to you.
+- `stack`, with `status: "proposed"` and the reasons for each choice.
+- `stages.discover` set to `done`.
+
+Your answers are recorded in the state file under this stage. The file format is described in [State file](/docs/concepts/state).
+
+## What it will not do
+
+Discover does not make the stack final. The stack stays `proposed` until [stage 3](/docs/stages/init), after the deployment target is known, because hosting can change the answer. Apart from `.aqua/state.json`, discover creates nothing in your project, and it never locks in a technology you have not chosen.
+
+## Next stage
+
+AQUA sums up the definition and the proposed stack in a few lines and continues to [Deploy](/docs/stages/deploy) in the same turn.
+
+## In an adapted project
+
+When the project came in through [stage 0](/docs/stages/adapt), the stack is whatever the code already uses. Discover then revises only the project definition and keeps `stack.status` at `final`. A stack change in an adapted project is a feature, not a decision made here.
+
+In that case discover writes only `project`, leaves `stack` as it is, and stops instead of continuing to deploy.

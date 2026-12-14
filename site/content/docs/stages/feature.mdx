@@ -1,0 +1,191 @@
+---
+title: Feature
+seoTitle: "Feature stage: size, build and test every change"
+description: Stage 6 builds every change. It sizes the work, takes small changes down a lean path and large features through Spec Kit, a security gate and tests.
+icon: Hammer
+---
+
+Stage 6 is the stage you come back to for every feature request, bug fix or change. This page is the step-by-step reference. For the ideas behind it, and to decide whether the workflow fits your team, read [the feature loop](/docs/concepts/feature-loop).
+
+Three things carry every feature: [GitHub Spec Kit](https://github.com/github/spec-kit) for the shape of the work, [Ponytail](https://github.com/DietrichGebert/ponytail) for how little code it takes, and the [security stack](/docs/concepts/security) for whether it is safe to ship. Branches, commits and pull requests follow the project's [git rules](/docs/concepts/git).
+
+## Start a feature
+
+Describe the change after `/aqua`. Several requests can go in as a queue, and `next` picks up the first queued item.
+
+```text
+/aqua add password reset by email
+/aqua queue add CSV export; fix the invoice date format; add an audit log
+/aqua next
+```
+
+If any of stages 1 to 5 is still pending, AQUA puts your request first in the queue, tells you which stage runs first, and runs that stage. Stages marked done or skipped do not block the loop.
+
+## Queue and next
+
+With one request, AQUA works on it. With several requests, or `queue …`, it sizes each one, writes them to `features.queue` in [the state file](/docs/concepts/state) in order, shows you the queue, and works through it from the top. The queue is what lets AQUA batch the slow full e2e suite.
+
+`next` takes the first item in the queue. When that item points at an existing Spec Kit spec, AQUA continues it: it skips research (3.1), questions (3.2) and the specify flow (3.4), still opens the tracker issue (3.3), runs `speckit-analyze` on the spec, and implements the tasks that are not checked off yet.
+
+After a feature closes, AQUA continues with the next queued item.
+
+## 1. Sizing
+
+AQUA classifies the work before doing anything else and tells you the result with a one-line reason. You can overrule it.
+
+A change is **large** if any of these is true:
+
+- it is a new user-facing capability or a new flow
+- it changes the data model, adds a migration, or changes a public API contract
+- it touches authentication, authorization, payments or personal data
+- it adds a new external integration or a runtime dependency of substance
+- it spans several modules or layers, or more than about a day of work
+- the right approach is not obvious
+
+Everything else is **small**: a bug fix, a copy or style change, a config change, a contained refactor, a small addition inside an existing pattern.
+
+When the size is unclear, AQUA asks you one question that would settle it. If it is still unclear, it treats the work as large.
+
+## 2. Small change: the lean path
+
+A small change gets no Spec Kit, no research phase and no minimum question count.
+
+<Steps>
+<Step>
+
+**Read first.** AQUA turns on Ponytail and reads the code the change touches and every place it must reach. In an adapted project it runs the [before-checks](#before-checks-in-an-adapted-project) now, before the first edit.
+
+</Step>
+<Step>
+
+**Make the smallest change that fully solves it.** It adds or adjusts a test when the change touches logic that can break.
+
+</Step>
+<Step>
+
+**Security.** If the change touches untrusted input, auth, secrets, file or network access, or dependencies, the full [security gate](#37-security-gate) runs. Otherwise `/security-review` runs on the diff.
+
+</Step>
+<Step>
+
+**UI check.** A UI change is checked in the browser against `DESIGN.md`.
+
+</Step>
+<Step>
+
+**Tests.** Lint, typecheck, unit and smoke tests run, and all must pass as [the testing rules](/docs/concepts/testing) define.
+
+</Step>
+<Step>
+
+**Commit.** The commit message says what changed and why, and AQUA adds a line to `features.history`. If a tracker is on and the change came from an issue, AQUA updates that issue. It does not create new issues for small changes.
+
+</Step>
+</Steps>
+
+If a change grows past the small criteria while AQUA works on it, AQUA stops, tells you, and restarts it as a large feature.
+
+## 3. Large feature: the full path
+
+The full path needs the `speckit-*` skills described in [Spec Kit](/docs/concepts/spec-kit). If one is missing, AQUA says so and stops. Small changes still work without them.
+
+### 3.1 Research
+
+Before proposing anything, AQUA researches how to do the feature well, through the `researcher` agent or parallel research threads. It looks at:
+
+- how this kind of feature is built properly: established patterns, the framework's recommended way, known pitfalls
+- what already exists in the codebase to reuse
+- packages that could help, starting with the standard library and the packages already in your toolkit
+- skills that could help, installed ones first, then a search for this kind of work
+- what an attacker would try against the feature
+- for UI work, reference patterns and the parts of `DESIGN.md` that apply
+- for an API between parts, the [contract](/docs/concepts/api-contract) and what changes in it
+
+You get a short brief: the recommended approach, the alternatives worth knowing, the packages and skills AQUA proposes, and the risks.
+
+### 3.2 Questions
+
+AQUA asks at least 3 questions grounded in the research. They cover topics such as:
+
+- scope: what is in the first version and what is explicitly out
+- behaviour at the edges: limits, empty and error states, concurrency, permissions, existing data
+- the approach, where the research found two reasonable ones
+- each proposed package or skill: take it, or build without it
+- acceptance: how you will judge that it works
+- rollout: feature flag, migration order, backward compatibility
+
+### 3.3 Tracker: open
+
+If Jira or Trello is on, AQUA creates the feature's parent issue and moves it to in progress, through the `tracker-sync` agent where it exists. See [Tracker](/docs/stages/tracker).
+
+### 3.4 Specify
+
+AQUA runs the full Spec Kit flow and does not skip its gates on a large feature:
+
+1. `speckit-specify` with the feature description and your answers. The spec says what and why, not how.
+2. `security-requirement-extraction` adds security requirements and abuse cases to the spec.
+3. `speckit-clarify` closes the remaining ambiguity. Its questions go to you.
+4. `speckit-checklist` validates the requirements.
+5. `speckit-plan` writes the plan with the stack and the chosen packages. Where the `architect` agent exists, it drafts the design first. Every new dependency, abstraction, service or table in the plan needs a reason tied to a requirement, or it is removed. `sharp-edges` checks new API or config surface. When the API between parts changes, the plan changes the contract first.
+6. `speckit-tasks` writes the task list. Each user-facing behaviour gets a test task, and e2e coverage for the feature is part of the list unless the project has no e2e runner yet.
+7. `speckit-analyze` runs before any code is written. Problems it finds are fixed in the spec, plan or tasks, not later in code.
+
+AQUA shows you the plan summary and the task list before it implements anything.
+
+### 3.5 Tracker: tasks
+
+If a tracker is on, the tasks in `tasks.md` are synced as child issues.
+
+### 3.6 Implement
+
+In an adapted project, AQUA first runs the [before-checks](#before-checks-in-an-adapted-project). Then it runs `speckit-implement` with Ponytail on and delegates to the project agents where they exist: the implementer for tasks, the designer for UI. Tasks run in parallel only when they are marked independent.
+
+Tests are written with the code, not after. A package is installed only when the task that needs it is reached, and the dependency audit runs when it is. AQUA commits in logical steps on the feature branch and moves the tracker issues as tasks complete.
+
+### 3.7 Security gate
+
+On the feature's full diff, AQUA runs:
+
+1. `differential-review`
+2. a `semgrep` scan
+3. `/security-review`, or a review by hand when it cannot run
+4. the dependency audit, if any package was added
+
+If the project has a security reviewer agent, it gets `differential-review` and the dependency audit. The `semgrep` scan and `/security-review` run in the main session: the Trail of Bits `semgrep` skill asks you to approve its scan plan, which a subagent cannot do, and `/security-review` is meant as an independent second pass.
+
+Every high and critical finding is fixed and the check that found it runs again. Lower findings are recorded in the feature notes with a decision for each. Details are in [Security](/docs/concepts/security).
+
+### 3.8 Review for excess
+
+`ponytail-review` runs on the diff, and AQUA removes code, options and abstractions the spec does not require. UI work also gets the design review and accessibility pass.
+
+### 3.9 Tests
+
+Through the `test-runner` agent where it exists:
+
+1. Lint, typecheck, the contract check if the project has one, the full unit suite and the smoke tests. Every time.
+2. The feature's own new e2e specs.
+3. The large-feature counter goes up by 1. The full e2e suite runs if the counter has reached 3 or no further large feature is queued, and the counter resets. Otherwise AQUA defers it and says so, for example "full e2e deferred, 2 of 3".
+
+<Callout type="warn">
+Nothing is closed on a red run. AQUA fixes the cause and does not delete, skip or weaken a test to get green.
+</Callout>
+
+### 3.10 Close
+
+1. AQUA checks the result against the spec's acceptance criteria and tells you which are met. If code and spec drifted apart, it runs `speckit-converge`.
+2. It makes the final commit. It pushes or opens a pull request only if `git.autoPush` allows it or you say so.
+3. It updates the state file: the item leaves the queue, and a history entry records the spec path, tracker key and test results.
+4. Tracker issues move to done or review, with a summary comment.
+5. If the feature introduced a convention, a command or a new part of the architecture, AQUA updates the project's instructions through [finalize](/docs/stages/finalize).
+6. You get a summary: what was built, test results, security findings and their status, what was deferred, and what is next in the queue.
+
+## Before-checks in an adapted project
+
+An adapted project records how each of its commands behaved when AQUA first ran it, under `checks` in the state file. Before the first edit of a feature, small or large, AQUA runs the checks that need a "before" result:
+
+- A check with **known failures** runs before the first edit and again at the end. It passes when the end run has no failure the before run did not have.
+- On the first feature after adapting, every passing check runs once in your folder. AQUA measured them in a clean copy, so one that fails here before any change fails because of the environment. AQUA says so and asks whether to fix the environment or record the check as known failures.
+- A check marked **declined** or **not run** is skipped and named in every summary. A **mutating** check runs only when you ask.
+
+A test that fails at the end but not before runs once more. If it passes then, AQUA reports it as flaky instead of failing the feature. The full rules are in [Testing](/docs/concepts/testing).

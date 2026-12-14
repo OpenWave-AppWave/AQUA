@@ -1,0 +1,216 @@
+---
+title: Istniejący projekt
+seoTitle: AQUA w istniejącym projekcie w Claude Code
+description: "Wprowadź istniejący projekt do AQUA w Claude Code: uruchamia kontrole w kopii, zapisuje znane błędy, dodaje Spec Kit i składa wszystko na jednej gałęzi."
+icon: FolderGit2
+---
+
+Uruchom `/aqua` w projekcie, który ma już kod, a AQUA przejmie go zamiast budować od zera. To etap 0, [`aqua-adapt`](/pl/docs/stages/adapt). Zastępuje etapy discover, deploy i init. Po nim projekt działa tak samo jak projekt zbudowany przez AQUA: ten sam plik stanu, te same komendy, ta sama [pętla funkcji](/pl/docs/concepts/feature-loop).
+
+```text
+/aqua
+```
+
+Jeśli wiesz już, od czego chcesz zacząć, dopisz to po `/aqua`. Trafi do kolejki jako pierwsze zadanie. Wyprzedzą je tylko poprawki znanych błędów i runner testów jednostkowych, jeśli je wybierzesz:
+
+```text
+/aqua <od czego zacząć>
+```
+
+Do przejęcia projektu potrzebujesz Gita, Pythona 3 i basha oraz [uv](https://docs.astral.sh/uv/) dla CLI Spec Kit. Szczegóły znajdziesz w [instalacji](/pl/docs/installation).
+
+## Kiedy to się uruchamia
+
+`/aqua` zaczyna etap adapt, gdy folder zawiera kod (pliki źródłowe albo manifest paczki, tutaj lub poziom niżej), a nie ma w nim `.aqua/state.json`. Możesz też poprosić zwykłymi słowami, na przykład „dodaj AQUA do tego repozytorium”.
+
+Jeśli zaczniesz w podfolderze, AQUA obejmie całe repozytorium i zapisze plik stanu w katalogu głównym gita. Gdy plik stanu już istnieje, ale nie ma w nim bloku `adapt`, projekt zbudowała sama AQUA i `/aqua` uruchamia zwykłe etapy.
+
+## Pięć kroków
+
+Zatwierdzasz dwa plany. Każde inne pytanie dotyczy prawdziwej decyzji o projekcie.
+
+```mermaid
+flowchart TD
+    survey["1. Przegląd<br/>Co AQUA znalazła"] --> run["2. Plan uruchomienia<br/>zatwierdzasz"]
+    run --> questions["3. Pytania"]
+    questions --> change["4. Plan zmian<br/>zatwierdzasz"]
+    change --> land["5. Gałąź<br/>i podsumowanie"]
+```
+
+<Steps>
+<Step>
+### Przegląd
+
+AQUA czyta projekt w obecnym stanie. Uruchamia tylko gita, swój skaner plików env, skan sekretów i `docker compose config` z wyłączoną interpolacją. Najbardziej ufa CI, potem skryptom projektu (package.json, Makefile, justfile, pyproject, composer.json), a na końcu README. CI pokazuje, co naprawdę się uruchamia, a README się starzeje.
+
+Dostajesz jedno podsumowanie, **Co AQUA znalazła**, w sześciu punktach:
+
+1. Czym jest projekt: nazwa, cel, użytkownicy i typ, wypełnione na podstawie README i kodu. Ty to poprawiasz.
+2. Części projektu i stack z wersjami.
+3. Polecenia (install, dev, build, lint, typecheck, unit, smoke, e2e, audit), każde z plikiem, z którego pochodzi. Polecenie, którego nic nie definiuje, zostaje puste. AQUA go nie wymyśla.
+4. Wdrożenie w zastanej postaci: Dockerfile, compose, konfiguracja platformy, infrastruktura jako kod, zadania wdrożeniowe w CI. AQUA je czyta i nigdy nie uruchamia.
+5. Twoja konfiguracja AI i specyfikacje: CLAUDE.md, AGENTS.md, `.claude/`, `.mcp.json`, reguły Cursora i Copilota, `.specify/` i inne narzędzia do specyfikacji. Wszystko zostaje.
+6. Sygnały ostrzegawcze, każdy w jednej linii z tym, co AQUA z nim zrobi. Na przykład sekret w śledzonym pliku albo klucz wskazujący zdalną bazę danych.
+</Step>
+<Step>
+### Plan uruchomienia
+
+Zanim cokolwiek ruszy, AQUA pokazuje **plan uruchomienia** i czeka na jedno „tak”. Przy każdym poleceniu podaje źródło, do czego sięga (sieć, Docker, pliki), jakie hooki instalacyjne uruchamia, które klucze czyści i ile mniej więcej potrwa.
+
+Kontrole idą w tymczasowej kopii twojej głównej gałęzi, w postaci z ostatniego commita. Jeśli masz wybraną inną gałąź albo niezacommitowane zmiany, AQUA mówi wprost, że kontrole obejmują tylko główną gałąź. Gdy lokalna główna gałąź jest w tyle za `origin`, też to mówi.
+
+Każda kontrola kończy się statusem: `pass`, `known failures`, `not run: <reason>`, `declined` albo `mutating`. Przy znanych błędach podsumowanie pokazuje, co pada: nazwy testów, a przy lincie plik, regułę i komunikat. Co każdy status oznacza dla kolejnych funkcji, opisuje [strona o testach](/pl/docs/concepts/testing).
+</Step>
+<Step>
+### Pytania
+
+AQUA pyta tylko o to, co ma zastosowanie. Zwykle są to cztery do sześciu pytań z tej listy:
+
+- Do czego służy projekt, jeśli README i kod tego nie mówią.
+- Co zrobić ze znanymi błędami: naprawić je najpierw czy zostawić.
+- Czego potrzebuje pominięta kontrola, na przykład testowej bazy danych. Możesz to dać od razu i AQUA powtórzy kontrolę, możesz dodać do kolejki małą zmianę, która to zapewni, albo zostawić kontrolę pominiętą.
+- Kto pracuje przez AQUA: cały zespół czy tylko ty.
+- Jak zmiany trafiają do głównej gałęzi: przez pull requesty czy bezpośrednio. AQUA potwierdza znalezione konwencje, zamiast o nie pytać.
+- Którego narzędzia do specyfikacji używać, tylko gdy w projekcie jest już inne albo Spec Kit nie ma integracji z Claude.
+- Czy połączyć frontend z backendem, gdy jeden woła drugi bez wspólnego kontraktu albo gdy projekt jest backendem, który wystawia API bez pliku kontraktu. Więcej w [Kontrakcie API](/pl/docs/concepts/api-contract).
+- Które brakujące narzędzia dodać do kolejki, spośród tych, których naprawdę brakuje: runner testów jednostkowych, test smoke, runner e2e, skanowanie sekretów, `.env.example`, lockfile albo baseline dla lintu lub typecheck ze znanymi błędami.
+- Od czego zacząć, chyba że padło to już w komendzie `/aqua`.
+</Step>
+<Step>
+### Plan zmian
+
+AQUA pokazuje **plan zmian** i czeka na jedno „tak”. Plan wymienia, co zostanie dodane, co zmienione (po jednej linii), co zostanie zainstalowane poza folderem (uv, jeśli go brakuje, Spec Kit przez uvx, wtyczka Ponytail) i co zostaje nietknięte: twój kod, CI, wdrożenie i pliki z instrukcjami zespołu. Pokazuje też kolejkę, którą możesz przestawić.
+
+Potem AQUA zapisuje swoje pliki na nowej gałęzi `aqua/adapt`, w drugiej tymczasowej kopii. Gałąź zmienia tylko cztery rzeczy:
+
+- `.aqua/`, czyli [plik stanu](/pl/docs/concepts/state) i `.aqua/AQUA.md` z instrukcjami AQUA dla tego projektu;
+- `.specify/` i `.claude/skills/speckit-*`, czyli [Spec Kit](/pl/docs/concepts/spec-kit);
+- jedną linię importu, `@.aqua/AQUA.md`, na końcu CLAUDE.md;
+- klucze wtyczki w `.claude/settings.json`.
+
+O dwóch ostatnich decyduje twoja odpowiedź na pytanie, kto pracuje przez AQUA:
+
+<Tabs items={['Cały zespół', 'Tylko ty']}>
+<Tab value="Cały zespół">
+Linia importu trafia do CLAUDE.md, a wtyczka zostaje włączona we wspólnym `.claude/settings.json`. Każda osoba z zespołu instaluje ją raz:
+
+```bash
+claude plugin install aqua@aqua --scope project
+```
+</Tab>
+<Tab value="Tylko ty">
+Linia importu trafia do twojego `CLAUDE.local.md`, a AQUA dopisuje ten plik do lokalnego pliku exclude repozytorium. Dzięki temu `.gitignore` zespołu zostaje bez zmian. Claude Code zapyta, zanim zapisze cokolwiek w `.git/`. AQUA poleca tę opcję, gdy CLAUDE.md istnieje, ale git go ignoruje albo nie śledzi.
+</Tab>
+</Tabs>
+
+W obu przypadkach `.aqua/` i pliki Spec Kit są commitowane. Po scaleniu gałęzi sesje Claude Code twoich kolegów pokażą skille `speckit-*`. Poza tym nic się dla nich nie zmienia.
+</Step>
+<Step>
+### Gałąź i podsumowanie
+
+AQUA zadaje dwa pytania naraz: jak gałąź ma trafić do głównej i czy etapy toolkit i agents mają ruszyć zaraz, czy później. Potem domyka gałąź w wybrany sposób i pokazuje podsumowanie. Jest w nim jedna linia na każdą część projektu, każda kontrola ze statusem, czyszczone klucze, lista dodanych rzeczy, kolejka oraz działania, które możesz wykonać tylko ty. Takim działaniem jest na przykład rotacja zacommitowanego klucza, włączenie ochrony gałęzi albo dodanie sekretu w CI.
+
+Podsumowanie kończą dokładne linie **Undo** i **Next**. Etap adapt zatrzymuje się na nim i czeka na ciebie.
+</Step>
+</Steps>
+
+## Zasady, których AQUA trzyma się przy przejęciu
+
+Są zapisane w skillu aqua-adapt.
+
+- **Twój folder zostaje bez zmian, dopóki się nie zgodzisz.** Dotyczy to plików, gałęzi, niezacommitowanych zmian i plików env. Cztery rzeczy go zmieniają, każda za osobną zgodą: pierwszy commit w folderze bez gita, połączenie osobnych repozytoriów, linia w `CLAUDE.local.md` z wpisem exclude (gdy pracujesz sam) i scalenie gałęzi.
+- **Kontrole idą w tymczasowej kopii.** Kopia to git worktree głównej gałęzi. Ma tylko zacommitowane pliki i żadnych zainstalowanych zależności, tak jak w CI. Znika, gdy żadna kontrola nie czeka na powtórkę, a jej folder tymczasowy na końcu etapu. Jeśli jakieś polecenie przez pomyłkę zapisze coś w twoim folderze, AQUA się zatrzymuje i za twoją zgodą usuwa tylko nowe ścieżki.
+- **AQUA nie czyta wartości sekretów.** Pliki env, `.mcp.json`, `.npmrc`, `.yarnrc.yml` i `.pypirc` czyta wyłącznie przez [`env-scan.py`](/pl/docs/stages/adapt#env-scanpy), który wypisuje nazwy kluczy i hosty, nigdy wartości. Zacommitowanej konfiguracji z nazwą hosta, takiej jak `config/database.yml`, AQUA nie otwiera. Wyciąga z niej same nazwy hostów.
+- **Zdalne klucze są puste podczas kontroli.** Każda kontrola działa z `CI=true` i pustą wartością każdego klucza, który wskazuje zdalny host albo zawiera znany token. Plan uruchomienia wymienia te klucze. Każde późniejsze polecenie projektu, które uruchamia AQUA, też zostawia je puste. Praca, która potrzebuje takiej usługi, zatrzymuje się, a AQUA prosi o lokalną albo testową.
+- **Znane błędy są zapisane.** To, co pada dzisiaj, trafia do zapisu z nazwami. Kolejne funkcje nie mogą dodać w tej kontroli nowego błędu.
+- **Nic, co dziś działa, się nie zmienia.** Poprawki i brakujące narzędzia stają się funkcjami w kolejce i przechodzą przez pętlę funkcji.
+- **Groźne skrypty nigdy nie ruszają.** AQUA pomija skrypty, które wdrażają, publikują, wydają, migrują, seedują albo czyszczą dane. Jeśli robi to hook instalacyjny, instalacja idzie z wyłączonymi hookami.
+- **Reguły zespołu wygrywają.** Pliki, których AQUA nie stworzyła, zachowują treść. Gdy reguła zespołu i reguła AQUA się różnią, obowiązuje reguła zespołu.
+
+<Callout type="warn" title="AQUA nie przepisuje historii">
+Jeśli przegląd znajdzie sekret w śledzonym pliku, AQUA go zgłasza i dopisuje „zrotuj klucz” do twojej listy działań. Nie usuwa sekretu z historii gita.
+</Callout>
+
+## Jak gałąź trafia do głównej
+
+Dostępne opcje zależą od tego, jak w projekcie trafiają zmiany, czyli od odpowiedzi z kroku 3. Gdy zostaje tylko jedna opcja, AQUA o nią nie pyta, tylko ją podaje.
+
+- **Scal teraz**, tylko gdy zmiany trafiają bezpośrednio na główną gałąź. Jeśli w twoim folderze jest wybrana główna gałąź, AQUA robi tam scalenie fast-forward. Jeśli masz wybraną inną gałąź albo scalenie blokują twoje niezacommitowane zmiany, dostajesz polecenie do uruchomienia w dogodnej chwili:
+
+  ```bash
+  git switch <default branch> && git merge --ff-only --no-overwrite-ignore aqua/adapt
+  ```
+
+- **Otwórz pull request**, gdy zmiany idą przez pull requesty, a projekt ma remote. AQUA wypycha gałąź i otwiera pull request dopiero po twojej zgodzie. Pracę kontynuujesz przez `/aqua` po scaleniu, bo do tego czasu główna gałąź nie ma stanu AQUA.
+- **Zostaw do przejrzenia.** AQUA podaje polecenia pasujące do twojego projektu. Przy pull requestach to `git push -u <remote> aqua/adapt` i pull request, a gdy nie ma jeszcze remote’a, najpierw trzeba go dodać. AQUA nigdy nie proponuje lokalnego scalenia, które omija pull requesty zespołu.
+
+Dopóki gałąź czeka, `/aqua` proponuje jej scalenie albo odrzucenie albo wskazuje jej pull request. Żeby odrzucić ją samodzielnie, wpisz:
+
+```text
+/aqua discard
+```
+
+## Co dalej
+
+Po scaleniu gałęzi wybierz jedną z komend:
+
+```text
+/aqua
+/aqua <twoja zmiana>
+```
+
+`/aqua` najpierw uruchamia etapy toolkit i agents, jeśli mają ruszyć od razu, a potem bierze się za kolejkę. `/aqua <twoja zmiana>` robi to samo, ale stawia twoją zmianę na początku. Przy wyborze „później” uruchom `/aqua toolkit` albo `/aqua agents` w dowolnej chwili.
+
+Kontrole zmierzono w czystej kopii. Dlatego przed pierwszą edycją w pierwszej funkcji AQUA uruchamia raz w twoim folderze każdą kontrolę ze statusem `pass`. Kontrola, która pada tam przed jakąkolwiek zmianą, pada przez twoje środowisko. AQUA to mówi i pyta, czy naprawić środowisko, czy zapisać błąd jako znany.
+
+## Cofanie zmian
+
+Podsumowanie kończy się dokładnymi poleceniami, które cofają twoje uruchomienie. Działają według tych zasad:
+
+- **Gałąź niescalona:** usuń ją przez `git branch -D aqua/adapt`.
+- **Gałąź scalona:** cofnij commity AQUA po ich dokładnych hashach, `git revert --no-edit <default branch tip before>..<aqua/adapt tip>`. Późniejsza praca zostaje. AQUA nigdy nie podsuwa `git reset --hard`.
+- **Praca w pojedynkę:** usuń linię w `CLAUDE.local.md` i wpis exclude.
+- **Po pierwszym imporcie:** usuń `.git` tylko wtedy, gdy `git init` uruchomiła AQUA, w przeciwnym razie użyj `git update-ref -d HEAD`. Usuń `.gitignore` tylko wtedy, gdy stworzyła go AQUA.
+- **Po połączeniu repozytoriów:** oryginały leżą w `<folder>-before-aqua`.
+
+## Ponowne uruchomienie
+
+Żeby jeszcze raz sprawdzić polecenia przejętego projektu, uruchom etap ponownie:
+
+```text
+/aqua adapt
+```
+
+AQUA znowu szuka poleceń, pokazuje nowy plan uruchomienia i odpala je w tymczasowej kopii. Wynik trafia na świeżą gałąź `aqua/adapt`. Zmienia ona w pliku stanu tylko `commands`, `checks` i `checkEnv`, wypełnia od nowa `.aqua/AQUA.md` i zapisuje odświeżenie z datą w `decisions`. AQUA nigdy nie dopisuje znanego błędu bez twojej zgody dla tej kontroli. Jeśli za pierwszym razem jakiś krok konfiguracji został odrzucony, na przykład klucze w ustawieniach albo Spec Kit, AQUA zaproponuje go znowu. Gałąź trafia do głównej tak jak poprzednio, a linia Undo dotyczy tylko odświeżenia.
+
+Jeśli uruchomienie przerwie się w połowie, `/aqua` je wznowi. AQUA najpierw usuwa tymczasowe kopie, które zostały po przerwanym uruchomieniu, a potem rusza od ostatniego zacommitowanego kroku.
+
+## Przypadki szczególne
+
+<Accordions>
+<Accordion title="Spec Kit jest już skonfigurowany">
+AQUA zostawia twoją konstytucję, specyfikacje i szablony, a dodaje tylko to, czego brakuje. Specyfikacje w `specs/` z nieodhaczonymi zadaniami trafiają do propozycji kolejki i kontynuują swój folder.
+
+Jeśli używasz innego narzędzia do specyfikacji, na przykład folderu `openspec/`, `.kiro/` albo BMAD, AQUA pyta, jak postąpić. Poleca, żeby nowe duże funkcje szły przez Spec Kit, a stare specyfikacje zostały jako materiał tylko do odczytu.
+</Accordion>
+<Accordion title="Nie ma gita albo repozytorium nie ma commitów">
+AQUA pokazuje, co jest w folderze: liczbę plików, największe foldery i pliki, które wyglądają na sekrety albo dane. Chodzi o klucze i certyfikaty, pliki JSON z poświadczeniami, pliki env, bazy danych i zrzuty oraz wszystko powyżej 10 MB.
+
+Proponuje `.gitignore` dla twojego stacku albo linie do dopisania do obecnego, nigdy go nie zastępując. Commit każdego z wymienionych plików wymaga osobnej zgody. Po twoim „tak” AQUA uruchamia w razie potrzeby `git init -b main` i commituje resztę jako „Import existing code”. Jeśli odmówisz, AQUA się zatrzymuje. Potrzebuje pierwszego commita, a niczego jeszcze nie zapisała.
+</Accordion>
+<Accordion title="Frontend i backend w osobnych repozytoriach">
+Uruchom `/aqua` w folderze, w którym leżą oba repozytoria. AQUA da ci wybór: połączyć je w jedno repozytorium z pełną historią każdego albo zostawić osobno i przejąć każde z nich oddzielnie. W obu przypadkach może potem dodać do kolejki funkcję, która wprowadzi między nimi wspólny kontrakt API. Szczegóły są w [Kontrakcie API](/pl/docs/concepts/api-contract).
+</Accordion>
+<Accordion title="Monorepo">
+AQUA znajduje każdą aplikację i pakiet z własnym manifestem, razem z rolą (web, api, worker, shared, infra), i zapisuje je jako części jednego projektu. Polecenia dla kilku części korzystają z runnera twojego projektu, na przykład narzędzia do workspace’ów albo celu w Makefile.
+
+Cache Turborepo trafia do tymczasowej kopii, więc twój `.turbo/` zostaje nietknięty. Repozytorium zagnieżdżone w twoim, którego twoje nie śledzi, AQUA zostawia w spokoju i wymienia w przeglądzie.
+</Accordion>
+<Accordion title="Testy już padają">
+Padające kontrole trafiają do zapisu jako znane błędy, z nazwami padających testów. Możesz je najpierw naprawić (trafią na początek kolejki jako małe zmiany) albo zostawić. Zostawione są tolerowane, a nowe błędy dalej blokują funkcję.
+
+Błąd, który występuje tylko na twojej maszynie, podczas gdy CI na głównej gałęzi jest zielone, dostaje status `not run: needs <what>` i nie liczy się jako znany błąd. Bez CI do porównania błąd liczy się jako znany. Testy, które czyszczą albo migrują bazę inną niż dedykowana baza testowa, ruszają tylko za twoją zgodą. W przeciwnym razie dostają status `not run: needs a test database`.
+</Accordion>
+</Accordions>
+
+Pełny opis tego, co etap czyta, uruchamia i zapisuje, znajdziesz w [etapie 0: adapt](/pl/docs/stages/adapt).

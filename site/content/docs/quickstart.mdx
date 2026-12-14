@@ -1,0 +1,169 @@
+---
+title: Get started with AQUA
+description: Your first AQUA session in an empty folder, from one /aqua command through stages 1 to 5 to your first feature, and how to stop and resume.
+icon: CirclePlay
+---
+
+This walkthrough starts in an empty folder and ends with your first feature built, tested and reviewed. It assumes you have [installed AQUA](/docs/installation). For a folder that already holds code, follow [Existing project](/docs/existing-project) instead.
+
+AQUA talks to you in the language you write in. Code, commit messages, file names and the project docs it generates are in English unless you ask otherwise.
+
+## Before you start
+
+Each stage asks questions before it acts. Some have a minimum: the deploy stage asks at least 3, the toolkit stage at least 5, the agents stage at least 3, and every large feature at least 3. The minimum exists so that you, not AQUA, make the decisions that shape the project. Questions come with the options AQUA found and the trade-off of each, and its recommendation is listed first.
+
+Every answer is recorded in `.aqua/state.json`, so AQUA does not ask the same thing twice.
+
+## Walkthrough
+
+<Steps>
+<Step>
+
+### Describe the idea
+
+Open Claude Code in an empty folder and run:
+
+```text
+/aqua I want to build <your idea>
+```
+
+With no state file and no code in the folder, AQUA starts stage 1 and takes your idea along. After each stage it gives a short summary and moves on to the next one in the same turn, unless it needs an answer from you first.
+
+</Step>
+<Step>
+
+### Stage 1: discover
+
+AQUA asks only for what your idea did not already say:
+
+- the goal, in one or two sentences
+- the problem: what hurts today, for whom, and how they cope without this
+- the users, and roughly how many
+- the type of project: web app, API, CLI, mobile, desktop, library, data pipeline or other
+- constraints such as deadline, budget, team, compliance or expected load
+- the first usable version: the smallest thing that would solve the problem
+
+It restates this in a short paragraph for you to correct. Then it asks whether you have stack preferences. If you do, it takes them as the baseline and speaks up only where a choice works against the goal. If you do not, it researches up to 3 current candidates per layer, recommends one stack as a whole, and asks you to choose where the choice is close.
+
+AQUA creates `.aqua/state.json` here, with the stack marked as proposed. See [Discover](/docs/stages/discover).
+
+</Step>
+<Step>
+
+### Stage 2: deploy
+
+First, Docker or not, with AQUA's recommendation and the reason. Then at least 3 more questions, picked from what is open for your project: which services run in containers, environments, where production runs, how builds are released, the database, domain and TLS, secrets, operations, and base image hardening.
+
+Then AQUA asks, in one request, for access to the hosting accounts your answers brought in. It offers a CLI login that you run first, a gitignored env file second, and a pasted key last. You can skip any service and get the manual steps instead. The full rules are in [`secrets.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua/references/secrets.md). See also [Deploy](/docs/stages/deploy).
+
+This stage does not write Dockerfiles or pipeline files yet. A library or a published CLI usually gets one question about how it is released, and the stage is marked skipped with the reason.
+
+</Step>
+<Step>
+
+### Stage 3: init and cold start
+
+AQUA shows the proposed stack next to the deploy decisions and asks you to confirm the final stack: versions, package manager, single app or monorepo.
+
+Then it scaffolds the repository with the framework's own generator, writes `.gitignore` first, and adds a baseline: formatter and linter, type checking where the language has it, a unit test runner with one passing test, an e2e runner for web apps and APIs, `.env.example`, secret scanning, a README stub, and the container or platform config you chose. It sets up Spec Kit and checks that Ponytail is available.
+
+The cold start proves it all works the way a new machine would see it: clean install, lint, typecheck, build, start the app, hit it for real, run the unit tests, write the first smoke test, and shut down. The stage is not done until one uninterrupted pass succeeds.
+
+At the end AQUA commits the scaffold and asks whether to create a remote and push, and whether it may push on its own later. See [Init](/docs/stages/init).
+
+</Step>
+<Step>
+
+### Stage 4: toolkit
+
+AQUA researches the base packages, skills, plugins and MCP servers this project needs, and shows them in short tables with the reason against each. It separates what to install now from what to add when the feature that needs it arrives. Then it asks at least 5 questions, for example which of two close packages to use, which skills to install and at which scope, and how deep the security checks go.
+
+It installs only what you choose. Slash commands such as `/plugin install` are typed by you, so AQUA hands you the exact lines. A project with a UI also gets its `DESIGN.md` here. See [Toolkit](/docs/stages/toolkit) and [Web apps](/docs/concepts/web-apps).
+
+</Step>
+<Step>
+
+### Stage 5: agents
+
+AQUA proposes a small team of project subagents, each with one job: a researcher, an architect, an implementer, a security reviewer and a test runner, plus a designer for UI projects and a tracker sync agent when a tracker is on. It asks at least 3 questions, such as how much autonomy the implementer has and which model each agent uses.
+
+The agents are written to `.claude/agents/`, and AQUA smoke tests one of them with a small real task. See [Agents](/docs/stages/agents).
+
+</Step>
+<Step>
+
+### Build your first feature
+
+Setup is done. Ask for a feature:
+
+```text
+/aqua add sign-up with email and password
+```
+
+AQUA sizes the request first and tells you the result with a one-line reason. You can overrule it. A small change takes a lean path. A large feature gets research, at least 3 questions, the full Spec Kit flow, a security gate and tests. See [Feature loop](/docs/concepts/feature-loop).
+
+</Step>
+</Steps>
+
+## What appears in your project
+
+After the setup stages, a typical web project holds these files from AQUA, next to the code the generator created:
+
+<Files>
+  <Folder name="your-project" defaultOpen>
+    <Folder name=".aqua" defaultOpen>
+      <File name="state.json" />
+    </Folder>
+    <Folder name=".claude">
+      <Folder name="agents">
+        <File name="implementer.md" />
+        <File name="test-runner.md" />
+      </Folder>
+      <Folder name="skills">
+        <Folder name="speckit-specify">
+          <File name="SKILL.md" />
+        </Folder>
+      </Folder>
+    </Folder>
+    <Folder name=".specify">
+      <Folder name="memory">
+        <File name="constitution.md" />
+      </Folder>
+    </Folder>
+    <File name=".env.example" />
+    <File name=".gitignore" />
+    <File name="Dockerfile" />
+    <File name="compose.yaml" />
+    <File name="DESIGN.md" />
+    <File name="README.md" />
+  </Folder>
+</Files>
+
+`Dockerfile` and `compose.yaml` appear only if you chose Docker, and `DESIGN.md` only for a project with a UI. Each large feature adds its own spec folder under `specs/`. The finalize stage later writes `CLAUDE.md`, `AGENTS.md`, the README and `docs/aqua.md` from what was built. The [state file](/docs/concepts/state) page explains `.aqua/state.json`.
+
+## Stop and resume
+
+You can stop at any point. The state file records every decision and which stages are done, and it is committed with the project. To pick up again, run:
+
+```text
+/aqua
+```
+
+AQUA runs the first of stages 1 to 5 that is still pending. When none is, it goes to the feature loop and works through the queue.
+
+To see where things stand without running anything, use:
+
+```text
+/aqua status
+```
+
+It prints each stage with its status, the feature queue, how many large features have passed since the last full e2e run, and the tracker status, and ends with what `/aqua` would run next.
+
+<Callout type="info">
+AQUA does not skip a stage silently. A stage that does not apply, such as deploy for a library, is marked skipped with a one-line reason. To revisit a decision later, run the stage again by name, for example `/aqua toolkit`.
+</Callout>
+
+## Next
+
+- Every way to call AQUA is on the [commands](/docs/commands) page.
+- The [stages overview](/docs/stages) covers each stage in detail.

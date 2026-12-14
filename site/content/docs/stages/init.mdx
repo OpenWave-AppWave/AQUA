@@ -1,0 +1,167 @@
+---
+title: Init
+seoTitle: "Init stage: scaffold and cold start in Claude Code"
+description: Stage 3. You confirm the final stack, AQUA scaffolds the repository and proves it works with a cold start before the first feature.
+icon: FolderPlus
+---
+
+Init turns the decisions from [discover](/docs/stages/discover) and [deploy](/docs/stages/deploy) into a working repository. The stage is done only when the project starts from nothing, answers a real request and shuts down cleanly in one uninterrupted run.
+
+## When it runs
+
+Init runs after deploy in a new project. It creates new projects only. If the state file shows the project was adapted, init stops and hands over to [stage 0](/docs/stages/adapt). Code that was in the folder before discover ran is a case for adapt. Files AQUA scaffolded itself belong to init.
+
+If the project folder already contains files, AQUA lists them and asks before touching anything.
+
+## Final stack decision
+
+AQUA shows the proposed stack from stage 1 next to the deployment decisions from stage 2. It re-checks each layer against the deployment target, looks up the current stable versions and calls out anything that should change, with the reason.
+
+Then it asks you to confirm or change the final stack. The open points are usually:
+
+- versions,
+- the package manager,
+- the repository layout: a single app or a monorepo,
+- anything still undecided.
+
+Init has no minimum question count. After your answers, `stack.status` becomes `final`.
+
+## Repository setup
+
+AQUA sets up the repository in this order:
+
+1. `git init` with the default branch from the state file. `.gitignore`, including every env file, is written before any other file exists.
+2. The framework's own official generator scaffolds the project at the chosen version. AQUA does not hand-write what a generator produces, and it keeps the scaffold minimal, with no optional extras you have not asked for.
+3. The baseline every project gets:
+   - a formatter and a linter, plus type checking where the language has it,
+   - a unit test runner with one real passing test,
+   - an e2e runner for web apps and APIs (for example Playwright), with a smoke test,
+   - `.env.example` with every variable name from `deploy.secretNames`,
+   - secret scanning with `gitleaks`, as a pre-commit hook or a CI job,
+   - a README stub that says how to install, run and test.
+4. The deploy decisions: a multi-stage `Dockerfile` that runs as a non-root user on a pinned base image, `.dockerignore`, `compose.yaml` with the backing services, a health check, and the CI pipeline or platform config for your target. If you declined Docker, AQUA writes the config for the path you chose instead.
+5. Spec Kit, Ponytail and, for UI projects, a `DESIGN.md` placeholder. See below.
+6. The exact commands for install, dev, build, lint, typecheck, unit, smoke and e2e, written to `commands` in the state file. Every later stage and every agent reads them from there.
+
+### Spec Kit
+
+AQUA runs the Spec Kit CLI, `specify`, through `uvx` at the latest release of `github/spec-kit`, looked up when the stage runs, so nothing is installed globally. If `uv` is missing, AQUA asks before installing it. The Spec Kit version goes into `decisions`.
+
+In a new project AQUA initialises Spec Kit with the Claude integration and then writes the constitution with the `speckit-constitution` skill, from your goal, your constraints and AQUA's standing rules: the smallest complete change, the security gate, the test cadence, and a design system for UI projects.
+
+AQUA then checks that the `speckit-*` skills the feature loop needs exist in `.claude/skills/` and that git does not ignore them. If any is missing, for example because setup had no network, AQUA reports that large features are blocked until it is fixed. Small changes still work. More in [Spec Kit](/docs/concepts/spec-kit).
+
+### Ponytail
+
+AQUA checks whether the `ponytail` skill is available in your session. If it is not, it asks you to install it from its original source, [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail):
+
+```text
+/plugin marketplace add DietrichGebert/ponytail
+/plugin install ponytail@ponytail
+```
+
+The fallback is a copy of Ponytail's `AGENTS.md` in the project. AQUA does not continue to the feature loop without one of the two.
+
+### Design system for UI projects
+
+The design system itself is set up in [Toolkit](/docs/stages/toolkit), once you have confirmed the design skills. Until then, init leaves a `DESIGN.md` placeholder. See [Web apps](/docs/concepts/web-apps).
+
+## Cold start
+
+A cold start proves the project works from nothing, the way a new machine would see it:
+
+<Steps>
+<Step>
+
+### Clean install
+
+Install the dependencies from the lockfile.
+
+</Step>
+<Step>
+
+### Lint, typecheck, build
+
+Run the three checks against the fresh install.
+
+</Step>
+<Step>
+
+### Start the app
+
+Start it the way it will run: `docker compose up --build` if containerized, otherwise the dev or start command. AQUA waits for the health check or the first successful response.
+
+</Step>
+<Step>
+
+### Hit it for real
+
+Open the page or call the endpoint and check the response, including one round trip to the database if there is one.
+
+</Step>
+<Step>
+
+### Unit tests and the first smoke test
+
+Run the unit tests. Then AQUA writes the first smoke test from what it just checked by hand, and runs it.
+
+</Step>
+<Step>
+
+### Shut down
+
+Stop everything and confirm it shuts down cleanly.
+
+</Step>
+</Steps>
+
+AQUA shows you the result of each step. If any step fails, it fixes the cause and starts the cold start again from the first step.
+
+<Callout type="info">
+  Init is not marked `done` until one cold start passes from start to finish without interruption.
+</Callout>
+
+## First commit and remote
+
+AQUA commits the scaffold. Then it asks whether to create a remote repository and push, and if so which provider, what visibility and what name. The answer goes into `git` in the state file, including whether AQUA may push on its own later (`git.autoPush`).
+
+After the first push, AQUA sets `origin/HEAD` to your default branch and verifies it. A repository started with `git init` has no `origin/HEAD` until then, and `/security-review` in the feature loop fails without it. See [Git](/docs/concepts/git).
+
+If you connected a host in stage 2 and allowed it, AQUA also deploys the empty app once and checks the live URL, so deployment problems show up before there are features.
+
+## What it writes
+
+The exact tree depends on your stack and your deploy choices. These are the files the stage names:
+
+<Files>
+  <Folder name=".aqua" defaultOpen>
+    <File name="state.json" />
+  </Folder>
+  <Folder name=".specify" defaultOpen>
+    <Folder name="memory" defaultOpen>
+      <File name="constitution.md" />
+    </Folder>
+  </Folder>
+  <Folder name=".claude">
+    <Folder name="skills">
+      <File name="speckit-*" />
+    </Folder>
+  </Folder>
+  <File name=".gitignore" />
+  <File name=".env.example" />
+  <File name=".dockerignore" />
+  <File name="Dockerfile" />
+  <File name="compose.yaml" />
+  <File name="DESIGN.md" />
+  <File name="README.md" />
+</Files>
+
+The Docker files appear only if you chose Docker, and `DESIGN.md` only for UI projects. In the state file, init sets `stack.status` to `final`, fills `commands` and `git`, and sets `stages.init` to `done`.
+
+## What it will not do
+
+Init does not touch files it did not create without asking first, and it does not run on existing code. It does not push, create a remote or deploy without your go-ahead. It does not add optional extras to the scaffold, and it does not hand the project to the feature loop while Ponytail is missing.
+
+## Next stage
+
+AQUA sums up what exists and how to run it, then continues to [Toolkit](/docs/stages/toolkit).

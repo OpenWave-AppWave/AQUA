@@ -1,0 +1,85 @@
+---
+title: Feature loop
+seoTitle: Spec-driven development with Claude Code
+description: "A spec-driven feature loop for Claude Code built on GitHub Spec Kit: spec, plan, tasks, tests and a security gate, with optional Jira or Trello sync."
+icon: Repeat
+---
+
+In AQUA, spec-driven development means a large feature gets a written spec, a plan and a task list, checked against each other, before any code exists. The code is then built from those tasks, passes a security gate and tests, and is checked against the spec's acceptance criteria before the feature closes.
+
+AQUA runs this loop for every change you ask for in [stage 6](/docs/stages/feature). It builds on three existing tools: [GitHub Spec Kit](https://github.com/github/spec-kit) for the spec, plan and tasks, [Ponytail](https://github.com/DietrichGebert/ponytail) for keeping the code small, and a set of security skills, including the [Trail of Bits skills](https://github.com/trailofbits/skills), Semgrep and Claude Code's `/security-review`.
+
+## Small change or large feature
+
+Not every change needs a spec. AQUA sizes each request before it does anything else, tells you the result with a one-line reason, and lets you overrule it.
+
+A change is **large** if any of these is true:
+
+- it adds a new user-facing capability or flow
+- it changes the data model, adds a migration, or changes a public API contract
+- it touches authentication, authorization, payments or personal data
+- it adds an external integration or a runtime dependency of substance
+- it spans several modules or layers, or more than about a day of work
+- the right approach is not obvious
+
+Anything else is **small**: a bug fix, a copy or style change, a config change, a contained refactor, a small addition inside an existing pattern. If the size stays unclear after one question, AQUA treats the change as large.
+
+A small change takes a lean path: Ponytail, a security check on the diff, lint, typecheck, unit and smoke tests, and a commit. It skips Spec Kit, research and the minimum question count.
+
+## The large-feature flow
+
+```mermaid
+flowchart TD
+    size{"Small or large?"} -- large --> research["Research<br/>approach, packages, risks"]
+    size -- small --> lean["Lean path"]
+    research --> questions["At least 3 questions"]
+    questions --> spec["Spec Kit<br/>specify, clarify, checklist"]
+    spec --> plan["Plan, tasks, analyze"]
+    plan --> impl["Implement under Ponytail"]
+    impl --> gate["Security gate"]
+    gate --> excess["Review for excess"]
+    excess --> tests["Lint, unit, smoke,<br/>the feature's e2e specs"]
+    tests --> green{"All green?"}
+    green -- no --> fix["Fix the cause"]
+    fix --> tests
+    green -- yes --> close["Check acceptance criteria,<br/>close, next in queue"]
+```
+
+Each step has a job:
+
+1. **Research.** AQUA looks at how this kind of feature is built properly, what the codebase already has, which packages and skills could help, and what an attacker would try. You get a short brief.
+2. **Questions.** At least 3, grounded in the research: scope, edge cases, approach, each proposed package, acceptance, rollout.
+3. **Spec.** Spec Kit writes the spec from your answers, security requirements and abuse cases are added to it, and the open questions go back to you.
+4. **Plan and tasks.** The plan uses the smallest design that meets every requirement. Each user-facing behaviour gets a test task. `speckit-analyze` checks spec, plan and tasks against each other before any code is written, and you see the plan and task list first.
+5. **Implement.** `speckit-implement` runs under Ponytail and hands the tasks to the [project agents](/docs/stages/agents) where they exist. Code and tests are written together.
+6. **Security gate.** `differential-review`, a Semgrep scan, `/security-review`, and a dependency audit when packages were added. High and critical findings are fixed before close. See [Security](/docs/concepts/security).
+7. **Review for excess.** `ponytail-review` runs on the diff, and AQUA removes code, options and abstractions the spec does not require. UI work also gets a design and accessibility review.
+8. **Tests and close.** AQUA checks the result against the acceptance criteria, commits, and summarises what was built and what was deferred.
+
+With Jira or Trello connected, the [tracker extension](/docs/stages/tracker) opens an issue when the feature starts and keeps it up to date until it closes.
+
+## Test cadence
+
+Every feature, small or large, ends with lint, typecheck, the full unit suite and the smoke tests. A large feature also runs the e2e specs it added.
+
+The full e2e suite is slow, so AQUA batches it. After each large feature it adds 1 to a counter. It runs the full suite when the counter reaches 3, or when no further large feature is waiting in the queue, so no feature is left unverified. Otherwise it tells you, for example "full e2e deferred, 2 of 3". Small changes do not move the counter.
+
+You can force a full run at any time, and a full run always happens before a release or a production deploy. More in [Testing](/docs/concepts/testing).
+
+## When a run is red
+
+<Callout type="warn">
+Nothing is closed on a red run.
+</Callout>
+
+AQUA fixes the cause of the failure. It does not delete, skip or weaken a test to get a green run. If a test itself is wrong, AQUA says so and fixes the test in a visible, separate change.
+
+A test that fails once is run again to rule out flakiness. If the result changes, it is reported as flaky rather than as a broken feature.
+
+When a deferred full e2e run fails, the failure may belong to any feature since the last green run. AQUA bisects by feature, fixes it, re-runs the full suite and notes in the feature history which feature caused it. With a tracker on, it reopens or comments on that feature's issue, or opens a linked bug.
+
+## When it is not worth it
+
+The full path costs time: research, at least three questions, a spec and a security gate before a feature closes. For a one-line fix that is too much, which is why small changes skip it. AQUA also does not push or open a pull request on its own unless your settings allow it or you say so.
+
+Large features depend on the `speckit-*` skills. If one is missing, AQUA stops the large path and says so, while small changes keep working. See [Spec Kit](/docs/concepts/spec-kit).

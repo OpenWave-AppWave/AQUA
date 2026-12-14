@@ -1,0 +1,325 @@
+---
+title: Adapt
+seoTitle: "Adapt stage: bring existing code into AQUA"
+description: Stage 0. Reference for aqua-adapt, which brings existing code into AQUA. What it reads, runs and writes, the questions it asks and how to undo it.
+icon: FolderInput
+---
+
+`aqua-adapt` fills AQUA's state file from a project that already exists, in place of the discover, deploy and init stages. After it, the stages, the feature loop and the gates work exactly as in a project AQUA built. For the walkthrough, read [Existing project](/docs/existing-project). This page is the reference.
+
+| Field | Value |
+|---|---|
+| Skill | [`skills/aqua-adapt/SKILL.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua-adapt/SKILL.md) |
+| Starts when | `/aqua` runs in a folder with code and no `.aqua/state.json`, or you run `/aqua adapt` |
+| Argument | what to work on first (optional) |
+| Approvals | two: the Run plan and the Change plan |
+| Branch | `aqua/adapt` |
+| Ends with | the hand-over summary, with Undo and Next lines |
+
+The stage leaves your code, build, CI and deploy as they are. Changes to them go through the [feature loop](/docs/concepts/feature-loop) as queued features.
+
+## Where it starts
+
+AQUA checks these in order, and the first that applies decides:
+
+1. **A folder holding several repositories.** The folder is not a repository, and some subfolders are, such as `frontend/` and `backend/`. AQUA offers to join them or keep them apart. See [API contract](/docs/concepts/api-contract).
+2. **Inside a repository, below its root.** AQUA covers the whole repository. The state file goes at the git root, and every path is relative to it.
+3. **No git, or a repository with no commits.** AQUA proposes a `.gitignore` and a first commit, "Import existing code", and records what it did in `adapt.import`. Without your yes it stops.
+4. **A normal repository.** AQUA continues with the survey.
+
+## What it reads
+
+The survey is read only, in your folder as it is. Nothing runs except `git`, `env-scan.py`, the secret scan and `docker compose config --no-interpolate --no-env-resolution`.
+
+- **Commands**, from CI first, then the project's scripts (package.json, Makefile, justfile, pyproject, composer.json), then the README. Each command is recorded with the file it came from, or left empty.
+- **Parts**: each app or package with its own manifest, and its role (web, api, worker, shared, infra).
+- **Deploy config**: Dockerfile, compose, platform config, infrastructure code, CI deploy jobs. Read, never run.
+- **AI setup**: CLAUDE.md or `.claude/CLAUDE.md` (and whether git tracks it, ignores it or it is a symlink), CLAUDE.local.md, AGENTS.md, `.claude/`, `.mcp.json`, Cursor and Copilot rules, `.specify/`, and other spec tools such as `openspec/`, `.kiro/` or BMAD folders.
+- **Env facts**, only from `env-scan.py`. Env files, `.npmrc`, `.yarnrc.yml`, `.pypirc` and `.mcp.json` are never opened directly. `.claude/settings.json` and `.claude/settings.local.json` are viewed as rule counts and key names only, because they can hold tokens.
+- **Committed config that names a host**, such as `application*.yml`, `appsettings*.json` or `config/database.yml`. AQUA never opens these files, because they often hold passwords. It pulls host names out of them with `git grep` instead.
+- **Test data access**: the test config, global setup, conftest or test database settings, to name the database or service each check would use.
+- **Git**: the default branch, whether your local copy of it is behind `origin`, how changes land (merge commits from pull requests or direct pushes), conventions (commit style, commitlint, sign-off, changesets, PR template, CONTRIBUTING), commit hooks (husky, lefthook, pre-commit) and submodules.
+- **Ignored paths**: whether git ignores any of AQUA's own paths, such as `.aqua/state.json` or `.specify/memory`.
+
+The survey stays bounded: manifests, configs, CI, entry points and a sample of the source, not every file.
+
+### Red flags
+
+Each red flag is shown in one line with its default action.
+
+| Red flag | Default action |
+|----------|----------------|
+| A secret in a tracked file | Rotate it. AQUA does not rewrite history. Goes to `adapt.forUser`. |
+| A key pointing at a remote database or service, in a file or in the shell | Blanked for every check, now and later, through `checkEnv`. |
+| An env loader that overrides variables already set, such as dotenv with `override: true`, compose `env_file` or a Makefile that includes and exports `.env` | `checkEnv` cannot protect those checks. They run in the copy only when no env file git tracks holds a remote key. Either way they are recorded as `not run: env loader overrides checkEnv` until a queued small change stops the override under test. |
+| Tests that reset or migrate a database that is not a dedicated test database | Asks before running them, or marks them `not run: needs a test database`. |
+| A script that deploys, publishes, releases, migrates, seeds or resets data | Never runs while adapting. |
+| An install hook that does any of the above | Installs with hooks off, for example `npm ci --ignore-scripts`. |
+| No lockfile | Installs are not reproducible. Creating one is offered as a queued change. |
+| A repository nested inside this one and not tracked by it | Left alone and named. |
+| A shallow clone | Fine for adapting. Blocks a join. |
+
+The secret scan uses `gitleaks git --redact --no-banner` when gitleaks is installed, which covers history too. Without it, AQUA relies on env-scan's list of possible secrets in tracked files and a `git grep` that prints file names only. The summary says which scan ran.
+
+## What it runs, and how
+
+AQUA shows the Run plan first: each command, its source, what it reaches (network, Docker, files), the install hooks it runs, the keys it blanks and a rough duration. One yes covers the plan.
+
+### The temporary folder and the run copy
+
+- AQUA makes a temporary folder named `aqua-adapt.` plus six random letters, in the scratchpad directory Claude Code gives the session (or with `mktemp` when there is none). The name is how a later run finds leftovers. The status of your folder from before the run, the logs and the pid files go in it.
+- The checks run in a copy made with `git worktree add --detach <temp folder>/run <default branch>`. It holds only the env files git tracks and no installed dependencies, as in CI. Copying named env files into it is an optional line in the plan, offered only when no env loader overrides variables.
+- Submodules are initialized in the copy as their own plan line, because that uses the network.
+- When the questions are answered and no check is left to rerun, the run copy is removed with `git worktree remove --force`. The temporary folder goes at the hand-over.
+
+### How each command runs
+
+- **Pinned tool versions**: `packageManager` in package.json (through corepack), `.nvmrc`, `.tool-versions`, `.python-version`.
+- **Installs from the lockfile**, the way CI does, without rewriting it:
+
+  | Lockfile | Install |
+  |----------|---------|
+  | `package-lock.json` | `npm ci` |
+  | `pnpm-lock.yaml` | `pnpm install --frozen-lockfile` |
+  | `yarn.lock`, Yarn 2 or later | `yarn install --immutable` |
+  | `yarn.lock`, Yarn 1 | `yarn install --frozen-lockfile` |
+  | `bun.lock` | `bun install --frozen-lockfile` |
+  | `uv.lock` | `uv sync --locked` |
+  | `poetry.lock` | `poetry check --lock`, then `poetry install` |
+  | `Cargo.lock` | `cargo build --locked` |
+  | `Gemfile.lock` | `BUNDLE_FROZEN=true bundle install` |
+  | `composer.lock` | `composer install` |
+  | `packages.lock.json` | `dotnet restore --locked-mode` |
+  | `pubspec.lock` | `dart pub get --enforce-lockfile` |
+
+  The plan names the dependencies that run install scripts. Where the lockfile does not record them, it says the install may run dependency scripts.
+- **Blanked environment**: every step runs as `env CI=true KEY= <tool> …`, with one empty `KEY=` for each key on env-scan's `blank for checks` line. Most env loaders do not override a variable that is already set, so this keeps a file's value out.
+- **Directory flags**: every command runs in the copy, never from your folder. AQUA uses the tool's own directory flag where it has one (`git -C`, `uv --directory`, `uvx --directory`, `pnpm --dir <copy> exec <tool>`), otherwise `sh -c 'cd <copy> && …'`. If neither is allowed, AQUA asks. It never drops the directory.
+- **Time limit**: 10 minutes per command. When CI shows a command takes longer, it runs in the background.
+- **Compose** runs only with a yes, as `docker compose -p aqua-adapt …`. A fixed `container_name`, a named or external volume, a bind-mounted data folder or a fixed host port would be shared with your own stack, so the plan names them and compose is skipped unless you accept.
+- **Shared caches**: Turborepo's cache is pointed into the copy, so your own `.turbo/` stays untouched.
+- **Change detection**: `git status --porcelain` in the copy before and after each command marks a check that changes tracked files as `mutating`. `git status --porcelain --ignored` in your folder before and after the run catches anything written there by mistake, which is reported and removed only with a yes.
+- **The app itself**: `dev` never runs as a check. Starting the app is an optional plan line, on a port nothing listens on yet. AQUA stops it before the run ends and never stops a process that was listening before.
+- **Refused commands** are not retried in another form. AQUA names them and adds them to `adapt.forUser` when they matter.
+
+### Check statuses
+
+Every command in `commands` gets a status in `checks`, including the empty ones.
+
+| Status | Meaning |
+|--------|---------|
+| `pass` | It passed. Later features must keep it passing. |
+| `known failures` | It failed. The failing names are recorded in `decisions`, and later features may not add new ones. |
+| `not run: <reason>` | Skipped, for example `not run: not set up` for an empty command, `not run: long-running` for `dev`, or `not run: needs <what>`. |
+| `declined` | You declined it in the Run plan. |
+| `mutating` | It changes tracked files. Later it runs only when you ask. |
+
+A failure that happens only on this machine while CI on the default branch is green is `not run: needs <what>`, never a known failure. With no CI to compare, a failure is a known failure. How each status behaves in later features is on the [testing page](/docs/concepts/testing).
+
+## Questions
+
+AQUA asks only what applies, usually four to six, in one or two rounds:
+
+| Question | When | Recorded in |
+|----------|------|-------------|
+| What the project is for: goal, users, first usable version | Only when the README and the code do not say | `project` |
+| Known failures: fix them first, or leave them | When there are any | `decisions`, queue |
+| Checks that need something: provide it now, queue a small change, or keep skipping | One per `not run: needs <what>` | `checks`, queue |
+| Who works through AQUA: the whole team, or just me | Always | `adapt.who` |
+| How changes land: pull requests or straight to the default branch | Always; conventions found are confirmed, not asked | `git.landing`, `git.conventions` |
+| Spec tool | Only when another spec tool is in use, or Spec Kit has no Claude integration | `decisions` |
+| Connect the parts | When a frontend calls a backend with no shared contract, or a backend serves an API with no contract file | queue |
+| Missing tooling to queue | When something on the list is missing | queue |
+| What to work on first | Unless it came with the request | queue |
+
+The missing tooling list is fixed: a unit test runner, a smoke test, an e2e runner, secret scanning, `.env.example` (only when no example, sample or template env file exists), a lockfile, and a native baseline for lint or typecheck with known failures (ESLint `--suppress-all`, the PHPStan baseline, the basedpyright baseline). Nothing outside this list is offered. A command you do not choose stays `not run: not set up`.
+
+Every answer is also added to `decisions` under `adapt`.
+
+## What it writes
+
+All of AQUA's files go on the branch `aqua/adapt`, made in a second worktree, `<temp folder>/adapt`, from the default branch. The branch touches only:
+
+- `.aqua/` (the state file and `.aqua/AQUA.md`)
+- `.specify/` and `.claude/skills/speckit-*`
+- one import line in CLAUDE.md
+- the plugin keys in `.claude/settings.json`
+
+Every change to the state file is committed before the next question, so a stopped run resumes from a clean branch. If a commit hook fails on AQUA's files, AQUA shows its output and asks whether to fix what it names or commit with `--no-verify`. If git ignores one of AQUA's paths, the Change plan names the rule and the `.gitignore` change that lets the file be committed. AQUA never uses `git add -f`.
+
+### `.aqua/state.json`
+
+The first commit, after the Run plan, records what the run established. Answers are written only after you give them. These are the fields the adapt stage fills (the full schema is on the [state page](/docs/concepts/state)):
+
+| Field | What it holds |
+|-------|---------------|
+| `project`, `stack` | What the project is and its stack, from the survey and your corrections |
+| `commands` | One command per name (install, dev, build, lint, typecheck, unit, smoke, e2e, audit), empty when the project has none |
+| `checks` | The status of each command when AQUA first ran it |
+| `checkEnv` | `CI: "true"` and an empty value for each key to blank |
+| `parts` | Each part's path and role, only when there are several |
+| `deploy` | Deploy as found |
+| `git` | `defaultBranch`, `remote` (a name such as `origin`, never a URL), `landing`, `conventions` |
+| `adapt` | `date`, `branch`, `who` (`me` or `team`), `import`, `forUser` |
+| `features.queue` | The queued fixes, tooling and first piece of work |
+| `decisions` | Every answer, failing check names, and the results of the secret scan and app start |
+| `stages` | `adapt` moves through `ran`, `set up` and `done` |
+
+An example of the adapt-specific part, with made-up values:
+
+```json title=".aqua/state.json (excerpt)"
+{
+  "checks": {
+    "install": "pass",
+    "dev": "not run: long-running",
+    "lint": "known failures",
+    "unit": "pass",
+    "e2e": "not run: not set up"
+  },
+  "checkEnv": { "CI": "true", "DATABASE_URL": "" },
+  "adapt": {
+    "date": "2026-12-14",
+    "branch": "aqua/adapt",
+    "who": "team",
+    "import": "",
+    "forUser": ["Rotate the key committed in config/settings.py"]
+  },
+  "stages": { "adapt": "done", "discover": "done", "init": "skipped: adapted" }
+}
+```
+
+The presence of `adapt` is how every later stage knows the project was adapted.
+
+### `.aqua/AQUA.md`
+
+AQUA writes this file from [`templates/AQUA.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua-adapt/templates/AQUA.md), filled from the state file. It tells Claude Code how to work in this project:
+
+- **Workflow**: every change goes through `/aqua <change>`, Ponytail is always on, the security gate runs before a change closes, and how changes land here.
+- **Commands**, one line each.
+- **Checks**, with their status, and the rule that every project command runs as `env CI=true KEY= <command>`, with the same prefix in allow rules.
+- **Hard rules**: where secrets stay, and that push, deploy, tracker writes and new dependencies wait for your go-ahead unless the state file records a standing permission.
+
+The file says that where its rules and the project's own rules disagree, the project's rules win.
+
+How it is loaded depends on who works through AQUA:
+
+- **Whole team**: the line `@.aqua/AQUA.md` is added at the end of CLAUDE.md, or of `.claude/CLAUDE.md` when only that exists. A new CLAUDE.md starts with `@AGENTS.md` when AGENTS.md exists, because Claude Code reads AGENTS.md only while no CLAUDE.md, `.claude/CLAUDE.md` or CLAUDE.local.md exists. If CLAUDE.md is a symlink, AQUA asks whether to replace it with a real file that imports its target, or to use CLAUDE.local.md.
+- **Just me**: the line goes into `CLAUDE.local.md` in your folder at the hand-over, and `CLAUDE.local.md` is added to the repository's `info/exclude` unless git already ignores it.
+
+### Spec Kit
+
+AQUA sets up [Spec Kit](/docs/concepts/spec-kit) in the `aqua/adapt` copy. Every `specify` command names the copy with `uvx --directory <temp folder>/adapt`, so nothing lands in your folder. An existing constitution, specs and templates are kept. If Spec Kit cannot be set up, `adapt.forUser` tells you to merge the branch and run `/aqua adapt`, which offers it again.
+
+### Ponytail
+
+If the `ponytail` skill is not available, AQUA asks you to install it from [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail):
+
+```text
+/plugin marketplace add DietrichGebert/ponytail
+/plugin install ponytail@ponytail
+```
+
+The fallback is a copy of Ponytail's `AGENTS.md` at `.aqua/ponytail.md`, imported from `.aqua/AQUA.md`. If neither is in place, it goes to `adapt.forUser`: the feature loop waits for one.
+
+### Settings
+
+For the whole team, AQUA merges these keys into `.claude/settings.json`, keeping every key already there:
+
+```json title=".claude/settings.json"
+{
+  "extraKnownMarketplaces": {
+    "aqua": { "source": { "source": "github", "repo": "OpenWave-AppWave/AQUA" } }
+  },
+  "enabledPlugins": { "aqua@aqua": true }
+}
+```
+
+If Ponytail is installed as a plugin, its marketplace and plugin are added the same way. If writing the file is refused, the keys go to `adapt.forUser`. Each teammate runs `claude plugin install aqua@aqua --scope project` once.
+
+### The queue
+
+`features.queue` is written in this order:
+
+1. known-failure fixes, if you chose to fix them first
+2. a unit test runner, if chosen while `commands.unit` is empty
+3. the first piece of work
+4. the rest of the chosen tooling
+5. after a join, moving CI
+6. the connect feature
+
+Small changes for checks behind an overriding env loader or a missing need come with the fixes. Specs in `specs/` with unchecked tasks are offered as queue items with `spec` set to their folder. Nothing else is queued: what the first usable version needs goes into `project.goal`, unless you ask to queue it. The Change plan shows the queue, and you can reorder it.
+
+## Hand-over
+
+1. **Stages.** `discover` is set to `done`. `deploy` is `done` when deploy config was found, otherwise `skipped: none found`. `init` is `skipped: adapted`.
+2. **Two questions, asked together.** How the branch lands: merge now (only when `git.landing` is `direct`), open a pull request (when it is `pr` and a remote is set), or leave it. And whether the toolkit and agents stages run next (they stay `pending`) or later (`skipped: later`, run any time with `/aqua toolkit` or `/aqua agents`).
+3. **Just me.** The import line in `CLAUDE.local.md` and the exclude entry.
+4. **Land it.** `stages.adapt` is set to `done` and committed. The worktrees and the temporary folder are removed. Then AQUA merges with `git merge --ff-only --no-overwrite-ignore aqua/adapt` (when your folder has the default branch checked out; otherwise it gives you the command), opens the pull request after your yes, or leaves the branch with the commands to land it. If the default branch moved since the run, AQUA rebases `aqua/adapt` onto it in a fresh temporary copy before merging.
+5. **Summary.** One line per part, the checks with their status and what fails, the keys `checkEnv` blanks (or that none are), what was added, the queue and `adapt.forUser`.
+
+The summary ends with two lines and is the last message of the stage. The toolkit and agents stages never start in the same turn.
+
+- **Undo**: the exact commands for this run. Not merged: `git branch -D aqua/adapt`. Merged: `git revert --no-edit <default branch tip before>..<aqua/adapt tip>`, never `git reset --hard`. Plus removing the `CLAUDE.local.md` line and exclude entry, the import steps from `adapt.import`, or the pointer to `<folder>-before-aqua` after a join, when they apply.
+- **Next**: once the branch is merged, `/aqua` runs the toolkit and agents stages when they are pending, then the queue. `/aqua <your change>` puts your change first.
+
+The details are in [`references/hand-over.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua-adapt/references/hand-over.md).
+
+## Resume, refresh and discard
+
+Every run starts by clearing what an interrupted run left: worktrees under an `aqua-adapt.` temporary folder are removed. A worktree on `aqua/adapt` anywhere else is yours, and AQUA asks about it. Then the first case that applies:
+
+| Situation | What happens |
+|-----------|--------------|
+| State has `stages.adapt` at `done` | A refresh, described below |
+| Branch `aqua/adapt` exists, its state at `ran` or `set up` | Resumes at the questions (after `ran`) or at the hand-over (after `set up`) |
+| Branch `aqua/adapt` exists, its state at `done` | Waits for review: AQUA offers to merge it or discard it, or points to its pull request. It does not run again. |
+| Branch `aqua/adapt` exists with no state file | The run stopped before its first commit. AQUA deletes the branch and starts fresh. |
+| State exists without `adapt` | AQUA built this project. The normal stages take over. |
+
+**Refresh.** Running `/aqua adapt` in an adapted project re-checks the commands. AQUA finds them again, runs them under a new Run plan, and on a fresh `aqua/adapt` branch changes only `commands`, `checks` and `checkEnv`, refills `.aqua/AQUA.md` and adds the refresh with its date to `decisions`. `stages.adapt` stays `done`. A new known failure needs your yes for that check. A setup step refused earlier, such as the settings keys or Spec Kit, is offered again. If an earlier `aqua/adapt` branch holds work that is not in the default branch, AQUA names it and asks before deleting it. If you keep it, AQUA offers to land it and stops there.
+
+**Discard.** `/aqua discard` deletes the `aqua/adapt` branch after clearing leftover worktrees. If there is no such branch, AQUA says there is nothing to discard.
+
+```text
+/aqua discard
+```
+
+## Scripts
+
+Both scripts live in [`skills/aqua-adapt/scripts/`](https://github.com/OpenWave-AppWave/AQUA/tree/main/skills/aqua-adapt/scripts) and run by their full path.
+
+### env-scan.py
+
+Lists the configuration a project reads from env and credential files without printing any value. It scans every env file (`.env`, `.env.*`, `*.env`, `.envrc`), `.mcp.json`, `.npmrc`, `.yarnrc.yml` and `.pypirc` under the project, skipping dependency and build folders. It needs Python 3; without it, AQUA runs it through `uv run --no-project python`.
+
+For each file it prints whether git tracks it, each key name and the kind of value the key holds: empty, taken from another variable, local, a remote host (with its host name), something that looks like a secret, a secret by name, a public value or a plain value. When in doubt, a value counts as remote. It also lists variables already set in your shell that point at a remote host or hold a token. A shortened example:
+
+```text title="env-scan.py output"
+== .env (not tracked)
+   DATABASE_URL: REMOTE, host db.example.com, with a password (secret)
+   PORT: value set
+
+Summary
+  files: 1
+  keys pointing at a remote host: .env DATABASE_URL
+  possible secrets in files git tracks: none
+  unreadable files: none
+  set in this shell and pointing at a remote host or holding a token: none
+  blank for checks: DATABASE_URL
+```
+
+The `blank for checks` line becomes `checkEnv`. The `possible secrets in files git tracks` line feeds the red flags. The script always exits with 0; the findings are in the output.
+
+If you refuse to let it run, the env facts stay unknown: the Run plan says no key will be blanked, and the scan goes into `adapt.forUser`.
+
+### join-repos.sh
+
+Joins several repositories that sit side by side in one folder into one repository, keeping each one's full history under its own folder. It has three modes:
+
+```bash
+join-repos.sh check <folder> <part> ...   # preflight, changes nothing
+join-repos.sh build <folder> <part> ...   # builds the joined repository in <folder>/.aqua-join.partial
+join-repos.sh swap  <folder> <part> ...   # moves the originals to <folder>-before-aqua/
+```
+
+It needs git and uv, and it never modifies the original repositories. `JOIN_BRANCH` names the joined branch (default `main`). AQUA runs each mode only after the matching step in the conversation. What it blocks on and what changes after a join are on the [API contract page](/docs/concepts/api-contract#join-into-one-repository).

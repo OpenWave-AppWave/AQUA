@@ -1,0 +1,106 @@
+---
+title: Deploy
+seoTitle: "Deploy stage: Docker, hosting and release path"
+description: Stage 2. You decide on Docker, the hosting target and the release path, and give AQUA access to the accounts it needs for the setup.
+icon: CloudUpload
+---
+
+Deploy settles how the project will run and where, and collects access to your hosting accounts so AQUA can do the setup instead of describing it. It records decisions. The files that implement them come in [stage 3](/docs/stages/init).
+
+## Does this stage apply?
+
+Deploy applies when the project runs somewhere as a service or needs a reproducible environment: web apps, APIs, workers, bots, scheduled jobs, data pipelines, anything with a database or another backing service, and projects a team will run locally.
+
+It usually does not apply to a pure library, a published CLI or a static document. For those, AQUA asks the one thing that still matters, how the project is released (a registry, binaries, nothing yet), records the answer and marks the stage `skipped` with the reason.
+
+## Docker or not
+
+The first question is whether you want the application containerized with Docker. AQUA gives its recommendation for this project and the reason in one line.
+
+- **Yes**: AQUA continues with the containerization questions below.
+- **No**: AQUA asks how you will run and deploy it instead, so it can prepare that path. The options it names are a platform that builds from the repository (Vercel, Netlify, Cloudflare, Render, Railway, Fly), a VPS with a process manager, serverless functions, a managed app service, or an existing company platform. Follow-up questions for that path come next.
+
+## What AQUA asks
+
+Deploy asks at least 3 questions about containerization and deployment, on either path. The Docker question does not count toward the 3. AQUA picks the ones still open for your project from these areas:
+
+- **Scope of containers**: only the app, or the app plus its backing services (database, cache, queue) through Compose for local development.
+- **Environments**: local only for now, or also staging and production, and whether the same image runs in all of them.
+- **Target**: own VPS, a container platform, Kubernetes, a PaaS or serverless, and which provider and region.
+- **Build and release**: who builds the image or bundle, where it is stored (GHCR, Docker Hub, the provider's registry), and whether deploys happen on push, on tag or by hand.
+- **Data**: a managed database or one self-hosted in a container, plus backups and migrations on deploy.
+- **Edge**: domain, TLS and reverse proxy (Caddy, Traefik, Nginx or the platform's own).
+- **Config and secrets**: env files, the platform's secret store or a vault.
+- **Operations**: logs, health checks, restart policy, basic monitoring, expected load and a monthly budget ceiling.
+- **Base image and hardening**: slim or distroless, a non-root user, multi-stage builds, image scanning in CI.
+
+Where an answer depends on current pricing, limits or platform support for your proposed stack, AQUA researches before it asks. If the deployment target makes part of the proposed stack a poor fit, it says so now. The stack itself is finalised in [stage 3](/docs/stages/init).
+
+## Account access and secrets
+
+After the questions, AQUA asks for access to every hosting and infrastructure service your answers brought in. It makes one request that lists, for each service, what it is needed for, the scopes required and the environment variable name. Typical services are the host or cloud provider, a container registry, a DNS provider, a managed database, object storage, an email or SMS provider, error tracking and the git remote.
+
+You can skip any service. For each one you skip, AQUA prepares the config and notes the manual steps you will need to do yourself.
+
+AQUA offers three ways to hand over a credential, in this order:
+
+<Steps>
+<Step>
+
+### A CLI login you run yourself
+
+AQUA offers this first, because the token never passes through the conversation. Examples are `vercel login`, `flyctl auth login`, `gh auth login`, `wrangler login`, `railway login`, `doctl auth init`, `aws configure sso` and `gcloud auth login`. In Claude Code you can type `!` followed by the command to run it in the current session:
+
+```text
+! gh auth login
+```
+
+</Step>
+<Step>
+
+### A gitignored env file you fill in
+
+AQUA creates the file with the variable names and empty values, tells you which file to open, and waits for you to fill it in.
+
+</Step>
+<Step>
+
+### Pasted into the chat, as a last resort
+
+If you choose to paste a key, AQUA writes it straight to the gitignored env file and from then on refers to it only by its variable name. It tells you once that a pasted key stays in the conversation transcript, so paste a scoped token you can revoke.
+
+</Step>
+</Steps>
+
+Whichever way you choose, the same rules hold:
+
+- Before writing any secret to disk, AQUA confirms that git ignores the target file. If there is no git repository yet, it writes `.gitignore` first.
+- A secret is never printed back, and never goes into a commit, a spec, the state file, a tracker issue, a log line or a command shown in the chat. Commands get secrets through the environment, not as arguments.
+- AQUA asks for the narrowest token that does the job: scoped to a project or resource, with an expiry when the provider offers one. It tells you which scopes it needs and why.
+- It asks only for services this project will use, as decided in this stage.
+- Before relying on a credential, AQUA checks it with a read-only call, such as `whoami` or listing projects. It reports which accounts are connected by service name only.
+
+The variable names go into `deploy.secretNames` in the state file. The committed `.env.example` that lists them without values is created with the repository in [stage 3](/docs/stages/init). The full rules are in [`skills/aqua/references/secrets.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua/references/secrets.md).
+
+## What it writes
+
+- `deploy` in the state file: whether the app is containerized, the target, the environments, details, the secrets file and `secretNames`. Never the values.
+- Your answers in `decisions`.
+- `stages.deploy` set to `done`, or to `skipped` with a reason.
+- A gitignored env file, only if you hand over a credential through it or paste one in the chat.
+
+## What it will not do
+
+Deploy does not generate a Dockerfile, a Compose file or pipeline files, because the repository does not exist yet. [Init](/docs/stages/init) creates them from these decisions.
+
+<Callout type="warn" title="Billable actions need your go-ahead">
+  Anything that creates billable resources, changes DNS or deploys to production needs your go-ahead at the time it happens. The only exception is when `deploy.autoDeploy` is `true` in the state file.
+</Callout>
+
+## Next stage
+
+AQUA gives a short summary of the deployment decisions and continues to [Init](/docs/stages/init).
+
+## In an adapted project
+
+In a project brought in through [stage 0](/docs/stages/adapt), the deployment already exists and `deploy` in the state file records it. Running `/aqua deploy` there asks only about what you want to change, with no minimum count. If nothing changes, the stage stops. If something does, there is no init stage to build it, so AQUA adds the change to the front of the feature queue as a large feature, records the decisions and stops.

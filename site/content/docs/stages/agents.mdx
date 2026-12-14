@@ -1,0 +1,119 @@
+---
+title: Agents
+seoTitle: "Agents stage: project subagents for Claude Code"
+description: Stage 5 writes a small team of project subagents to .claude/agents, each with one job, the skills it uses and only the tools it needs.
+icon: Bot
+---
+
+Stage 5 turns the toolkit you picked in [stage 4](/docs/stages/toolkit) into subagents in `.claude/agents/`. Each agent has one job, a fixed list of tools, a model, the skills it uses, and a fixed shape for what it hands back to the main session. The [feature loop](/docs/stages/feature) then delegates research, planning, coding, review and tests to them.
+
+The stage needs the toolkit stage to be filled in first. To run it again later, for example to add or remove an agent, run:
+
+```text
+/aqua agents
+```
+
+## The team
+
+AQUA starts from seven templates in [`skills/aqua-agents/templates/`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua-agents/templates) and adapts each one to your project. It does not copy them unchanged.
+
+| Agent | Job | Tools | Included |
+|-------|-----|-------|----------|
+| [`researcher`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua-agents/templates/researcher.md) | Researches how to build a feature well: prior art, packages, skills, pitfalls. Read-only. | Read, Glob, Grep, WebSearch, WebFetch | always |
+| [`architect`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua-agents/templates/architect.md) | Turns a spec into a plan that fits the codebase, the smallest design that works. Read-only. | Read, Glob, Grep | always |
+| [`implementer`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua-agents/templates/implementer.md) | Writes the code for one task under Ponytail rules, with tests. | Read, Glob, Grep, Edit, Write, Bash, Skill | always |
+| [`security-reviewer`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua-agents/templates/security-reviewer.md) | Reviews a feature diff with the security skills and reports findings by severity. Does not edit source. | Read, Glob, Grep, Bash, Skill | always |
+| [`test-runner`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua-agents/templates/test-runner.md) | Runs unit, smoke and e2e tests, diagnoses failures, reports. Does not change application code. | Read, Glob, Grep, Bash | always |
+| [`designer`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua-agents/templates/designer.md) | Builds and reviews UI against `DESIGN.md` with the design skills. | Read, Glob, Grep, Edit, Write, Bash, Skill | UI projects |
+| [`tracker-sync`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua-agents/templates/tracker-sync.md) | Keeps Jira or Trello in step with specs and tasks. | Read, Glob, Grep, Skill, the tracker's MCP tools | tracker enabled |
+
+AQUA proposes an extra, project-specific agent only when your project has a recurring job none of these covers, such as database migrations, a data pipeline, an ML evaluation loop, or release and deploy. It keeps the team small on purpose: each agent adds handoff cost, and an agent with a vague job ends up unused.
+
+For each agent it proposes, AQUA tells you its one job, the skills it uses, its tools, its model, and what it hands back.
+
+### What each agent hands back
+
+Every agent returns its result in a fixed shape, so the main session can act on it.
+
+| Agent | Returns |
+|-------|---------|
+| `researcher` | Recommended approach, up to 2 alternatives, packages and skills to use, risks, open questions for you, sources. Under 400 words. |
+| `architect` | Files to change, new files, data changes, test approach, risks, and what it deliberately left out. |
+| `implementer` | Files changed, test results, anything skipped or unverified. |
+| `security-reviewer` | Findings with severity, file and line, how each could be exploited and the fix, then a verdict: pass, or blocked with the high and critical findings. |
+| `test-runner` | Suites run, pass and fail counts, duration, and for each failure the test name, cause and suggested fix. |
+| `designer` | What was built or reviewed, findings with file and line, what was fixed, what remains. |
+| `tracker-sync` | Issues created and updated with their keys, and any call that failed. |
+
+## Questions AQUA asks
+
+For a new project, AQUA asks at least 3 questions about the team before it writes anything. Typical ones:
+
+- Which of the proposed agents to create, and whether a project-specific one is missing.
+- How much autonomy the implementer has: may it commit, may it install the packages a plan calls for, or does it stop and report.
+- Which model each agent uses.
+- Who reviews: is the security reviewer's verdict blocking, and does a human review before merge.
+- Whether independent tasks of one feature may run as parallel implementers in separate worktrees.
+- For UI projects, whether the designer reviews every UI change or only large features.
+
+### Model values
+
+The `model` field of each agent file holds one of four values:
+
+| Value | Meaning |
+|-------|---------|
+| `inherit` | The model of your Claude Code session. AQUA uses it when you have no preference. |
+| `opus`, `sonnet` | A fixed model for that agent. |
+| `haiku` | A faster, cheaper model, suited to research and test running. |
+
+The templates put the architect, implementer, security reviewer and designer in a strong-model slot, and the researcher, test runner and tracker sync in a fast-model slot. You choose a value for each slot, or keep `inherit` everywhere.
+
+## Tools and least privilege
+
+Each agent gets only the tools its job needs. Reviewers and researchers get no write or edit tools: the researcher and architect read code, and the security reviewer can run commands but does not edit source.
+
+These rules hold for every agent AQUA writes:
+
+- One job. The agent's description says when to use it and when not to.
+- No agent pushes, deploys or touches a secret. Those stay with the main session and you.
+- Every agent that writes code follows Ponytail and the project constitution.
+- A subagent cannot ask you anything. So a skill that waits for your approval or answers stays with the main session, and so does `/security-review`, the independent second pass of the [security gate](/docs/concepts/security).
+
+## Preloaded skills
+
+An agent can invoke a skill only when `Skill` is in its tool list, so AQUA adds it to every agent whose instructions tell it to use one. Separately, the `skills` field in the agent's frontmatter preloads the text of those skills when the agent starts. Preloading does not add the tool, which is why AQUA sets both.
+
+The preloaded list holds every skill the agent's instructions name, for example `ponytail` for the implementer and `aqua-tracker` for the tracker sync. AQUA names only skills that are installed in your session, by their exact names. An agent with no skills to preload gets no `skills` line.
+
+## What goes into each file
+
+Each agent is written to `.claude/agents/<name>.md` with the frontmatter fields `name`, `description`, `tools`, `model` and, where the template has it, `skills`. AQUA replaces every placeholder with facts from your project:
+
+- the stack and the real commands from `commands` in [`.aqua/state.json`](/docs/concepts/state)
+- the skills the agent must use, taken from the toolkit you picked
+- your paths: source, tests, specs, `DESIGN.md`, and each part's path when the project has several
+- for the tracker sync, the tracker's MCP tools under the server name your session uses
+
+In an adapted project, the implementer and test runner also respect the [known failures](/docs/concepts/testing) recorded under `checks` in the state file. The implementer reports a known failure instead of fixing it, unless the task is about it. The test runner compares with the run before the change and names only the failures that are new.
+
+## Existing agent files are never overwritten
+
+If `.claude/agents/<name>.md` already exists and AQUA did not write it, AQUA asks whether to name its own agent `aqua-<name>` or skip it. It never overwrites your file.
+
+## Smoke test
+
+Before it marks the stage done, AQUA checks that each file parses: valid frontmatter and a tool list that exists. Then it gives one agent a small real task, for example asking the test runner to run the unit suite. It also asks one agent that uses skills to invoke one, to confirm the `Skill` tool reached it.
+
+Claude Code picks up new files in `.claude/agents/` within seconds, so the smoke test runs straight away. AQUA asks you to restart Claude Code only if an agent is not found.
+
+Finally it records the team under `agents` in the state file, adds your answers to `decisions`, commits, and tells you the [feature loop](/docs/stages/feature) is next.
+
+## In an adapted project
+
+In a project that came in through [stage 0](/docs/stages/adapt), AQUA proposes the whole team as one bundle. You take it, trim it or decline it, and each open decision comes with AQUA's recommended answer. One approval of the bundle is enough: the minimum of 3 questions does not apply.
+
+If you put off the toolkit stage, AQUA builds the agents from the skills installed in the current session and says so.
+
+<Callout type="info">
+Claude Code asks for your permission before anything is written into `.claude/agents/`. AQUA mentions this in the bundle so the prompt does not come as a surprise.
+</Callout>

@@ -1,0 +1,175 @@
+---
+title: Plik stanu
+seoTitle: "Plik stanu: jak .aqua/state.json zapisuje postęp"
+description: .aqua/state.json zapisuje decyzje i postęp projektu. Trafia do gita, nigdy nie trzyma sekretów, a /aqua wznawia z niego pracę.
+icon: FileBraces
+---
+
+Każdy projekt AQUA ma jeden plik stanu, `.aqua/state.json`, w katalogu głównym repozytorium. Każdy etap czyta go na starcie i zapisuje na końcu. Dzięki temu następna sesja, ktoś z zespołu albo agent projektu pracuje na tych samych decyzjach co ty.
+
+Plik jest commitowany razem ze zmianą, która go zaktualizowała. Trzyma decyzje i postęp. Sekretów nie trzyma nigdy, tylko nazwy zmiennych środowiskowych, w których leżą.
+
+## Co jest w `.aqua/`
+
+<Files>
+  <Folder name=".aqua" defaultOpen>
+    <File name="state.json" />
+    <File name="AQUA.md" />
+    <File name="ponytail.md" />
+  </Folder>
+</Files>
+
+- `state.json` jest w każdym projekcie AQUA.
+- `AQUA.md` jest tylko w [przejętym projekcie](/pl/docs/existing-project). To instrukcje AQUA dla tego projektu, wypełnione z pliku stanu. Importuje je jedna linia w CLAUDE.md (cały zespół) albo w twoim CLAUDE.local.md (tylko ty). Gdy AQUA.md i zasady zespołu mówią co innego, wygrywają zasady zespołu.
+- `ponytail.md` jest tylko w przejętym projekcie, w którym Ponytail nie jest zainstalowany jako skill. To kopia `AGENTS.md` z Ponytaila, importowana z `AQUA.md`.
+
+## Co zapisuje plik stanu
+
+| Klucz | Co zawiera |
+|-------|------------|
+| `version`, `language` | Wersję schematu i język, w którym AQUA z tobą rozmawia. |
+| `project` | Nazwę, cel, problem, użytkowników, typ (`web`, `api`, `cli`, `mobile`, `desktop`, `library`, `data` albo `other`) i ograniczenia. |
+| `stack` | Wybrany stack, to, czy jest `proposed`, czy `final`, oraz uzasadnienie. |
+| `deploy` | Czy aplikacja działa w kontenerach, gdzie jest hostowana, środowiska, plik z sekretami, nazwy zmiennych z sekretami i `autoDeploy`. |
+| `git` | Nazwę remote’a, gałąź główną, `autoPush`, `landing` i konwencje commitów. Zobacz [Git i pull requesty](/pl/docs/concepts/git). |
+| `commands` | Po jednym dokładnym poleceniu dla install, dev, build, lint, typecheck, unit, smoke, e2e, audit i contract. |
+| `parts` | Tylko gdy projekt ma kilka części, na przykład frontend i backend: ścieżkę i rolę każdej z nich. |
+| `checks` | Tylko w przejętych projektach: jak zachowało się każde polecenie, gdy AQUA uruchomiła je pierwszy raz. Zobacz [Testy](/pl/docs/concepts/testing). |
+| `checkEnv` | Tylko w przejętych projektach: środowisko, z którym rusza każde polecenie projektu. |
+| `contract` | Kontrakt API między częściami. Zobacz [Kontrakt API](/pl/docs/concepts/api-contract). |
+| `adapt` | Tylko w projekcie przejętym przez [etap 0](/pl/docs/stages/adapt). |
+| `toolkit` | Paczki, skille, wtyczki i serwery MCP wybrane w [etapie 4](/pl/docs/stages/toolkit), także te odłożone do czasu, aż funkcja ich potrzebuje. |
+| `agents` | Subagentów projektu: nazwę, plik, rolę i skille. |
+| `tracker` | `none`, `jira` albo `trello`, projekt w trackerze, `autoSync` i mapę identyfikatorów funkcji i zadań na klucze zgłoszeń. |
+| `stages` | Status każdego etapu. |
+| `decisions` | Każdą twoją odpowiedź z etapem, pytaniem i datą. |
+| `features` | Kolejkę funkcji, historię i licznik pełnych testów e2e. |
+
+### Polecenia
+
+`commands` to jedyne źródło wiedzy o tym, jak cokolwiek uruchomić w projekcie. Wypełnia je etap 3 albo etap 0, a czyta każdy późniejszy etap i każdy agent.
+
+Każdy wpis to jedno polecenie, które samo się kończy. Wyjątkiem jest `dev`. Projekt z kilkoma częściami używa własnego narzędzia, na przykład workspace’ów albo celu w Makefile, a nie listy poleceń połączonych przez `&`. Puste polecenie oznacza, że projekt go nie ma.
+
+### Etapy
+
+Etap ma status `pending`, `done` albo `skipped`. Pominięty etap podaje powód, na przykład `"skipped: library, nothing to deploy"`.
+
+Przejęty projekt ma `init` ustawione na `"skipped: adapted"`, a etapy toolkit i agents mogą mieć `"skipped: later"`, dopóki ich nie uruchomisz. `stages.adapt` zapisuje ostatni skończony krok etapu 0 (`ran`, `set up` albo `done`), więc przerwane przejęcie da się wznowić.
+
+### Decyzje
+
+Do `decisions` AQUA tylko dopisuje. Gdy zmieniasz decyzję, dochodzi nowy wpis, a stary zostaje, więc widać, jak decyzja się zmieniała. [Etap 7](/pl/docs/stages/finalize) tworzy z `decisions` i `features.history` rejestr decyzji projektu.
+
+### Funkcje
+
+`features.queue` to praca do zrobienia, po kolei. Każda pozycja ma identyfikator, tytuł, rozmiar (`small` albo `large`) i pole `spec`, gdy kontynuuje istniejący folder specyfikacji Spec Kit. `features.history` ma jeden wpis na każdą skończoną funkcję: ścieżkę specyfikacji, klucz w trackerze, wyniki testów i datę.
+
+`features.largeSinceE2E` i `features.lastE2E` sterują rytmem pełnych testów e2e, opisanym w [Testach](/pl/docs/concepts/testing).
+
+### Stałe zgody
+
+Trzy flagi pozwalają AQUA działać bez pytania za każdym razem: `git.autoPush`, `tracker.autoSync` i `deploy.autoDeploy`. Każda to zgoda na tę jedną czynność, którą nazywa, i na nic więcej. W schemacie wszystkie trzy startują jako `false`.
+
+## Żadnych sekretów
+
+AQUA nie zapisuje w pliku stanu żadnej wartości sekretu. Gdy w grę wchodzą dane uwierzytelniające, zapisuje tylko nazwę zmiennej:
+
+- `deploy.secretNames` wymienia nazwy zmiennych z sekretami. AQUA powiela je bez wartości w commitowanym `.env.example`.
+- `git.remote` to nazwa remote’a, na przykład `origin`, nigdy jego adres URL, bo w adresie może siedzieć token.
+- `checkEnv` trzyma nazwy kluczy z pustymi wartościami.
+
+Pełne zasady znajdziesz w [Bezpieczeństwie](/pl/docs/concepts/security#sekrety).
+
+## Jak `/aqua` wznawia pracę
+
+`/aqua` szuka `.aqua/state.json` w bieżącym folderze, a potem w każdym folderze wyżej, aż do katalogu głównego repozytorium. Co uruchomi dalej, zależy od tego, co znajdzie:
+
+- **Brak pliku stanu.** Jeśli istnieje gałąź `aqua/adapt`, czeka na niej konfiguracja istniejącego projektu. AQUA ją wznawia albo daje ci ją do przeglądu. Jeśli w folderze jest kod, AQUA uruchamia [etap 0](/pl/docs/stages/adapt). W przeciwnym razie zaczyna od [etapu 1](/pl/docs/stages/discover).
+- **Niedokończony etap 0.** Gdy `stages.adapt` jest ustawione, ale nie na `done`, AQUA kontynuuje etap 0. Każdą zmianę stanu na `aqua/adapt` commituje przed kolejnym pytaniem, więc przerwany przebieg rusza dalej z czystej gałęzi.
+- **Bez argumentu albo `next`.** AQUA uruchamia pierwszy z etapów 1–5, który ma jeszcze status `pending`. Gdy żaden nie czeka, przechodzi do [pętli funkcji](/pl/docs/concepts/feature-loop).
+- **Nazwa etapu.** AQUA uruchamia ten etap ponownie. Powtórka zmienia jego decyzje, ale nie kasuje późniejszych etapów.
+- **`status`.** AQUA wypisuje każdy etap z jego statusem, kolejkę funkcji, liczbę dużych funkcji od ostatnich pełnych testów e2e i stan trackera. W przejętym projekcie dodaje czynności, które możesz wykonać tylko ty, i każdą kontrolę o statusie innym niż `pass`. Na końcu podaje, co uruchomiłoby `next`.
+- **Cokolwiek innego.** AQUA traktuje to jako zgłoszenie funkcji. Jeśli któryś z etapów 1–5 jeszcze czeka, zgłoszenie trafia na początek kolejki, a najpierw rusza ten etap.
+
+```text
+/aqua status
+/aqua next
+/aqua toolkit
+/aqua dodaj reset hasła
+```
+
+W przejętym projekcie plik stanu trzyma fakty odczytane z kodu i twoje odpowiedzi na pytania AQUA. Domysłów AQUA tam nie wpisuje.
+
+## Przykład
+
+<Callout title="To tylko przykład">
+  Poniżej skrócony, zmyślony plik stanu istniejącego projektu API po etapie 0. Twój plik ma więcej kluczy i wartości z twojego projektu. Pełny schemat jest w [`state.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua/references/state.md).
+</Callout>
+
+```json title=".aqua/state.json (przykład)"
+{
+  "version": 1,
+  "language": "pl",
+  "project": {
+    "name": "shop-api",
+    "goal": "Klienci zamawiają z katalogu online",
+    "type": "api",
+    "constraints": []
+  },
+  "stack": {
+    "status": "final",
+    "items": { "language": "TypeScript", "framework": "Fastify", "database": "PostgreSQL", "other": [] }
+  },
+  "deploy": {
+    "containerized": true,
+    "secretsFile": ".env",
+    "secretNames": ["DATABASE_URL", "STRIPE_SECRET_KEY"],
+    "autoDeploy": false
+  },
+  "git": {
+    "remote": "origin", "defaultBranch": "main", "autoPush": false,
+    "landing": "pr",
+    "conventions": "Conventional Commits, PR template"
+  },
+  "commands": {
+    "install": "npm ci", "dev": "npm run dev", "build": "npm run build",
+    "lint": "npm run lint", "typecheck": "npm run typecheck",
+    "unit": "npm test", "smoke": "", "e2e": "", "audit": "npm audit", "contract": ""
+  },
+  "checks": {
+    "install": "pass", "dev": "not run: long-running", "build": "pass",
+    "lint": "known failures", "typecheck": "pass", "unit": "pass",
+    "smoke": "not run: not set up", "e2e": "not run: not set up",
+    "audit": "pass", "contract": "not run: not set up"
+  },
+  "checkEnv": { "CI": "true", "DATABASE_URL": "", "STRIPE_SECRET_KEY": "" },
+  "adapt": {
+    "date": "2026-12-01",
+    "branch": "aqua/adapt",
+    "who": "team",
+    "import": "",
+    "forUser": ["Wymień klucz zacommitowany w config/legacy.env"]
+  },
+  "stages": {
+    "adapt": "done",
+    "discover": "done",
+    "deploy": "done",
+    "init": "skipped: adapted",
+    "toolkit": "skipped: later",
+    "agents": "skipped: later",
+    "finalize": "pending"
+  },
+  "decisions": [
+    { "stage": "adapt", "question": "Jak zmiany trafiają do gałęzi głównej?", "answer": "pr", "date": "2026-12-01" }
+  ],
+  "features": {
+    "largeSinceE2E": 0,
+    "lastE2E": { "date": "", "result": "" },
+    "queue": [
+      { "id": "smoke-test", "title": "Dodać test smoke", "size": "small", "spec": "" }
+    ],
+    "history": []
+  }
+}
+```

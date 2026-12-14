@@ -1,0 +1,60 @@
+---
+title: Aplikacje webowe
+seoTitle: "Aplikacje webowe: skille do designu i DESIGN.md"
+description: Skille do designu, które projekt z interfejsem dostaje domyślnie, plik DESIGN.md i przeglądy, przez które przechodzi funkcja z UI.
+icon: AppWindow
+---
+
+Projekt z interfejsem użytkownika domyślnie dostaje zestaw skilli do designu. Dotyczy to każdego projektu, którego `project.type` w [pliku stanu](/pl/docs/concepts/state) to `web`, `mobile` albo `desktop`. Możesz z nich zrezygnować w [etapie toolkit](/pl/docs/stages/toolkit), ale domyślnie są włączone.
+
+## Skille do designu
+
+AQUA najpierw sprawdza, co masz zainstalowane w sesji, a zanim zaproponuje instalację, czyta źródło skilla. Każdą instalację zatwierdzasz ty.
+
+| Skill | Źródło | Do czego AQUA go używa |
+|-------|--------|------------------------|
+| `impeccable` | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | Kształtowanie, krytyka i dopracowanie interfejsu. Zapisuje design system w `DESIGN.md`. |
+| `ui-ux-pro-max` | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | Style, palety, pary fontów, wytyczne UX i wskazówki UI dla konkretnego stacku, do przeszukania przy wyborze kierunku wizualnego. |
+| `frontend-design` | [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official) | Wyrazisty, przemyślany kierunek wizualny, żeby efekt nie wyglądał jak szablon. |
+| `web-design-guidelines` | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) | Przegląd kodu UI pod kątem wytycznych interfejsów webowych. |
+| Skill do przeglądu dostępności | Na przykład `design:accessibility-review` | Audyt WCAG 2.1 AA przed zamknięciem funkcji z UI. |
+
+## `DESIGN.md`
+
+`DESIGN.md` to design system projektu w jednym pliku: kierunek wizualny i jego tokeny dla koloru, typografii, odstępów, zaokrągleń i ruchu. Każda funkcja z UI powstaje według niego.
+
+[Etap 3](/pl/docs/stages/init) zostawia zastępczy plik `DESIGN.md`. Gdy etap toolkit potwierdzi skille do designu, AQUA pisze właściwy plik:
+
+- **Nowy kierunek.** AQUA najpierw pyta o ograniczenia marki, na przykład kolory, fonty albo istniejący design system. Przegląda opcje w `ui-ux-pro-max`, a potem ustala jeden kierunek za pomocą `frontend-design` albo `impeccable`.
+- **Istniejący projekt.** Gdy projekt ma już motyw, tokeny albo bibliotekę komponentów, AQUA spisuje `DESIGN.md` z tego, co jest, zamiast wybierać nowy kierunek.
+
+## Budowa funkcji z UI
+
+AQUA buduje według `DESIGN.md` i nie wymyśla nowych tokenów w trakcie funkcji. Jeśli funkcja potrzebuje nowego tokena, najpierw trafia on do `DESIGN.md`.
+
+Jeśli projekt ma agenta `designer`, którego [etap 5](/pl/docs/stages/agents) tworzy w projektach z UI, to on buduje i przegląda interfejs według `DESIGN.md` przy użyciu skilli do designu. Etap 5 pyta, czy designer przegląda każdą zmianę w UI, czy tylko duże funkcje.
+
+[Małą zmianę](/pl/docs/concepts/feature-loop) w UI AQUA sprawdza w przeglądarce według `DESIGN.md`.
+
+## Zanim funkcja z UI się zamknie
+
+Po przeglądzie Ponytail dużej funkcji praca nad UI dostaje przegląd designu i dostępności:
+
+<Steps>
+<Step>
+Przegląd kodu UI skillem `web-design-guidelines`.
+</Step>
+<Step>
+Przegląd dostępności.
+</Step>
+<Step>
+Sprawdzenie prawdziwej strony w przeglądarce w wąskim i szerokim widoku, w trybie jasnym i ciemnym, jeśli istnieją oba.
+</Step>
+<Step>
+Poprawki tego, co wykazały przeglądy.
+</Step>
+</Steps>
+
+Ponytail obowiązuje także w kodzie UI. AQUA nie dodaje biblioteki komponentów, paczki do animacji ani menedżera stanu, chyba że funkcja ich potrzebuje.
+
+Źródłem tej strony jest [`design-stack.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua/references/design-stack.md).

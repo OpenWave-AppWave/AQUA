@@ -1,0 +1,60 @@
+---
+title: Web apps
+seoTitle: "Web apps: design skills, DESIGN.md and UI reviews"
+description: The design skills a project with a user interface gets by default, the DESIGN.md file, and the reviews a UI feature passes before it closes.
+icon: AppWindow
+---
+
+A project with a user interface gets a set of design skills by default. That covers every project whose `project.type` in the [state file](/docs/concepts/state) is `web`, `mobile` or `desktop`. You can opt out in the [toolkit stage](/docs/stages/toolkit), but the default is to use them.
+
+## The design skills
+
+AQUA checks what is installed in your session first, and reads a skill's source before it proposes an install. You approve every install.
+
+| Skill | Source | What AQUA uses it for |
+|-------|--------|-----------------------|
+| `impeccable` | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | Shaping, critiquing and polishing interfaces. It captures the design system in `DESIGN.md`. |
+| `ui-ux-pro-max` | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | Searchable styles, palettes, font pairings, UX guidelines and stack-specific UI guidance, when choosing the visual direction. |
+| `frontend-design` | [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official) | A distinctive, intentional visual direction, so the result does not look like a template. |
+| `web-design-guidelines` | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) | Reviewing UI code against web interface guidelines. |
+| An accessibility review skill | For example `design:accessibility-review` | A WCAG 2.1 AA audit before a UI feature closes. |
+
+## `DESIGN.md`
+
+`DESIGN.md` is the project's design system in one file: the visual direction and its tokens for colour, type, spacing, radius and motion. Every UI feature is built against it.
+
+[Stage 3](/docs/stages/init) leaves a `DESIGN.md` placeholder. Once the toolkit stage has confirmed the design skills, AQUA writes the real file:
+
+- **A new direction.** AQUA asks about brand constraints first, such as colours, fonts or an existing design system. It explores options with `ui-ux-pro-max`, then commits to one direction with `frontend-design` or `impeccable`.
+- **An existing project.** When the project already has a theme, tokens or a component library, AQUA writes `DESIGN.md` from what is there instead of choosing a new direction.
+
+## Building a UI feature
+
+AQUA builds against `DESIGN.md` and does not invent new tokens inside a feature. If a feature needs one, it goes into `DESIGN.md` first.
+
+Where the project has a `designer` agent, created in [stage 5](/docs/stages/agents) for UI projects, it builds and reviews UI against `DESIGN.md` with the design skills. Stage 5 asks whether the designer reviews every UI change or only large features.
+
+A [small change](/docs/concepts/feature-loop) to the UI is checked in the browser against `DESIGN.md`.
+
+## Before a UI feature closes
+
+After the Ponytail review of a large feature, UI work gets a design and accessibility review:
+
+<Steps>
+<Step>
+Review the UI code with `web-design-guidelines`.
+</Step>
+<Step>
+Run an accessibility pass.
+</Step>
+<Step>
+Check the real page in a browser at a narrow and a wide viewport, in light and dark mode if both exist.
+</Step>
+<Step>
+Fix what the reviews find.
+</Step>
+</Steps>
+
+Ponytail still applies to UI code. AQUA adds no component library, animation package or state manager unless the feature needs it.
+
+The source for this page is [`design-stack.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua/references/design-stack.md).

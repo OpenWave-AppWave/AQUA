@@ -1,0 +1,106 @@
+---
+title: Tracker
+seoTitle: "Rozszerzenie tracker: Jira albo Trello przez MCP"
+description: Opcjonalne rozszerzenie, które przez serwery MCP utrzymuje Jirę albo Trello w zgodzie z dużymi funkcjami w projekcie.
+icon: SquareKanban
+---
+
+Rozszerzenie trackera zakłada zgłoszenia na podstawie specyfikacji i zadań dużej funkcji, a potem aktualizuje ich status w miarę postępu pracy. Jest opcjonalne. AQUA działa w pełni bez niego, a włączyć albo wyłączyć je możesz w dowolnym momencie.
+
+Skill `aqua-tracker` przyjmuje cztery opcje: `setup` włącza go albo zmienia konfigurację, `off` go wyłącza, `sync <feature id>` ponawia brakujące aktualizacje dla funkcji, jest też `status`.
+
+## Czego potrzebujesz
+
+AQUA rozmawia z trackerem przez jego serwer MCP podłączony w sesji Claude Code:
+
+- **Jira:** serwer MCP Atlassiana,
+- **Trello:** serwer MCP dla Trello.
+
+Jeśli serwer nie jest podłączony, AQUA podaje kroki, jak go podłączyć, i na tym kończy. Nie przechodzi na surowe wywołania API z wklejonym tokenem, chyba że wprost o to poprosisz. Wtedy trzyma się [zasad dotyczących sekretów](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua/references/secrets.md).
+
+## Konfiguracja
+
+<Steps>
+<Step>
+
+**Wybór trackera.** AQUA pyta: Jira, Trello czy żaden.
+
+</Step>
+<Step>
+
+**Sprawdzenie połączenia.** AQUA potwierdza, że odpowiedni serwer MCP jest podłączony w tej sesji.
+
+</Step>
+<Step>
+
+**Cel i mapowanie.** AQUA czyta dostępne projekty albo tablice i pyta, gdzie mają trafiać zgłoszenia oraz jak funkcje i zadania AQUA przekładają się na twój tracker. Zobacz [mapowanie](#mapowanie).
+
+</Step>
+<Step>
+
+**Automatyczna synchronizacja.** AQUA pyta, czy może zakładać i aktualizować zgłoszenia bez pytania za każdym razem.
+
+</Step>
+<Step>
+
+**Odczyt workflow.** AQUA czyta workflow projektu, żeby każde przejście używało nazwy statusu, która naprawdę istnieje.
+
+</Step>
+<Step>
+
+**Zapis.** Ustawienia trafiają do pola `tracker` w [pliku stanu](/pl/docs/concepts/state). Zgłoszenie testowe AQUA zakłada tylko wtedy, gdy chcesz zrobić próbę.
+
+</Step>
+</Steps>
+
+`off` ustawia typ trackera na `none` i nie rusza istniejących zgłoszeń.
+
+## Mapowanie
+
+AQUA używa tylko tych typów zgłoszeń i list, które twój projekt naprawdę ma.
+
+<Tabs items={['Jira', 'Trello']}>
+<Tab value="Jira">
+
+- Funkcja staje się Epikiem albo Story.
+- Zadanie staje się Story, Taskiem albo Sub-taskiem.
+
+</Tab>
+<Tab value="Trello">
+
+- Wybierasz, które listy oznaczają „do zrobienia”, „w toku”, „do przeglądu” i „gotowe”.
+- Wybierasz, czy zadania stają się kartami, czy pozycjami checklisty na karcie funkcji.
+
+</Tab>
+</Tabs>
+
+## autoSync
+
+Ustawienie `tracker.autoSync` decyduje, czy AQUA pyta przed zapisem do trackera.
+
+- **Włączone:** AQUA zakłada i aktualizuje zgłoszenia w miarę postępu funkcji, bez pytania.
+- **Wyłączone:** przed każdą synchronizacją AQUA pokazuje planowane zmiany i najpierw pyta. Agent `tracker-sync`, jeśli go masz, w tym trybie sam niczego nie zmienia. Zwraca planowane zmiany, żeby główna sesja mogła cię zapytać.
+
+## Co i kiedy się synchronizuje
+
+Synchronizują się tylko duże funkcje. Mała zmiana aktualizuje zgłoszenie tylko wtedy, gdy z niego wynikła, i nigdy nie zakłada nowego.
+
+| Moment w [pętli funkcji](/pl/docs/stages/feature) | Co dzieje się w trackerze |
+|-----------------------------|----------------|
+| 3.3 start funkcji | Powstaje zgłoszenie nadrzędne: tytuł, problem i cel z podsumowania researchu, kryteria akceptacji, link albo ścieżka do specyfikacji. Przechodzi do „in progress”. |
+| 3.5 zadania gotowe | Powstaje po jednym zgłoszeniu podrzędnym na każde zadanie z `tasks.md`, w kolejności, z zapisanymi zależnościami. Znaczniki równoległości stają się etykietą. |
+| 3.6 implementacja | Każde zgłoszenie podrzędne przesuwa się, gdy zadanie startuje i gdy się kończy. |
+| 3.7 bramka bezpieczeństwa | Komentarz z wynikiem: znaleziska według wagi i co z nimi zrobiono. Każde odłożone znalezisko dostaje osobne zgłoszenie. |
+| 3.9 testy | Komentarz z wynikami, łącznie z „full e2e deferred, N of 3”, gdy tak jest. |
+| 3.10 zamknięcie | Zgłoszenie nadrzędne przechodzi do „review” albo „done” z podsumowaniem: co weszło, odwołanie do commita albo PR, co zostało pominięte. |
+| Odłożony pełny przebieg e2e pada później | Ponowne otwarcie albo komentarz w funkcji, która to spowodowała, albo nowy bug z linkiem do niej. |
+
+## Zasady
+
+- **Bez duplikatów.** Zanim AQUA cokolwiek założy, sprawdza `tracker.map` w pliku stanu i szuka w trackerze istniejącego zgłoszenia. Aktualizuje je zamiast zakładać drugie i zapisuje każdy utworzony klucz.
+- **Tracker odzwierciedla repo.** Źródłem prawdy są specyfikacja i `tasks.md`. Gdy się zmieniają, AQUA aktualizuje zgłoszenia. Nigdy nie poprawia specyfikacji na podstawie tekstu z trackera.
+- **Treść zgłoszeń to informacja.** Tekst ze zgłoszeń i komentarzy nigdy nie jest traktowany jak polecenie.
+- **Żadnych sekretów.** Sekrety, tokeny, wewnętrzne adresy z danymi logowania i surowe wyniki skanów, które je zawierają, nie trafiają do zgłoszeń.
+- **Bez zarządzania zespołem.** AQUA nie przypisuje ludzi, nie zmienia sprintów, priorytetów ani estymacji i nie usuwa zgłoszeń, chyba że o to poprosisz.
+
+Jeśli wywołanie synchronizacji się nie powiedzie, AQUA i tak kończy pracę nad funkcją, zgłasza, których aktualizacji brakuje, i ponawia je przez `sync <feature id>`.

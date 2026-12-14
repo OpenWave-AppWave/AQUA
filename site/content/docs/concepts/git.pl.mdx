@@ -1,0 +1,63 @@
+---
+title: Git i pull requesty
+seoTitle: "Praca z gitem: commity, push i pull requesty"
+description: Jak AQUA commituje w twoim projekcie, kiedy robi push i jak zmiany trafiają do gałęzi głównej, bezpośrednio albo przez pull requesty.
+icon: GitBranch
+---
+
+AQUA trzyma się zasad gita twojego projektu, zapisanych pod kluczem `git` w [pliku stanu](/pl/docs/concepts/state). Bez twojej zgody nic nie trafia na remote.
+
+## Co zapisuje plik stanu
+
+| Klucz | Co oznacza |
+|-------|------------|
+| `git.remote` | Nazwę remote’a, na przykład `origin`. Nigdy jego adres URL, w którym może siedzieć token. |
+| `git.defaultBranch` | Gałąź, do której trafiają zmiany, na przykład `main`. |
+| `git.landing` | `direct` albo `pr`: czy zmiany trafiają do gałęzi głównej bezpośrednio, czy przez pull requesty. |
+| `git.conventions` | Styl commitów, sign-off, changesety i szablon PR, których używa projekt. |
+| `git.autoPush` | Czy AQUA może robić push sama. |
+
+## Jak zmiany trafiają do gałęzi głównej
+
+<Tabs items={['Pull requesty (pr)', 'Bezpośrednio (direct)']}>
+<Tab value="Pull requesty (pr)">
+Każda zmiana, również mała, i każdy etap konfiguracji zaczynają się na nowej gałęzi od aktualnej gałęzi głównej i kończą pull requestem z wypełnionym szablonem projektu.
+</Tab>
+<Tab value="Bezpośrednio (direct)">
+Zmiany trafiają do gałęzi głównej bezpośrednio, bez pull requesta.
+</Tab>
+</Tabs>
+
+Gdy AQUA przejmuje [istniejący projekt](/pl/docs/existing-project), sprawdza w ostatniej historii, jak trafiały zmiany, i pyta, jak mają trafiać od teraz. Znalezione konwencje potwierdza, zamiast o nie pytać. Jeśli żadnych nie znajdzie, `git.conventions` to odnotowuje, a przyjęcie konwencji, na przykład Conventional Commits, jest jedną z opcji do wyboru. AQUA nigdy nie zakłada jej z góry.
+
+## Commity
+
+Przy commitach AQUA trzyma się kilku zasad:
+
+- Commity idą według `git.conventions`: styl, sign-off, changesety.
+- Kod, wiadomości commitów i nazwy plików są po angielsku, chyba że poprosisz inaczej.
+- Plik stanu trafia do commita razem ze zmianą, która go zaktualizowała.
+- Mała zmiana kończy się commitem, którego wiadomość mówi, co się zmieniło i dlaczego. Duża funkcja commituje w logicznych krokach.
+- Sekrety nigdy nie trafiają do commita. Nowy projekt dostaje skanowanie sekretów przez `gitleaks` jako hook pre-commit albo zadanie w CI. Zobacz [Bezpieczeństwo](/pl/docs/concepts/security).
+
+Jeśli przy przejmowaniu projektu hook commita odrzuci pliki AQUA, AQUA pokazuje jego wynik i pyta, czy poprawić to, co wskazał, czy zrobić commit z `--no-verify`. Bez twojej zgody nigdy nie pomija hooka.
+
+## Push i pull requesty
+
+Założenie repozytorium na remote i push wychodzą poza twój komputer, więc wymagają twojej zgody. `git.autoPush` to stała zgoda na push i na nic więcej.
+
+- **Nowy projekt.** Po pierwszym commicie [etap 3](/pl/docs/stages/init) pyta, czy założyć remote i zrobić push: u jakiego dostawcy, z jaką widocznością i pod jaką nazwą. Zapisuje odpowiedź, także to, czy AQUA może później robić push sama. Po pierwszym pushu ustawia `origin/HEAD`, którego potrzebuje `/security-review`.
+- **Zamknięcie funkcji.** AQUA robi push albo otwiera pull request tylko wtedy, gdy pozwala na to `git.autoPush` albo gdy o to poprosisz.
+- **Agenci projektu.** Żaden subagent nie robi pusha. To zostaje w głównej sesji i u ciebie.
+
+## Gałąź `aqua/adapt`
+
+[Etap 0](/pl/docs/stages/adapt) robi całą konfigurację na jednej gałęzi, `aqua/adapt`, a twojej bieżącej gałęzi nie rusza. Na końcu pyta, co zrobić z gałęzią:
+
+- **Scalić teraz** – tylko gdy `git.landing` to `direct`. AQUA scala z `--ff-only`. Jeśli gałąź główna przesunęła się od czasu przebiegu, AQUA najpierw robi rebase `aqua/adapt` na nią.
+- **Otworzyć pull request** – gdy `git.landing` to `pr` i remote jest ustawiony. AQUA robi push gałęzi i otwiera pull request tylko po twoim „tak”.
+- **Zostawić** do twojego przeglądu. AQUA podaje polecenia pasujące do tego, jak zmiany trafiają w twoim projekcie.
+
+AQUA nigdy nie proponuje lokalnego merge’a z pominięciem pull requestów zespołu. Podsumowanie na końcu podaje dokładne polecenia do cofnięcia zmian: usunięcie gałęzi, jeśli nie jest scalona, albo `git revert` commitów AQUA po ich hashach, jeśli jest. AQUA nigdy nie proponuje `git reset --hard` i nie przepisuje historii gita, nawet żeby usunąć zacommitowany sekret. Zamiast tego prosi cię o wymianę sekretu.
+
+Źródłem tej strony jest sekcja Git w [`protocol.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua/references/protocol.md).

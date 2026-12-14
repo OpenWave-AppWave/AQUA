@@ -1,0 +1,106 @@
+---
+title: Deploy
+seoTitle: "Etap deploy: Docker, hosting i sposób wydań"
+description: Etap 2. Decydujesz o Dockerze, miejscu hostingu i sposobie wydań, a AQUA dostaje dostęp do kont potrzebnych do konfiguracji.
+icon: CloudUpload
+---
+
+Deploy ustala, jak i gdzie projekt będzie działał, oraz zbiera dostęp do twoich kont hostingowych, żeby AQUA mogła sama zrobić konfigurację, zamiast ją opisywać. Ten etap zapisuje decyzje. Pliki, które je realizują, powstają w [etapie 3](/pl/docs/stages/init).
+
+## Czy ten etap cię dotyczy?
+
+Deploy ma sens, gdy projekt gdzieś działa jako usługa albo potrzebuje powtarzalnego środowiska. Dotyczy to aplikacji webowych, API, workerów, botów, zadań uruchamianych według harmonogramu, pipeline’ów danych, wszystkiego, co ma bazę danych albo inną usługę w tle, a także projektów, które zespół uruchamia lokalnie.
+
+Zwykle nie dotyczy czystej biblioteki, publikowanego CLI ani statycznego dokumentu. Wtedy AQUA zadaje jedno pytanie, które nadal ma znaczenie: jak projekt jest wydawany (rejestr, binarki, na razie nic). Zapisuje odpowiedź i oznacza etap jako `skipped` z powodem.
+
+## Docker czy nie
+
+Pierwsze pytanie brzmi: czy aplikacja ma działać w kontenerze Dockera? AQUA podaje swoją rekomendację dla tego projektu i uzasadnienie w jednym zdaniu.
+
+- **Tak**: AQUA przechodzi do pytań o konteneryzację opisanych niżej.
+- **Nie**: AQUA pyta, jak zamierzasz uruchamiać i wdrażać projekt, żeby przygotować wszystko pod tę ścieżkę. Do wyboru podaje platformę, która buduje z repozytorium (Vercel, Netlify, Cloudflare, Render, Railway, Fly), VPS z menedżerem procesów, funkcje serverless, zarządzaną usługę aplikacyjną albo istniejącą platformę firmową. Potem padają pytania szczegółowe dla tej ścieżki.
+
+## O co pyta AQUA
+
+Deploy zadaje co najmniej 3 pytania o konteneryzację i wdrożenie, niezależnie od wybranej ścieżki. Pytanie o Dockera się do nich nie liczy. AQUA wybiera te, które w twoim projekcie są jeszcze otwarte:
+
+- **Zakres kontenerów**: tylko aplikacja czy aplikacja razem z usługami w tle (baza, cache, kolejka) przez Compose do pracy lokalnej.
+- **Środowiska**: na razie tylko lokalne czy też staging i produkcja, i czy wszędzie działa ten sam obraz.
+- **Cel wdrożenia**: własny VPS, platforma kontenerowa, Kubernetes, PaaS albo serverless, a także dostawca i region.
+- **Build i wydania**: kto buduje obraz albo paczkę, gdzie ją przechowuje (GHCR, Docker Hub, rejestr dostawcy) i czy wdrożenie idzie przy pushu, przy tagu, czy ręcznie.
+- **Dane**: zarządzana baza czy baza we własnym kontenerze, do tego kopie zapasowe i migracje przy wdrożeniu.
+- **Brzeg sieci**: domena, TLS i reverse proxy (Caddy, Traefik, Nginx albo to, które daje platforma).
+- **Konfiguracja i sekrety**: pliki env, magazyn sekretów platformy albo vault.
+- **Utrzymanie**: logi, health checki, polityka restartów, podstawowy monitoring, spodziewane obciążenie i miesięczny limit budżetu.
+- **Obraz bazowy i zabezpieczenia**: slim albo distroless, użytkownik bez uprawnień roota, build wieloetapowy, skanowanie obrazu w CI.
+
+Gdy odpowiedź zależy od aktualnych cen, limitów albo wsparcia platformy dla proponowanego stacku, AQUA najpierw robi research, a dopiero potem pyta. Jeśli wybrane miejsce wdrożenia słabo pasuje do części stacku, mówi o tym od razu. Sam stack zostaje zatwierdzony w [etapie 3](/pl/docs/stages/init).
+
+## Dostęp do kont i sekrety
+
+Po pytaniach AQUA prosi o dostęp do każdej usługi hostingowej i infrastrukturalnej, która wynikła z twoich odpowiedzi. Robi to w jednej prośbie: przy każdej usłudze podaje, do czego jest potrzebna, jakich uprawnień wymaga i jak nazywa się zmienna środowiskowa. Typowo są to dostawca hostingu albo chmury, rejestr kontenerów, dostawca DNS, zarządzana baza danych, magazyn plików, dostawca e-maili albo SMS-ów, śledzenie błędów i zdalne repozytorium git.
+
+Każdą usługę możesz pominąć. Dla pominiętej AQUA przygotowuje konfigurację i spisuje kroki, które musisz wykonać ręcznie.
+
+AQUA proponuje trzy sposoby przekazania danych dostępowych, w tej kolejności:
+
+<Steps>
+<Step>
+
+### Logowanie przez CLI, które uruchamiasz sam
+
+To pierwsza propozycja, bo token w ogóle nie przechodzi przez rozmowę. Przykłady: `vercel login`, `flyctl auth login`, `gh auth login`, `wrangler login`, `railway login`, `doctl auth init`, `aws configure sso`, `gcloud auth login`. W Claude Code wpisz `!` i polecenie, żeby uruchomić je w bieżącej sesji:
+
+```text
+! gh auth login
+```
+
+</Step>
+<Step>
+
+### Plik env wpisany do `.gitignore`, który uzupełniasz
+
+AQUA tworzy plik z nazwami zmiennych i pustymi wartościami, mówi, który plik otworzyć, i czeka, aż go uzupełnisz.
+
+</Step>
+<Step>
+
+### Wklejenie na czacie – w ostateczności
+
+Jeśli zdecydujesz się wkleić klucz, AQUA od razu zapisuje go w ignorowanym przez git pliku env i od tej pory mówi o nim tylko po nazwie zmiennej. Raz uprzedza, że wklejony klucz zostaje w zapisie rozmowy. Dlatego wklej token o wąskim zakresie, który da się unieważnić.
+
+</Step>
+</Steps>
+
+Niezależnie od sposobu obowiązują te same zasady:
+
+- Zanim AQUA zapisze sekret na dysku, sprawdza, czy git ignoruje plik docelowy. Jeśli repozytorium jeszcze nie istnieje, najpierw zapisuje `.gitignore`.
+- Sekret nigdy nie jest wypisywany z powrotem. Nie trafia do commita, specyfikacji, pliku stanu, zgłoszenia w trackerze, logu ani do polecenia pokazanego na czacie. Polecenia dostają sekrety przez zmienne środowiskowe, nie jako argumenty.
+- AQUA prosi o najwęższy token, który wystarczy: ograniczony do projektu albo zasobu, z datą wygaśnięcia, jeśli dostawca na to pozwala. Mówi, jakich uprawnień potrzebuje i po co.
+- Prosi tylko o usługi, z których projekt będzie korzystał, zgodnie z decyzjami z tego etapu.
+- Zanim zacznie polegać na danych dostępowych, sprawdza je wywołaniem tylko do odczytu, na przykład `whoami` albo listą projektów. O podłączonych kontach informuje wyłącznie po nazwie usługi.
+
+Nazwy zmiennych trafiają do `deploy.secretNames` w pliku stanu. Commitowany plik `.env.example`, który wymienia je bez wartości, powstaje razem z repozytorium w [etapie 3](/pl/docs/stages/init). Pełne zasady są w [`skills/aqua/references/secrets.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua/references/secrets.md).
+
+## Co zapisuje
+
+- `deploy` w pliku stanu: czy aplikacja działa w kontenerze, cel wdrożenia, środowiska, szczegóły, plik z sekretami i `secretNames`. Nigdy wartości.
+- Twoje odpowiedzi w `decisions`.
+- `stages.deploy` ze statusem `done` albo `skipped` z powodem.
+- Plik env ignorowany przez git, tylko jeśli przekazujesz przez niego dane dostępowe albo wklejasz klucz na czacie.
+
+## Czego nie robi
+
+Deploy nie generuje Dockerfile’a, pliku Compose ani plików pipeline’u, bo repozytorium jeszcze nie istnieje. Tworzy je [Init](/pl/docs/stages/init) na podstawie tych decyzji.
+
+<Callout type="warn" title="Działania płatne wymagają twojej zgody">
+  Wszystko, co tworzy płatne zasoby, zmienia DNS albo wdraża na produkcję, wymaga twojej zgody w chwili, gdy ma się wydarzyć. Jedyny wyjątek: `deploy.autoDeploy` ma w pliku stanu wartość `true`.
+</Callout>
+
+## Następny etap
+
+AQUA krótko podsumowuje decyzje o wdrożeniu i przechodzi do etapu [Init](/pl/docs/stages/init).
+
+## W przejętym projekcie
+
+W projekcie przejętym przez [etap 0](/pl/docs/stages/adapt) wdrożenie już istnieje, a `deploy` w pliku stanu je opisuje. `/aqua deploy` pyta tam tylko o to, co chcesz zmienić, bez minimalnej liczby pytań. Jeśli nic się nie zmienia, etap się kończy. Jeśli coś się zmienia, nie ma etapu init, który by to zbudował. AQUA dopisuje więc zmianę na początek kolejki jako dużą funkcję, zapisuje decyzje i kończy etap.

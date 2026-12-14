@@ -1,0 +1,83 @@
+---
+title: Komendy
+seoTitle: "Komendy: wszystkie sposoby wywołania /aqua"
+description: Wszystkie sposoby wywołania AQUA w Claude Code. /aqua, /aqua status, /aqua discard, nazwy etapów, zgłoszenia funkcji i kolejka.
+icon: Terminal
+---
+
+AQUA obsługujesz jedną komendą slash, `/aqua`, z opcjonalnym argumentem. AQUA szuka `.aqua/state.json` w bieżącym folderze i w każdym folderze wyżej, aż do katalogu głównego repozytorium. Potem na podstawie stanu i argumentu decyduje, co uruchomić.
+
+## Lista komend
+
+| Komenda | Co się dzieje |
+|---------|---------------|
+| `/aqua` | Uruchamia to, co jest następne. Bez stanu, w pustym folderze: startuje [discover](/pl/docs/stages/discover). Bez stanu, z kodem w folderze: startuje [adapt](/pl/docs/stages/adapt). Ze stanem: uruchamia pierwszy z etapów 1–5, który wciąż czeka, a jeśli takiego nie ma, [pętlę funkcji](/pl/docs/concepts/feature-loop), która przerabia kolejkę. |
+| `/aqua next` | To samo co `/aqua` bez argumentu. |
+| `/aqua <twój pomysł>` | W pustym folderze: startuje discover z twoim pomysłem. |
+| `/aqua <zmiana>` | W skonfigurowanym projekcie: przekazuje zgłoszenie do pętli funkcji. Jeśli któryś z etapów 1–5 wciąż czeka, AQUA stawia zgłoszenie na początku kolejki, mówi, który etap idzie najpierw, i go uruchamia. |
+| `/aqua queue <a>; <b>; <c>` | Ocenia rozmiar każdego zgłoszenia, zapisuje je po kolei w kolejce funkcji, pokazuje kolejkę i przerabia ją od góry. |
+| `/aqua status` | Pokazuje postęp projektu i niczego nie zmienia. |
+| `/aqua <etap>` | Uruchamia ten etap jeszcze raz, nawet jeśli był już zrobiony. Ponowne uruchomienie zmienia jego decyzje i nie kasuje późniejszych etapów. |
+| `/aqua finalize` | Zapisuje CLAUDE.md, AGENTS.md, README i rejestr decyzji. W przejętym projekcie aktualizuje tylko `.aqua/AQUA.md`, chyba że poprosisz o więcej. Samo `/aqua` bez argumentu nigdy nie wybiera tego etapu. Rusza on wtedy, gdy wywołasz go po nazwie albo gdy wymaga tego funkcja. |
+| `/aqua adapt` | W przejętym projekcie: ponownie ustala polecenia projektu i uruchamia jego kontrole na nowej gałęzi do przeglądu. |
+| `/aqua discard` | Usuwa gałąź `aqua/adapt` z konfiguracją, która nie została scalona. |
+
+Nazwy etapów to `adapt`, `discover`, `deploy`, `init`, `toolkit`, `agents` i `finalize`. Każdy z nich opisuje [przegląd etapów](/pl/docs/stages).
+
+## /aqua status
+
+`status` tylko czyta. W skonfigurowanym projekcie pokazuje:
+
+- każdy etap z zapisanym statusem,
+- kolejkę funkcji,
+- liczbę dużych funkcji od ostatniego pełnego przebiegu e2e,
+- stan trackera,
+- w przejętym projekcie także czynności, które możesz wykonać tylko ty, i każdą kontrolę, która nie przechodzi.
+
+Na końcu podaje, co uruchomiłoby `/aqua`. Nigdy nie jest to `finalize`, który rusza tylko wtedy, gdy wywołasz go po nazwie albo gdy wymaga tego funkcja.
+
+W folderze z kodem, ale bez AQUA, `status` mówi, że AQUA nie jest tu skonfigurowana, a `/aqua` przejmie projekt. Jeśli przejęcie jest skończone i czeka na gałęzi `aqua/adapt`, `status` pokazuje jego stan i proponuje scalenie, wskazuje pull request albo proponuje odrzucenie zmian.
+
+## Zgłoszenia funkcji i kolejka
+
+Wszystko, co nie jest `status`, `next`, `discard` ani nazwą etapu, AQUA traktuje jako zgłoszenie funkcji:
+
+```text
+/aqua popraw format daty na stronie faktury
+```
+
+AQUA ocenia, czy to mała zmiana, czy duża funkcja, uzasadnia to jednym zdaniem i pozwala ci zmienić ocenę. Szczegóły: [pętla funkcji](/pl/docs/concepts/feature-loop).
+
+Kilka zgłoszeń naraz ustawisz w kolejce słowem `queue`, oddzielając je średnikami:
+
+```text
+/aqua queue reset hasła; eksport do CSV; tryb ciemny
+```
+
+Kolejka ma znaczenie dla testów. Pełny zestaw e2e idzie po co trzeciej dużej funkcji, a także wtedy, gdy w kolejce nie czeka już żadna duża funkcja. Zobacz [testy](/pl/docs/concepts/testing).
+
+Do kolejki wrócisz przez `/aqua` albo `/aqua next`. Pozycja, która kontynuuje istniejącą specyfikację Spec Kit, nie zakłada nowej, tylko bierze jej niezakończone zadania.
+
+## Istniejący projekt: adapt i discard
+
+W folderze z kodem, ale bez stanu AQUA, `/aqua` uruchamia etap 0. Argument, który opisuje pracę, staje się pierwszym zadaniem:
+
+```text
+/aqua dodaj limit zapytań do publicznego API
+```
+
+Konfiguracja trafia na gałąź `aqua/adapt`. Dopóki ta gałąź istnieje i nie jest scalona, `/aqua` wznawia przerwane przejęcie. Przy skończonym proponuje scalenie, wskazuje jego pull request albo proponuje odrzucenie.
+
+```text
+/aqua discard
+```
+
+`discard` usuwa tymczasowe kopie, które zostały po przejęciu, i kasuje gałąź `aqua/adapt`. Jeśli takiej gałęzi nie ma, AQUA mówi, że nie ma czego odrzucać. Ta komenda nigdy nie jest zgłoszeniem funkcji. Szczegóły: [istniejący projekt](/pl/docs/existing-project) i [adapt](/pl/docs/stages/adapt).
+
+## Rozszerzenie o tracker
+
+Synchronizacja z Jirą i Trello to opcjonalny skill `aqua-tracker` z własnymi argumentami: `setup`, `off`, `sync <feature id>` i `status`. `off` wyłącza synchronizację i zostawia istniejące zgłoszenia w spokoju. `sync <feature id>` ponawia aktualizacje trackera, które nie przeszły w trakcie pracy nad funkcją. Zobacz [tracker](/pl/docs/stages/tracker).
+
+<Callout type="info">
+Żadna z tych komend sama nie robi pusha, wdrożenia ani zgłoszeń w trackerze. Na te czynności potrzebna jest twoja zgoda albo stałe pozwolenie zapisane dla tej jednej czynności.
+</Callout>

@@ -1,0 +1,191 @@
+---
+title: Feature
+seoTitle: "Etap feature: ocena, budowa i testy każdej zmiany"
+description: Etap 6 buduje każdą zmianę. Ocenia rozmiar pracy, małe zmiany prowadzi krótką ścieżką, a duże funkcje przez Spec Kit, bramkę bezpieczeństwa i testy.
+icon: Hammer
+---
+
+Do etapu 6 wracasz przy każdej nowej funkcji, poprawce błędu czy innej zmianie. Ta strona opisuje go krok po kroku. Jeśli chcesz zrozumieć, skąd ten układ, albo ocenić, czy pasuje do twojego zespołu, przeczytaj o [pętli funkcji](/pl/docs/concepts/feature-loop).
+
+Każda funkcja opiera się na trzech rzeczach: [GitHub Spec Kit](https://github.com/github/spec-kit) nadaje pracy kształt, [Ponytail](https://github.com/DietrichGebert/ponytail) pilnuje, żeby kodu było jak najmniej, a [zestaw skilli bezpieczeństwa](/pl/docs/concepts/security) decyduje, czy można to wypuścić. Gałęzie, commity i pull requesty idą według [zasad gita w projekcie](/pl/docs/concepts/git).
+
+## Jak zacząć
+
+Opisz zmianę po `/aqua`. Kilka zgłoszeń możesz wrzucić naraz jako kolejkę, a `next` bierze pierwsze z niej.
+
+```text
+/aqua dodaj reset hasła przez e-mail
+/aqua queue eksport do CSV; popraw format daty na fakturze; dodaj dziennik audytu
+/aqua next
+```
+
+Jeśli któryś z etapów 1–5 wciąż czeka, AQUA wstawia twoje zgłoszenie na początek kolejki, mówi, który etap idzie najpierw, i go uruchamia. Etapy zakończone albo pominięte nie blokują pętli.
+
+## Kolejka i next
+
+Przy jednym zgłoszeniu AQUA po prostu nad nim pracuje. Przy kilku, albo po `queue …`, ocenia rozmiar każdego, zapisuje je po kolei w `features.queue` w [pliku stanu](/pl/docs/concepts/state), pokazuje ci kolejkę i przerabia ją od góry. Dzięki kolejce AQUA może puszczać wolny pełny zestaw e2e partiami.
+
+`next` bierze pierwszą pozycję z kolejki. Jeśli wskazuje ona na istniejącą specyfikację Spec Kit, AQUA ją kontynuuje. Pomija research (3.1), pytania (3.2) i specyfikowanie (3.4), ale nadal zakłada zgłoszenie w trackerze (3.3). Uruchamia `speckit-analyze` na tej specyfikacji i implementuje zadania, które nie są jeszcze odhaczone.
+
+Po zamknięciu funkcji AQUA bierze następną pozycję z kolejki.
+
+## 1. Ocena rozmiaru
+
+Zanim AQUA zrobi cokolwiek innego, klasyfikuje pracę i podaje ci wynik z jednozdaniowym uzasadnieniem. Możesz go zmienić.
+
+Zmiana jest **duża**, jeśli spełnia choć jeden warunek:
+
+- to nowa możliwość dla użytkownika albo nowy przepływ,
+- zmienia model danych, dodaje migrację albo zmienia publiczny kontrakt API,
+- dotyka uwierzytelniania, autoryzacji, płatności albo danych osobowych,
+- dodaje nową integrację zewnętrzną albo poważną zależność runtime,
+- obejmuje kilka modułów lub warstw albo zajmie więcej niż mniej więcej dzień,
+- nie wiadomo od razu, jak to dobrze zrobić.
+
+Cała reszta to **mała zmiana**: poprawka błędu, zmiana tekstu albo stylu, zmiana konfiguracji, ograniczony refaktor, drobny dodatek w istniejącym wzorcu.
+
+Gdy rozmiar jest niejasny, AQUA zadaje jedno pytanie, które to rozstrzyga. Jeśli dalej nie wiadomo, traktuje pracę jako dużą.
+
+## 2. Mała zmiana: krótka ścieżka
+
+Mała zmiana nie przechodzi przez Spec Kit ani research i nie ma minimalnej liczby pytań.
+
+<Steps>
+<Step>
+
+**Najpierw czytanie.** AQUA włącza Ponytail i czyta kod, którego dotyczy zmiana, oraz każde miejsce, do którego musi dotrzeć. W przejętym projekcie właśnie teraz, przed pierwszą edycją, uruchamia [kontrole wstępne](#kontrole-wstępne-w-przejętym-projekcie).
+
+</Step>
+<Step>
+
+**Najmniejsza zmiana, która w pełni rozwiązuje problem.** Jeśli zmiana dotyka logiki, która może się zepsuć, AQUA dodaje albo poprawia test.
+
+</Step>
+<Step>
+
+**Bezpieczeństwo.** Gdy zmiana dotyczy danych z zewnątrz, uwierzytelniania, sekretów, dostępu do plików lub sieci albo zależności, rusza pełna [bramka bezpieczeństwa](#37-bramka-bezpieczeństwa). W pozostałych przypadkach na diffie idzie `/security-review`.
+
+</Step>
+<Step>
+
+**Sprawdzenie UI.** Zmianę w interfejsie AQUA sprawdza w przeglądarce według `DESIGN.md`.
+
+</Step>
+<Step>
+
+**Testy.** Idą lint, typecheck, testy unit i smoke. Wszystkie muszą przejść tak, jak opisują [zasady testowania](/pl/docs/concepts/testing).
+
+</Step>
+<Step>
+
+**Commit.** Opis commita mówi, co się zmieniło i dlaczego, a AQUA dopisuje linię do `features.history`. Jeśli tracker jest włączony, a zmiana wzięła się ze zgłoszenia, AQUA je aktualizuje. Dla małych zmian nie zakłada nowych zgłoszeń.
+
+</Step>
+</Steps>
+
+Jeśli w trakcie pracy zmiana przestaje być mała, AQUA się zatrzymuje, mówi o tym i zaczyna ją od nowa jako dużą funkcję.
+
+## 3. Duża funkcja: pełna ścieżka
+
+Pełna ścieżka wymaga skilli `speckit-*` opisanych na stronie [Spec Kit](/pl/docs/concepts/spec-kit). Jeśli któregoś brakuje, AQUA o tym mówi i staje. Małe zmiany działają bez nich.
+
+### 3.1 Research
+
+Zanim AQUA cokolwiek zaproponuje, sprawdza, jak dobrze zrobić tę funkcję. Robi to agentem `researcher` albo kilkoma równoległymi wątkami. Sprawdza:
+
+- jak porządnie buduje się taką funkcję: sprawdzone wzorce, zalecany sposób frameworka, znane pułapki,
+- co w kodzie już istnieje i nadaje się do ponownego użycia,
+- paczki, które mogą pomóc, zaczynając od biblioteki standardowej i paczek z twojego toolkitu,
+- skille, które mogą pomóc, najpierw zainstalowane, potem wyszukane pod ten rodzaj pracy,
+- co spróbowałby zrobić atakujący,
+- przy UI: wzorce referencyjne i fragmenty `DESIGN.md`, które mają zastosowanie,
+- przy API między częściami: [kontrakt](/pl/docs/concepts/api-contract) i to, co się w nim zmienia.
+
+Dostajesz krótkie podsumowanie: zalecane podejście, alternatywy, o których dobrze wiedzieć, proponowane paczki i skille oraz ryzyka.
+
+### 3.2 Pytania
+
+AQUA zadaje co najmniej 3 pytania oparte na researchu. Dotyczą na przykład:
+
+- zakresu: co wchodzi do pierwszej wersji, a co wprost z niej wypada,
+- zachowania na brzegach: limity, puste stany i błędy, współbieżność, uprawnienia, istniejące dane,
+- podejścia, jeśli research znalazł dwa sensowne,
+- każdej proponowanej paczki albo skilla: bierzesz ją, czy obywasz się bez niej,
+- akceptacji: po czym poznasz, że działa,
+- wdrożenia: feature flag, kolejność migracji, zgodność wsteczna.
+
+### 3.3 Tracker: otwarcie
+
+Jeśli Jira albo Trello są włączone, AQUA zakłada zgłoszenie nadrzędne funkcji i przesuwa je do „in progress”. Jeśli jest agent `tracker-sync`, robi to przez niego. Szczegóły w opisie [trackera](/pl/docs/stages/tracker).
+
+### 3.4 Specyfikacja
+
+AQUA przechodzi pełny przepływ Spec Kit i przy dużej funkcji nie pomija żadnej bramki:
+
+1. `speckit-specify` z opisem funkcji i twoimi odpowiedziami. Specyfikacja mówi co i po co, a nie jak.
+2. `security-requirement-extraction` dopisuje do specyfikacji wymagania bezpieczeństwa i scenariusze nadużyć.
+3. `speckit-clarify` usuwa resztę niejasności. Jego pytania trafiają do ciebie.
+4. `speckit-checklist` sprawdza wymagania.
+5. `speckit-plan` pisze plan ze stackiem i wybranymi paczkami. Jeśli jest agent `architect`, najpierw on szkicuje projekt. Każda nowa zależność, abstrakcja, usługa czy tabela w planie musi mieć powód powiązany z wymaganiem, inaczej wypada. `sharp-edges` sprawdza nowe API i nowe opcje konfiguracji. Gdy zmienia się API między częściami, plan najpierw zmienia kontrakt.
+6. `speckit-tasks` pisze listę zadań. Każde zachowanie widoczne dla użytkownika dostaje zadanie testowe, a pokrycie e2e jest częścią listy, chyba że projekt nie ma jeszcze narzędzia do e2e.
+7. `speckit-analyze` rusza, zanim powstanie jakikolwiek kod. To, co znajdzie, poprawia się w specyfikacji, planie albo zadaniach, a nie później w kodzie.
+
+Przed implementacją AQUA pokazuje ci podsumowanie planu i listę zadań.
+
+### 3.5 Tracker: zadania
+
+Jeśli tracker jest włączony, zadania z `tasks.md` trafiają do niego jako zgłoszenia podrzędne.
+
+### 3.6 Implementacja
+
+W przejętym projekcie AQUA najpierw uruchamia [kontrole wstępne](#kontrole-wstępne-w-przejętym-projekcie). Potem uruchamia `speckit-implement` z włączonym Ponytailem i rozdziela pracę między agentów projektu, jeśli istnieją: implementer bierze zadania, designer UI. Równolegle idą tylko zadania oznaczone jako niezależne.
+
+Testy powstają razem z kodem, nie po nim. Paczka trafia do projektu dopiero przy zadaniu, które jej potrzebuje, i wtedy rusza audyt zależności. AQUA commituje logicznymi krokami na gałęzi funkcji i przesuwa zgłoszenia w trackerze, gdy zadania się kończą.
+
+### 3.7 Bramka bezpieczeństwa
+
+Na pełnym diffie funkcji AQUA uruchamia:
+
+1. `differential-review`,
+2. skan `semgrep`,
+3. `/security-review` albo ręczny przegląd, gdy nie da się go uruchomić,
+4. audyt zależności, jeśli doszła jakaś paczka.
+
+Jeśli projekt ma agenta security reviewera, dostaje on `differential-review` i audyt zależności. Skan `semgrep` i `/security-review` idą w głównej sesji. Skill `semgrep` od Trail of Bits prosi cię o zatwierdzenie planu skanu, a subagent nie może o nic pytać. `/security-review` z założenia jest niezależnym drugim przejściem.
+
+Każde znalezisko wysokie i krytyczne zostaje naprawione, a kontrola, która je wykryła, rusza ponownie. Niższe znaleziska trafiają do notatek funkcji, każde z decyzją. Więcej na stronie [Bezpieczeństwo](/pl/docs/concepts/security).
+
+### 3.8 Przegląd pod kątem nadmiaru
+
+Na diffie rusza `ponytail-review`. AQUA usuwa kod, opcje i abstrakcje, których specyfikacja nie wymaga. Praca nad UI dostaje też przegląd designu i dostępności.
+
+### 3.9 Testy
+
+Przez agenta `test-runner`, jeśli istnieje:
+
+1. Lint, typecheck, kontrola kontraktu, jeśli projekt ją ma, pełny zestaw testów unit i testy smoke. Za każdym razem.
+2. Nowe testy e2e tej funkcji.
+3. Licznik dużych funkcji rośnie o 1. Pełny zestaw e2e rusza, gdy licznik doszedł do 3 albo w kolejce nie czeka już żadna duża funkcja. Wtedy licznik się zeruje. W przeciwnym razie AQUA odkłada pełny przebieg i mówi o tym, na przykład „full e2e deferred, 2 of 3”.
+
+<Callout type="warn">
+Przy czerwonym przebiegu nic nie zostaje zamknięte. AQUA usuwa przyczynę i nie kasuje, nie pomija ani nie osłabia testów, żeby dostać zielony wynik.
+</Callout>
+
+### 3.10 Zamknięcie
+
+1. AQUA porównuje wynik z kryteriami akceptacji ze specyfikacji i mówi, które są spełnione. Jeśli kod i specyfikacja się rozjechały, uruchamia `speckit-converge`.
+2. Robi ostatni commit. Pushuje albo otwiera pull request tylko wtedy, gdy pozwala na to `git.autoPush` albo ty tak powiesz.
+3. Aktualizuje plik stanu: pozycja znika z kolejki, a wpis w historii zapisuje ścieżkę specyfikacji, klucz w trackerze i wyniki testów.
+4. Zgłoszenia w trackerze przechodzą do „done” albo „review” z komentarzem podsumowującym.
+5. Jeśli funkcja wprowadziła konwencję, polecenie albo nowy element architektury, AQUA aktualizuje instrukcje projektu przez [etap finalize](/pl/docs/stages/finalize).
+6. Dostajesz podsumowanie: co powstało, wyniki testów, znaleziska bezpieczeństwa i ich status, co odłożono i co jest następne w kolejce.
+
+## Kontrole wstępne w przejętym projekcie
+
+Przejęty projekt zapisuje w polu `checks` pliku stanu, jak zachowało się każde polecenie, gdy AQUA uruchomiła je pierwszy raz. Przed pierwszą edycją funkcji, małej czy dużej, AQUA uruchamia kontrole, które potrzebują wyniku „przed”:
+
+- Kontrola ze **znanymi błędami** idzie przed pierwszą edycją i jeszcze raz na końcu. Przechodzi, jeśli w końcowym przebiegu nie ma błędu, którego nie było na początku.
+- Przy pierwszej funkcji po przejęciu każda przechodząca kontrola rusza raz w twoim folderze. AQUA mierzyła je w czystej kopii, więc jeśli tu coś pada przed jakąkolwiek zmianą, winne jest środowisko. AQUA mówi to wprost i pyta, czy naprawić środowisko, czy zapisać kontrolę jako znane błędy.
+- Kontrola oznaczona jako **declined** albo **not run** jest pomijana i wymieniana w każdym podsumowaniu. Kontrola **mutating** rusza tylko na twoją prośbę.
+
+Test, który pada na końcu, a na początku przechodził, idzie jeszcze raz. Jeśli wtedy przejdzie, AQUA zgłasza go jako niestabilny i nie oblewa przez niego funkcji. Pełne zasady opisuje strona [Testowanie](/pl/docs/concepts/testing).

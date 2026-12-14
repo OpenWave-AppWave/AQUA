@@ -1,0 +1,85 @@
+---
+title: Pętla funkcji
+seoTitle: Spec-driven development w Claude Code
+description: "Pętla funkcji dla Claude Code oparta na GitHub Spec Kit: specyfikacja, plan, zadania, testy i bramka bezpieczeństwa, opcjonalnie z Jirą albo Trello."
+icon: Repeat
+---
+
+W AQUA spec-driven development oznacza, że duża funkcja dostaje spisaną specyfikację, plan i listę zadań, sprawdzone względem siebie, zanim powstanie jakikolwiek kod. Kod powstaje potem z tych zadań, przechodzi bramkę bezpieczeństwa i testy, a przed zamknięciem funkcji AQUA porównuje go z kryteriami akceptacji ze specyfikacji.
+
+AQUA przechodzi tę pętlę przy każdej zmianie, o którą prosisz w [etapie 6](/pl/docs/stages/feature). Korzysta z trzech istniejących narzędzi: [GitHub Spec Kit](https://github.com/github/spec-kit) daje specyfikację, plan i zadania, [Ponytail](https://github.com/DietrichGebert/ponytail) pilnuje, żeby kodu było mało, a zestaw skilli bezpieczeństwa, w tym [skille Trail of Bits](https://github.com/trailofbits/skills), Semgrep i `/security-review` z Claude Code, sprawdza, czy można to wypuścić.
+
+## Mała zmiana czy duża funkcja
+
+Nie każda zmiana potrzebuje specyfikacji. AQUA ocenia rozmiar zgłoszenia, zanim zrobi cokolwiek innego, podaje wynik z jednozdaniowym uzasadnieniem i pozwala ci go zmienić.
+
+Zmiana jest **duża**, jeśli spełnia choć jeden warunek:
+
+- dodaje nową możliwość dla użytkownika albo nowy przepływ,
+- zmienia model danych, dodaje migrację albo zmienia publiczny kontrakt API,
+- dotyka uwierzytelniania, autoryzacji, płatności albo danych osobowych,
+- dodaje integrację zewnętrzną albo poważną zależność runtime,
+- obejmuje kilka modułów lub warstw albo zajmie więcej niż mniej więcej dzień,
+- nie wiadomo od razu, jak to dobrze zrobić.
+
+Wszystko inne to **mała zmiana**: poprawka błędu, zmiana tekstu albo stylu, zmiana konfiguracji, ograniczony refaktor, drobny dodatek w istniejącym wzorcu. Jeśli po jednym pytaniu rozmiar dalej jest niejasny, AQUA traktuje zmianę jako dużą.
+
+Mała zmiana idzie krótką ścieżką: Ponytail, kontrola bezpieczeństwa diffa, lint, typecheck, testy unit i smoke oraz commit. Bez Spec Kit, bez researchu i bez minimalnej liczby pytań.
+
+## Jak przebiega duża funkcja
+
+```mermaid
+flowchart TD
+    size{"Mała czy duża?"} -- duża --> research["Research<br/>podejście, paczki, ryzyka"]
+    size -- mała --> lean["Krótka ścieżka"]
+    research --> questions["Co najmniej 3 pytania"]
+    questions --> spec["Spec Kit<br/>specify, clarify, checklist"]
+    spec --> plan["Plan, tasks, analyze"]
+    plan --> impl["Implementacja z Ponytailem"]
+    impl --> gate["Bramka bezpieczeństwa"]
+    gate --> excess["Przegląd pod kątem nadmiaru"]
+    excess --> tests["Lint, unit, smoke,<br/>e2e tej funkcji"]
+    tests --> green{"Wszystko zielone?"}
+    green -- nie --> fix["Usuń przyczynę"]
+    fix --> tests
+    green -- tak --> close["Kryteria akceptacji,<br/>zamknięcie, kolejka"]
+```
+
+Każdy krok ma swoje zadanie:
+
+1. **Research.** AQUA sprawdza, jak porządnie buduje się taką funkcję, co już jest w kodzie, które paczki i skille mogą pomóc i co spróbowałby zrobić atakujący. Dostajesz krótkie podsumowanie.
+2. **Pytania.** Co najmniej 3, oparte na researchu: zakres, przypadki brzegowe, podejście, każda proponowana paczka, akceptacja, wdrożenie.
+3. **Specyfikacja.** Spec Kit pisze ją na podstawie twoich odpowiedzi. Dochodzą do niej wymagania bezpieczeństwa i scenariusze nadużyć, a otwarte pytania wracają do ciebie.
+4. **Plan i zadania.** Plan to najmniejszy projekt, który spełnia wszystkie wymagania. Każde zachowanie widoczne dla użytkownika dostaje zadanie testowe. `speckit-analyze` sprawdza specyfikację, plan i zadania względem siebie, zanim powstanie kod, a ty najpierw widzisz plan i listę zadań.
+5. **Implementacja.** `speckit-implement` rusza z włączonym Ponytailem i przekazuje zadania [agentom projektu](/pl/docs/stages/agents), jeśli istnieją. Kod i testy powstają razem.
+6. **Bramka bezpieczeństwa.** `differential-review`, skan Semgrep, `/security-review` i audyt zależności, jeśli doszły paczki. Znaleziska wysokie i krytyczne trzeba naprawić przed zamknięciem. Więcej na stronie [Bezpieczeństwo](/pl/docs/concepts/security).
+7. **Przegląd pod kątem nadmiaru.** Na diffie rusza `ponytail-review`, a AQUA usuwa kod, opcje i abstrakcje, których specyfikacja nie wymaga. Praca nad UI dostaje też przegląd designu i dostępności.
+8. **Testy i zamknięcie.** AQUA porównuje wynik z kryteriami akceptacji, robi commit i podsumowuje, co powstało i co odłożono.
+
+Z podłączoną Jirą albo Trello [rozszerzenie trackera](/pl/docs/stages/tracker) zakłada zgłoszenie na starcie funkcji i aktualizuje je aż do zamknięcia.
+
+## Kiedy idą testy
+
+Każda funkcja, mała czy duża, kończy się lintem, typecheckiem, pełnym zestawem testów unit i testami smoke. Duża funkcja uruchamia też testy e2e, które sama dodała.
+
+Pełne e2e trwają długo, więc AQUA puszcza je partiami. Po każdej dużej funkcji zwiększa licznik o 1. Pełny zestaw rusza, gdy licznik dojdzie do 3 albo gdy w kolejce nie czeka już żadna duża funkcja. Dzięki temu żadna funkcja nie zostaje bez sprawdzenia. W innym przypadku AQUA mówi o tym wprost, na przykład „full e2e deferred, 2 of 3”. Małe zmiany nie ruszają licznika.
+
+Pełny przebieg możesz wymusić w każdej chwili, a przed wydaniem albo wdrożeniem na produkcję odbywa się zawsze. Więcej na stronie [Testowanie](/pl/docs/concepts/testing).
+
+## Gdy przebieg jest czerwony
+
+<Callout type="warn">
+Przy czerwonym przebiegu nic nie zostaje zamknięte.
+</Callout>
+
+AQUA usuwa przyczynę błędu. Nie kasuje, nie pomija i nie osłabia testów, żeby dostać zielony wynik. Jeśli błędny jest sam test, AQUA mówi to wprost i poprawia go w osobnej, widocznej zmianie.
+
+Test, który raz padł, idzie jeszcze raz, żeby wykluczyć niestabilność. Jeśli wynik się zmieni, trafia do raportu jako niestabilny, a nie jako zepsuta funkcja.
+
+Gdy pada odłożony pełny przebieg e2e, winna może być każda funkcja od ostatniego zielonego przebiegu. AQUA szuka jej metodą bisekcji po funkcjach, naprawia, puszcza pełny zestaw ponownie i zapisuje w historii, która funkcja spowodowała błąd. Z włączonym trackerem ponownie otwiera zgłoszenie tej funkcji albo dodaje w nim komentarz, ewentualnie zakłada powiązany bug.
+
+## Kiedy to się nie opłaca
+
+Pełna ścieżka kosztuje czas: research, co najmniej trzy pytania, specyfikacja i bramka bezpieczeństwa, zanim funkcja się zamknie. Przy poprawce w jednej linii to za dużo, dlatego małe zmiany ją omijają. AQUA nie pushuje też i nie otwiera pull requestów sama, chyba że pozwalają na to twoje ustawienia albo wprost o to poprosisz.
+
+Duże funkcje wymagają skilli `speckit-*`. Jeśli któregoś brakuje, AQUA zatrzymuje pełną ścieżkę i mówi o tym, a małe zmiany działają dalej. Szczegóły na stronie [Spec Kit](/pl/docs/concepts/spec-kit).

@@ -1,0 +1,102 @@
+---
+title: Spec Kit
+seoTitle: "GitHub Spec Kit in Claude Code: setup and skill order"
+description: How AQUA sets up GitHub Spec Kit, writes the constitution, and runs the speckit skills in order for every large feature.
+icon: ScrollText
+---
+
+[GitHub Spec Kit](https://github.com/github/spec-kit) gives a large feature a spec, a plan and a task list before any code exists. AQUA sets it up in [stage 3](/docs/stages/init) for a new project or [stage 0](/docs/stages/adapt) for an existing one, then runs its `speckit-*` skills for every large feature. Small changes do not use Spec Kit.
+
+## Setup
+
+AQUA runs the Spec Kit CLI, `specify`, through `uvx` at a pinned release, so nothing is installed globally:
+
+```bash
+uvx --from git+https://github.com/github/spec-kit.git@v<X> specify <command>
+```
+
+`<X>` is the latest release tag of `github/spec-kit`, looked up when the command runs. If the lookup is refused, AQUA asks you for the tag. It never uses a version older than the one recorded in `.specify/integration.json`, and it records the version it used in `decisions`. If `uv` is missing, AQUA asks before installing it.
+
+In a project with no Spec Kit yet, AQUA runs:
+
+```bash
+specify init --here --force --non-interactive --integration claude
+```
+
+This adds `.specify/` and the `speckit-*` skills under `.claude/skills/`, and leaves CLAUDE.md, AGENTS.md and the README alone. A repository has one `.specify/`, at its root.
+
+After every `specify` command, AQUA checks git status. Only `.specify/` and `.claude/skills/speckit-*` may change. Anything else is restored and reported. If git ignores those paths, they would not be committed, so AQUA stops and settles the `.gitignore` rule with you first.
+
+## Projects that already use Spec Kit
+
+AQUA keeps your constitution, specs and templates, and adds only what is missing. It first reads what exists. When the files are not conclusive, it runs `specify integration status`, which changes nothing. Then it decides:
+
+| What exists | What AQUA does |
+|-------------|----------------|
+| Nothing | Runs `specify init` as above. |
+| `.specify/` with the Claude integration | Touches nothing. Upgrading Spec Kit is a separate change you ask for. |
+| `.specify/` with other integrations only | Asks first, then runs `specify integration install claude --force`. This adds the Claude skills next to the existing integration and keeps templates, scripts, the constitution and specs. A warning from `integration status` about multi-install safety is expected. |
+| `.specify/` from an older install, without an `integrations/` folder | Touches nothing if the required skills exist. If some are missing, it asks, sets your templates, scripts and skills aside, runs `init`, shows you the diff and restores what your team customised. |
+| `speckit-*` skills but no `.specify/` | Stops and asks, because `init` would overwrite those skills. |
+
+AQUA never runs `specify init` on a project that already has `.specify/`, except in the older-install case. It never uses `integration switch`, which removes the team's integration, and never adds `--force` to `integration upgrade`, which refuses on purpose when the team changed files Spec Kit manages.
+
+Specs in `specs/` that still have unchecked tasks are offered as items in the feature queue. When `/aqua next` picks one up, AQUA skips research, questions and the spec steps, runs `speckit-analyze` on the existing spec, and implements its unchecked tasks. If a tracker is on, it still opens the feature's issue.
+
+If the project uses another spec tool, AQUA asks how to proceed. Its recommendation: new large features use Spec Kit, and the old specs stay as read-only input.
+
+## Required skills
+
+The feature loop needs these seven skills in `.claude/skills/`, and git must not ignore them:
+
+- `speckit-specify`
+- `speckit-clarify`
+- `speckit-checklist`
+- `speckit-plan`
+- `speckit-tasks`
+- `speckit-analyze`
+- `speckit-implement`
+
+If one is missing, or setup could not run because there was no network, AQUA reports that large features are blocked until it is fixed. Small changes still work. `speckit-converge` and `speckit-constitution` are optional: AQUA reports them as missing without blocking anything.
+
+## The constitution
+
+`specify init` leaves a template in `.specify/memory/constitution.md`, full of placeholders such as `[PROJECT_NAME]`. AQUA treats a constitution with placeholders left as not written yet.
+
+- **Already written:** kept as it is.
+- **New project:** written with `speckit-constitution` from the project's goal and constraints and AQUA's standing rules: the smallest complete change, the security gate, the test cadence, and a design system for UI.
+- **Adapted project:** written from evidence only. The evidence is the README, CONTRIBUTING, CI, linter and formatter config, ADRs and the team's CLAUDE.md or AGENTS.md. Each rule states something the project already does and names the file it comes from. AQUA's standing rules are added after them, marked as AQUA's.
+
+In an adapted project, a missing thing such as "no tests" never becomes a rule, and the constitution does not settle questions a queued feature will ask.
+
+## Order in a large feature
+
+In the [feature loop](/docs/concepts/feature-loop), after research and your answers to at least 3 questions, AQUA runs the full flow. It does not skip these gates on a large feature.
+
+<Steps>
+<Step>
+`speckit-specify` with the feature description and your answers. The spec says what and why, not how.
+</Step>
+<Step>
+`security-requirement-extraction` adds security requirements and abuse cases to the spec. See [Security](/docs/concepts/security).
+</Step>
+<Step>
+`speckit-clarify` closes remaining gaps. Its questions go to you.
+</Step>
+<Step>
+`speckit-checklist` validates the requirements.
+</Step>
+<Step>
+`speckit-plan` with the stack and the chosen packages. Where an `architect` agent exists, its design goes into the plan. Every new dependency, abstraction, service or table needs a reason tied to a requirement, and `sharp-edges` checks new API or config surface.
+</Step>
+<Step>
+`speckit-tasks`. Each user-facing behaviour gets a test task, and e2e coverage is part of the list unless the project has no e2e runner yet.
+</Step>
+<Step>
+`speckit-analyze` before any code is written. What it finds is fixed in the spec, plan or tasks, not later in code.
+</Step>
+</Steps>
+
+AQUA shows you the plan summary and the task list before implementing. Then it runs `speckit-implement` with Ponytail on. At the end it checks the result against the spec's acceptance criteria, and runs `speckit-converge` if the code and the spec drifted apart.
+
+The source for this page is [`speckit.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua/references/speckit.md).
