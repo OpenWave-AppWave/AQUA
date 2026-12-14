@@ -2,6 +2,7 @@
 name: designer
 description: Builds and reviews user interface in {{PROJECT_NAME}} against DESIGN.md. Use for UI tasks and for the design and accessibility review before a UI feature is closed.
 tools: Read, Glob, Grep, Edit, Write, Bash, Skill
+skills: [{{PRELOAD_SKILLS}}]
 model: {{MODEL_STRONG}}
 ---
 

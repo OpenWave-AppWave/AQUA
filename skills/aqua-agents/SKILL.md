@@ -44,8 +44,9 @@ Ask at least 3 questions about the agents, for example:
   one is missing
 - how much autonomy the implementer has: may it commit, may it install the
   packages a plan calls for, or does it stop and report
-- model per agent: a faster, cheaper model for research and test running, or
-  the strongest model everywhere
+- model per agent, written as `inherit` (the session's model), `opus`,
+  `sonnet` or `haiku`: a faster, cheaper model such as `haiku` for research
+  and test running, or `inherit` everywhere
 - who reviews: is the security reviewer's verdict blocking, and does a human
   review before merge
 - parallelism: may independent tasks of one feature run as parallel
@@ -56,9 +57,18 @@ Ask at least 3 questions about the agents, for example:
 ## 3. Write the agents
 
 Write each chosen agent to `.claude/agents/<name>.md` in the project, with
-frontmatter `name`, `description`, `tools`, `model`. In the body, replace
-every placeholder with project facts:
+frontmatter `name`, `description`, `tools`, `model` and, where the template
+has it, `skills`. Replace every placeholder with project facts:
 
+- `{{MODEL_STRONG}}` and `{{MODEL_FAST}}` become the chosen values, `inherit`
+  when the user has no preference.
+- `{{PRELOAD_SKILLS}}` lists every skill the body tells the agent to use
+  (the implementer's includes `ponytail`, the tracker sync's
+  `aqua-tracker`), each name exactly as this session lists it and only
+  installed ones. Claude Code loads their text when the agent starts. With
+  none, drop the line.
+- `{{TRACKER_MCP_TOOLS}}` becomes `mcp__<server>__*`, with the tracker
+  server's name exactly as it appears in this session's tool names.
 - the stack and the real commands from `commands` in the state file
 - the skills it must use, by exact name, taken from `toolkit.skills`. Name
   only skills that are installed.
@@ -85,9 +95,9 @@ Rules for every agent:
 Check that each file parses (valid frontmatter, a tool list that exists) and
 smoke test one agent with a small real task, for example ask the test runner
 to run the unit suite. Then ask one agent that uses skills to invoke one of
-them, to confirm the Skill tool reached it. Agents written during a session
-may need the session restarted before they can be called. Say so if that is
-the case.
+them, to confirm the Skill tool reached it. Claude Code loads new files in
+`.claude/agents/` within seconds, so the smoke test runs straight away. Only
+if the agent is not found, ask the user to restart Claude Code.
 
 Write `agents` to the state file, add the answers to `decisions`, set
 `stages.agents` to `done`, commit, and tell the user the setup is complete

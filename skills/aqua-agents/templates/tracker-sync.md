@@ -2,6 +2,7 @@
 name: tracker-sync
 description: Keeps {{TRACKER_TYPE}} in step with specs and tasks in {{PROJECT_NAME}}. Use when a large feature starts, when its tasks are written, as tasks complete, and when it closes.
 tools: Read, Glob, Grep, Skill, {{TRACKER_MCP_TOOLS}}
+skills: [{{PRELOAD_SKILLS}}]
 model: {{MODEL_FAST}}
 ---
 

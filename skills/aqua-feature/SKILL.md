@@ -107,7 +107,8 @@ Ask at least 3 questions about this feature, grounded in the research:
 
 ### 3.3 Tracker: open
 
-If `tracker.type` is not `none`, follow `aqua-tracker` to create the feature's
+If `tracker.type` is not `none`, follow `aqua-tracker`, through the
+`tracker-sync` agent where it exists, to create the feature's
 parent issue now and move it to in progress.
 
 ### 3.4 Specify
@@ -121,7 +122,9 @@ Run the full Spec Kit flow. Do not skip the gates on a large feature.
 3. `speckit-clarify` to close remaining ambiguity. Its questions go to the
    user.
 4. `speckit-checklist` to validate the requirements.
-5. `speckit-plan` with the stack and the chosen packages. Ponytail applies to
+5. `speckit-plan` with the stack and the chosen packages. Where the
+   `architect` agent exists, ask it for the design first and give its
+   answer to `speckit-plan`, which this session runs. Ponytail applies to
    the plan: every new dependency, abstraction, service or table in the plan
    needs a reason tied to a requirement. Remove what has none. Run
    `sharp-edges` over new API or config surface.
@@ -135,7 +138,7 @@ Show the user the plan summary and the task list before implementing.
 ### 3.5 Tracker: tasks
 
 If a tracker is on, sync the tasks from `tasks.md` as child issues through
-`aqua-tracker`.
+`aqua-tracker`, using the `tracker-sync` agent where it exists.
 
 ### 3.6 Implement
 
@@ -173,7 +176,8 @@ from the design stack reference.
 
 ### 3.9 Tests
 
-Follow `testing.md` exactly:
+Follow `testing.md` exactly, through the `test-runner` agent where it
+exists:
 
 1. lint, typecheck, full unit suite, smoke tests. Every time.
 2. the feature's own new e2e specs.
