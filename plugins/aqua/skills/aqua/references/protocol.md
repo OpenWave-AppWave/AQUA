@@ -64,8 +64,9 @@ Every stage that commits follows the project's git rules, recorded in the
 state file. Follow `git.conventions`: commit style, sign-off, changesets, PR
 template. When `git.landing` is `pr`, every change, small ones and setup
 stages too, starts on a new branch from the up-to-date default branch and
-closes as a pull request with the template filled in. Commit the state file
-in the same change that updated it.
+closes as a pull request with the template filled in. A project without a
+remote lands directly. Commit the state file in the same change that
+updated it.
 
 ## Secrets
 

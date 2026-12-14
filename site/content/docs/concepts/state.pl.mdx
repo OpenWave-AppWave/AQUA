@@ -63,7 +63,9 @@ Do `decisions` AQUA tylko dopisuje. Gdy zmieniasz decyzję, dochodzi nowy wpis, 
 
 ### Funkcje
 
-`features.queue` to praca do zrobienia, po kolei. Każda pozycja ma identyfikator, tytuł, rozmiar (`small` albo `large`) i pole `spec`, gdy kontynuuje istniejący folder specyfikacji Spec Kit. `features.history` ma jeden wpis na każdą skończoną funkcję: ścieżkę specyfikacji, klucz w trackerze, wyniki testów i datę.
+`features.queue` to praca do zrobienia, po kolei. Każda pozycja ma identyfikator, tytuł, rozmiar (`small` albo `large`) i pole `spec`, gdy kontynuuje istniejący folder specyfikacji Spec Kit. Identyfikator to krótki slug tytułu, małymi literami i z myślnikami, a nazwa gałęzi pozycji kończy się nim. Gdy praca się zaczyna, pozycja dostaje też `branch`, czyli swoją gałąź, i `base`, czyli commit, od którego wystartowała. Każdy diff i każdy przegląd funkcji liczy się od `base`. Zobacz [gałąź funkcji](/pl/docs/stages/feature#gałąź-funkcji).
+
+`features.history` ma jeden wpis na każdą skończoną funkcję: ścieżkę specyfikacji, gałąź, link do pull requesta, jeśli powstał, klucz w trackerze, wyniki testów i datę.
 
 `features.largeSinceE2E` i `features.lastE2E` sterują rytmem pełnych testów e2e, opisanym w [Testach](/pl/docs/concepts/testing).
 
@@ -89,7 +91,7 @@ Pełne zasady znajdziesz w [Bezpieczeństwie](/pl/docs/concepts/security#sekrety
 - **Niedokończony etap Adapt.** Gdy `stages.adapt` jest ustawione, ale nie na `done`, AQUA kontynuuje etap Adapt. Każdą zmianę stanu na `aqua/adapt` commituje przed kolejnym pytaniem, więc przerwany przebieg rusza dalej z czystej gałęzi.
 - **Bez argumentu albo `next`.** AQUA uruchamia pierwszy etap od Discover do Agents, który ma jeszcze status `pending`. Gdy żaden nie czeka, przechodzi do [pętli funkcji](/pl/docs/concepts/feature-loop).
 - **Nazwa etapu.** AQUA uruchamia ten etap ponownie. Powtórka zmienia jego decyzje, ale nie kasuje późniejszych etapów.
-- **`status`.** AQUA wypisuje każdy etap z jego statusem, kolejkę funkcji, liczbę dużych funkcji od ostatnich pełnych testów e2e i stan trackera. W przejętym projekcie dodaje czynności, które możesz wykonać tylko ty, i każdą kontrolę o statusie innym niż `pass`. Na końcu podaje, co uruchomiłoby `next`.
+- **`status`.** AQUA wypisuje każdy etap z jego statusem, kolejkę funkcji, liczbę dużych funkcji od ostatnich pełnych testów e2e i stan trackera. Gdy zmiany trafiają przez pull requesty, pozycję kolejki, która ma już gałąź, oznacza jako czekającą na review. W przejętym projekcie dodaje czynności, które możesz wykonać tylko ty, i każdą kontrolę o statusie innym niż `pass`. Na końcu podaje, co uruchomiłoby `next`.
 - **Cokolwiek innego.** AQUA traktuje to jako zgłoszenie funkcji. Jeśli któryś etap od Discover do Agents jeszcze czeka, zgłoszenie trafia na początek kolejki, a najpierw rusza ten etap.
 
 ```text
@@ -167,7 +169,7 @@ W przejętym projekcie plik stanu trzyma fakty odczytane z kodu i twoje odpowied
     "largeSinceE2E": 0,
     "lastE2E": { "date": "", "result": "" },
     "queue": [
-      { "id": "smoke-test", "title": "Dodać test smoke", "size": "small", "spec": "" }
+      { "id": "smoke-test", "title": "Dodać test smoke", "size": "small", "spec": "", "branch": "", "base": "" }
     ],
     "history": []
   }

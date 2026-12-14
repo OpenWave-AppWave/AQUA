@@ -25,13 +25,28 @@ Jeśli któryś z etapów od Discover do Agents wciąż czeka, AQUA wstawia twoj
 
 Przy jednym zgłoszeniu AQUA po prostu nad nim pracuje. Przy kilku, albo po `queue …`, ocenia rozmiar każdego, zapisuje je po kolei w `features.queue` w [pliku stanu](/pl/docs/concepts/state), pokazuje ci kolejkę i przerabia ją od góry. Dzięki kolejce AQUA może puszczać wolny pełny zestaw e2e partiami.
 
-`next` bierze pierwszą pozycję z kolejki. Jeśli wskazuje ona na istniejącą specyfikację Spec Kit, AQUA ją kontynuuje. Pomija research (3.1), pytania (3.2) i specyfikowanie (3.4), ale nadal zakłada zgłoszenie w trackerze (3.3). Uruchamia `speckit-analyze` na tej specyfikacji i implementuje zadania, które nie są jeszcze odhaczone.
+`next` bierze pierwszą pozycję z kolejki. Gdy zmiany trafiają przez pull requesty, pomija pozycje, które mają już gałąź: czekają na review albo praca nad nimi już się zaczęła. AQUA mówi, które pominęła. Jeśli wzięta pozycja wskazuje na istniejącą specyfikację Spec Kit, AQUA ją kontynuuje. Pomija research (3.1), pytania (3.2) i specyfikowanie (3.4), ale nadal zakłada zgłoszenie w trackerze (3.3). Uruchamia `speckit-analyze` na tej specyfikacji i implementuje zadania, które nie są jeszcze odhaczone.
 
-Po zamknięciu funkcji AQUA bierze następną pozycję z kolejki.
+Po zamknięciu funkcji AQUA wraca na gałąź główną i bierze następną pozycję z kolejki. Jeśli ta pozycja opiera się na funkcji, która wciąż czeka na review, AQUA pyta, czy poczekać na merge, czy zacząć od gałęzi tamtej funkcji.
+
+## Gałąź funkcji
+
+Zanim AQUA weźmie się do pracy, sprawdza `git status`. Zmiany, które nie należą do twojego zgłoszenia, pokazuje ci i prosi o ich zacommitowanie albo odłożenie. Sama nigdy ich nie stashuje ani nie odrzuca. Jeśli jesteś na innej gałęzi niż główna, AQUA pyta, czy zgłoszenie dotyczy pracy na tej gałęzi, na przykład uwag z review jej pull requesta. Nie pyta, gdy wynika to jasno z samego zgłoszenia. W przeciwnym razie przełącza się na gałąź główną i ją aktualizuje.
+
+Po [ocenie rozmiaru](#1-ocena-rozmiaru), a przed pierwszą edycją, praca dostaje swoje miejsce. Zależy ono od tego, jak zmiany trafiają do twojego projektu, czyli od `git.landing` w [zasadach gita](/pl/docs/concepts/git):
+
+| `git.landing` | Gdzie idzie praca | Jak się kończy |
+|---------------|-------------------|----------------|
+| `pr` | Nowa gałąź od aktualnej gałęzi głównej: `feat/<id>` dla dużej funkcji, `fix/<id>` dla poprawki błędu, `chore/<id>` dla innej małej zmiany. | AQUA robi push gałęzi i otwiera pull request z wypełnionym szablonem, jeśli pozwala na to `git.autoPush` albo gdy o to poprosisz. W przeciwnym razie podaje ci nazwę gałęzi i polecenia, które to zrobią. |
+| `direct` | Gałąź główna. | Commity już tam są. AQUA robi push tylko wtedy, gdy pozwala na to `git.autoPush` albo gdy o to poprosisz. |
+
+Id to krótki slug tytułu pozycji, małymi literami i z myślnikami, na przykład `password-reset`. Jeśli konwencje projektu przewidują inny wzorzec nazw gałęzi, AQUA się go trzyma, a nazwę kończy tym id.
+
+AQUA zapisuje w pozycji kolejki gałąź i jej `base`, czyli commit, od którego zaczyna się praca. Każdy diff i każdy przegląd funkcji, łącznie z [bramką bezpieczeństwa](#37-bramka-bezpieczeństwa), liczy się od `base`, więc wcześniejsze commity bez pusha nie są traktowane jako część funkcji.
 
 ## 1. Ocena rozmiaru
 
-Zanim AQUA zrobi cokolwiek innego, klasyfikuje pracę i podaje ci wynik z jednozdaniowym uzasadnieniem. Możesz go zmienić.
+Zanim AQUA zacznie cokolwiek robić ze zgłoszeniem, klasyfikuje pracę i podaje ci wynik z jednozdaniowym uzasadnieniem. Możesz go zmienić.
 
 Zmiana jest **duża**, jeśli spełnia choć jeden warunek:
 
@@ -63,7 +78,7 @@ Mała zmiana nie przechodzi przez Spec Kit ani research i nie ma minimalnej licz
 </Step>
 <Step>
 
-**Bezpieczeństwo.** Gdy zmiana dotyczy danych z zewnątrz, uwierzytelniania, sekretów, dostępu do plików lub sieci albo zależności, rusza pełna [bramka bezpieczeństwa](#37-bramka-bezpieczeństwa). W pozostałych przypadkach na diffie idzie `/security-review`.
+**Bezpieczeństwo.** Gdy zmiana dotyczy danych z zewnątrz, uwierzytelniania, sekretów, dostępu do plików lub sieci albo zależności, rusza pełna [bramka bezpieczeństwa](#37-bramka-bezpieczeństwa). W pozostałych przypadkach na diffie funkcji idzie `/security-review`.
 
 </Step>
 <Step>
@@ -78,7 +93,7 @@ Mała zmiana nie przechodzi przez Spec Kit ani research i nie ma minimalnej licz
 </Step>
 <Step>
 
-**Commit.** Opis commita mówi, co się zmieniło i dlaczego, a AQUA dopisuje linię do `features.history`. Jeśli tracker jest włączony, a zmiana wzięła się ze zgłoszenia, AQUA je aktualizuje. Dla małych zmian nie zakłada nowych zgłoszeń.
+**Commit.** Opis commita mówi, co się zmieniło i dlaczego. AQUA zamyka [gałąź funkcji](#gałąź-funkcji) i dopisuje linię do `features.history`. Jeśli tracker jest włączony, a zmiana wzięła się ze zgłoszenia, AQUA je aktualizuje. Dla małych zmian nie zakłada nowych zgłoszeń.
 
 </Step>
 </Steps>
@@ -144,7 +159,7 @@ Testy powstają razem z kodem, nie po nim. Paczka trafia do projektu dopiero prz
 
 ### 3.7 Bramka bezpieczeństwa
 
-Na pełnym diffie funkcji AQUA uruchamia:
+Na pełnym diffie funkcji, liczonym od `base`, AQUA uruchamia:
 
 1. `differential-review`,
 2. skan `semgrep`,
@@ -174,8 +189,8 @@ Przy czerwonym przebiegu nic nie zostaje zamknięte. AQUA usuwa przyczynę i nie
 ### 3.10 Zamknięcie
 
 1. AQUA porównuje wynik z kryteriami akceptacji ze specyfikacji i mówi, które są spełnione. Jeśli kod i specyfikacja się rozjechały, uruchamia `speckit-converge`.
-2. Robi ostatni commit. Pushuje albo otwiera pull request tylko wtedy, gdy pozwala na to `git.autoPush` albo ty tak powiesz.
-3. Aktualizuje plik stanu: pozycja znika z kolejki, a wpis w historii zapisuje ścieżkę specyfikacji, klucz w trackerze i wyniki testów.
+2. Robi ostatni commit i zamyka [gałąź funkcji](#gałąź-funkcji). Z pull requestem funkcja czeka na review, dopóki nie zostanie on scalony.
+3. Aktualizuje plik stanu: pozycja znika z kolejki, a wpis w historii zapisuje ścieżkę specyfikacji, gałąź, link do pull requesta, klucz w trackerze i wyniki testów.
 4. Zgłoszenia w trackerze przechodzą do „done” albo „review” z komentarzem podsumowującym.
 5. Jeśli funkcja wprowadziła konwencję, polecenie albo nowy element architektury, AQUA aktualizuje instrukcje projektu przez [etap Finalize](/pl/docs/stages/finalize).
 6. Dostajesz podsumowanie: co powstało, wyniki testów, znaleziska bezpieczeństwa i ich status, co odłożono i co jest następne w kolejce.

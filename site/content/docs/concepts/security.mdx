@@ -43,9 +43,9 @@ The security reviewer does not edit source files. It reports each finding with i
 
 ### When `/security-review` cannot run
 
-`/security-review` compares the current branch with the default branch on `origin`, so it needs `origin/HEAD` and committed work. AQUA commits the feature's work first. If `origin/HEAD` is missing and a remote exists, it runs `git remote set-head origin <default branch>`. [Init](/docs/stages/init) does this after the first push of a new project.
+`/security-review` compares the current branch with the default branch on `origin`, so it needs `origin/HEAD` and committed work. AQUA commits the feature's work first. When changes land directly, the comparison also takes in earlier commits that are not pushed yet, so AQUA acts only on findings in the feature's own diff, from its `base`. If `origin/HEAD` is missing and a remote exists, it runs `git remote set-head origin <default branch>`. [Init](/docs/stages/init) does this after the first push of a new project.
 
-If there is no remote, or the review reports no changes although the feature changed code, AQUA reviews the feature's own diff by hand, including every new untracked file. The summary then says that `/security-review` did not cover the feature, and why.
+If there is no remote, or the review reports no changes although the feature changed code, AQUA reviews the feature's own diff by hand, from its `base`, including every new untracked file. The summary then says that `/security-review` did not cover the feature, and why.
 
 ## Security skills by phase
 

@@ -43,9 +43,9 @@ Security reviewer nie edytuje plików źródłowych. Każde znalezisko opisuje w
 
 ### Gdy `/security-review` nie może ruszyć
 
-`/security-review` porównuje bieżącą gałąź z gałęzią główną na `origin`, więc potrzebuje `origin/HEAD` i zacommitowanej pracy. AQUA najpierw commituje pracę nad funkcją. Jeśli brakuje `origin/HEAD`, a remote istnieje, uruchamia `git remote set-head origin <default branch>`. W nowym projekcie robi to [etap Init](/pl/docs/stages/init) po pierwszym pushu.
+`/security-review` porównuje bieżącą gałąź z gałęzią główną na `origin`, więc potrzebuje `origin/HEAD` i zacommitowanej pracy. AQUA najpierw commituje pracę nad funkcją. Gdy zmiany trafiają bezpośrednio, porównanie obejmuje też wcześniejsze commity bez pusha, więc AQUA reaguje tylko na znaleziska w diffie samej funkcji, liczonym od jej `base`. Jeśli brakuje `origin/HEAD`, a remote istnieje, uruchamia `git remote set-head origin <default branch>`. W nowym projekcie robi to [etap Init](/pl/docs/stages/init) po pierwszym pushu.
 
-Jeśli remote’a nie ma albo przegląd nie widzi zmian, choć funkcja zmieniła kod, AQUA przegląda diff funkcji ręcznie, razem z każdym nowym, nieśledzonym plikiem. Podsumowanie mówi wtedy, że `/security-review` nie objął funkcji, i podaje powód.
+Jeśli remote’a nie ma albo przegląd nie widzi zmian, choć funkcja zmieniła kod, AQUA przegląda ręcznie diff funkcji liczony od jej `base`, razem z każdym nowym, nieśledzonym plikiem. Podsumowanie mówi wtedy, że `/security-review` nie objął funkcji, i podaje powód.
 
 ## Skille bezpieczeństwa według fazy
 

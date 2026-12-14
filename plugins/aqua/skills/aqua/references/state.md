@@ -78,11 +78,15 @@ environment variables that carry them.
     "largeSinceE2E": 0,
     "lastE2E": { "date": "", "result": "" },
     "queue": [
-      { "id": "", "title": "", "size": "small | large", "spec": "" }
+      {
+        "id": "", "title": "", "size": "small | large", "spec": "",
+        "branch": "", "base": ""
+      }
     ],
     "history": [
       {
         "id": "", "title": "", "size": "", "spec": "specs/<id>",
+        "branch": "", "pr": "",
         "tracker": "", "tests": { "unit": "", "smoke": "", "e2e": "" },
         "date": ""
       }
@@ -108,8 +112,13 @@ Notes:
   what a first import did (`git init`, a new or extended `.gitignore`), so
   undo removes only what AQUA made. `stages.adapt` records the last finished
   step, so an interrupted adapt can resume.
-- A queue item's `spec` is set when the item continues an existing Spec Kit
-  spec folder instead of starting a new one.
+- A queue item's `id` is a short kebab-case slug of its title, and its
+  branch name ends with it. `spec` is set when the item continues an
+  existing Spec Kit spec folder instead of starting a new one. `branch` and
+  `base` are set when the feature starts: the branch it is built on (the
+  default branch when `git.landing` is `direct`) and the commit it started
+  from, which scopes every diff and review of the feature. A history
+  entry's `pr` is the pull request link when one was opened.
 - `checks` exists in adapted projects. Its keys are the names in `commands`
   and nothing else. It records how each command behaved when AQUA first ran
   it, and `not run: not set up` for a command the project does not have.
@@ -121,8 +130,9 @@ Notes:
 - `git.remote` is the remote's name, such as `origin`, never its URL, which
   can hold a token.
 - `git.landing` says whether changes reach the default branch directly or
-  through pull requests. `git.conventions` notes the commit style, sign-off,
-  changesets and PR template the project already uses.
+  through pull requests. A project without a remote lands directly.
+  `git.conventions` notes the commit style, sign-off, changesets and PR
+  template the project already uses.
 - `parts` is set only when the project has several parts, for example a
   frontend and a backend. `contract` describes the API between them, or,
   with `source`, where the frontend's pinned copy of another repository's

@@ -29,7 +29,7 @@ The stage names are `adapt`, `discover`, `deploy`, `init`, `toolkit`, `agents` a
 `status` is read-only. In a set-up project it prints:
 
 - each stage with its stored status
-- the feature queue
+- the feature queue; when changes land through pull requests, an item that already has a branch is marked as in review
 - how many large features have passed since the last full e2e run
 - the tracker status
 - in an adapted project, the actions only you can take, and every check that is not passing
@@ -56,7 +56,7 @@ To line up several requests at once, use `queue` and separate them with semicolo
 
 The queue matters for testing: the full e2e suite runs after every third large feature, and whenever no further large feature is queued. See [Testing](/docs/concepts/testing).
 
-To continue with the queue later, run `/aqua` or `/aqua next`. A queue item that continues an existing Spec Kit spec picks up its unchecked tasks instead of starting a new spec.
+To continue with the queue later, run `/aqua` or `/aqua next`. A queue item that continues an existing Spec Kit spec picks up its unchecked tasks instead of starting a new spec. When changes land through pull requests, items that already have a branch are skipped, because they are in review.
 
 ## Existing projects: Adapt and discard
 

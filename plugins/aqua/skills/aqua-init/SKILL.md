@@ -85,7 +85,9 @@ pass succeeds.
 
 Commit the scaffold. Ask whether to create a remote and push (provider,
 visibility, name). Record the answer in `git`, including whether AQUA may push
-on its own later (`git.autoPush`).
+on its own later (`git.autoPush`) and, with a remote, whether changes reach
+the default branch directly or through pull requests (`git.landing`).
+Without a remote, `git.landing` is `direct`.
 
 After the first push, run `git remote set-head origin <default branch>` and
 confirm it with `git rev-parse --verify origin/HEAD`. A repository started

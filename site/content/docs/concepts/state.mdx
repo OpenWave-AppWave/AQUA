@@ -63,7 +63,9 @@ An adapted project has `init` set to `"skipped: adapted"`, and the Toolkit and A
 
 ### Features
 
-`features.queue` lists the work still to do, in order: an id, a title, a size (`small` or `large`), and `spec` when the item continues an existing Spec Kit spec folder. `features.history` keeps one entry per finished feature with its spec path, tracker key, test results and date.
+`features.queue` lists the work still to do, in order: an id, a title, a size (`small` or `large`), and `spec` when the item continues an existing Spec Kit spec folder. The id is a short kebab-case slug of the title, and the item's branch name ends with it. When the work starts, the item also gets its `branch` and its `base`, the commit it started from. Every diff and review of the feature starts from `base`. See [the feature's branch](/docs/stages/feature#the-features-branch).
+
+`features.history` keeps one entry per finished feature with its spec path, branch, pull request link when there is one, tracker key, test results and date.
 
 `features.largeSinceE2E` and `features.lastE2E` drive the full e2e suite cadence described in [Testing](/docs/concepts/testing).
 
@@ -89,7 +91,7 @@ The full rules are in [Security](/docs/concepts/security#secrets).
 - **Adapt not finished.** If `stages.adapt` is set and not `done`, AQUA continues Adapt. It commits every state change on `aqua/adapt` before the next question, so a stopped run resumes from a clean branch.
 - **No argument, or `next`.** AQUA runs the first stage from Discover through Agents that is still `pending`. When none is pending, it goes to the [feature loop](/docs/concepts/feature-loop).
 - **A stage name.** AQUA runs that stage again. A re-run revises its decisions and does not wipe later stages.
-- **`status`.** AQUA prints each stage with its status, the feature queue, the count of large features since the last full e2e run and the tracker status. In an adapted project it also prints the actions only you can take and every check that is not `pass`. It ends with what `next` would run.
+- **`status`.** AQUA prints each stage with its status, the feature queue, the count of large features since the last full e2e run and the tracker status. When changes land through pull requests, a queue item that already has a branch is shown as in review. In an adapted project it also prints the actions only you can take and every check that is not `pass`. It ends with what `next` would run.
 - **Anything else.** AQUA treats it as a feature request. If a stage from Discover through Agents is still pending, the request goes first in the queue and that stage runs first.
 
 ```text
@@ -167,7 +169,7 @@ In an adapted project, the state holds facts read from the code and your answers
     "largeSinceE2E": 0,
     "lastE2E": { "date": "", "result": "" },
     "queue": [
-      { "id": "smoke-test", "title": "Add a smoke test", "size": "small", "spec": "" }
+      { "id": "smoke-test", "title": "Add a smoke test", "size": "small", "spec": "", "branch": "", "base": "" }
     ],
     "history": []
   }
