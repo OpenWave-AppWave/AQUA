@@ -7,6 +7,10 @@
 
 **AI-powered Quality & Unified Application Engineering**
 
+[![Release](https://img.shields.io/github/v/release/OpenWave-AppWave/AQUA)](https://github.com/OpenWave-AppWave/AQUA/releases)
+[![validate](https://github.com/OpenWave-AppWave/AQUA/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/OpenWave-AppWave/AQUA/actions/workflows/validate.yml)
+[![License: MIT](https://img.shields.io/github/license/OpenWave-AppWave/AQUA)](LICENSE)
+
 English | [Polski](README.pl.md)
 
 Documentation: [aqua.appwave.dev](https://aqua.appwave.dev)
