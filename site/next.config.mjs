@@ -5,6 +5,8 @@ const withMDX = createMDX();
 /** @type {import('next').NextConfig} */
 const config = {
   reactStrictMode: true,
+  // A self-contained server in .next/standalone, for the Docker image (see Dockerfile).
+  output: 'standalone',
   // app/global-not-found.tsx: the root layout sits under [lang], so unmatched URLs need their own page.
   experimental: { globalNotFound: true },
   async rewrites() {

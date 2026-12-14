@@ -1,0 +1,9 @@
+# Build context is the repository root; send only the git history and the site.
+*
+!.git
+!site
+site/node_modules
+site/.next
+site/.source
+site/.env*
+site/*.tsbuildinfo
