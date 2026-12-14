@@ -30,19 +30,32 @@ A small change takes a lean path: Ponytail, a security check on the diff, lint, 
 
 ```mermaid
 flowchart TD
-    size{"Small or large?"} -- large --> research["Research<br/>approach, packages, risks"]
-    size -- small --> lean["Lean path"]
-    research --> questions["At least 3 questions"]
-    questions --> spec["Spec Kit<br/>specify, clarify, checklist"]
-    spec --> plan["Plan, tasks, analyze"]
-    plan --> impl["Implement under Ponytail"]
-    impl --> gate["Security gate"]
-    gate --> excess["Review for excess"]
-    excess --> tests["Lint, unit, smoke,<br/>the feature's e2e specs"]
-    tests --> green{"All green?"}
-    green -- no --> fix["Fix the cause"]
-    fix --> tests
-    green -- yes --> close["Check acceptance criteria,<br/>close, next in queue"]
+    s6["Feature<br/>the loop for every change"] --> size{"Small or large?"}
+
+    size -- small --> sPony["Ponytail<br/>the smallest change"]
+    sPony --> sSec["Security check<br/>/security-review, or the<br/>full gate if risky"]
+    sSec --> sTests["Tests<br/>lint, typecheck, unit, smoke"]
+    sTests --> sCommit["Commit"]
+    sCommit --> more
+
+    size -- large --> research["Research<br/>approach, packages, risks"]
+    research --> questions["Questions<br/>at least 3"]
+    questions --> spec["Spec Kit<br/>specify, clarify, checklist,<br/>plan, tasks, analyze"]
+    spec --> impl["Implement<br/>under Ponytail, tests with the code"]
+    impl --> gate["Security gate<br/>differential review, Semgrep,<br/>/security-review,<br/>dependency audit"]
+    gate --> review["Review for excess<br/>ponytail-review, design<br/>and accessibility"]
+    review --> tests["Tests<br/>lint, typecheck, unit, smoke,<br/>the feature's own e2e specs"]
+    tests --> e2e{"Third large feature, or no<br/>large feature queued?"}
+    e2e -- yes --> full["Full e2e suite"]
+    e2e -- "no, deferred" --> close
+    full --> close["Close<br/>acceptance criteria, commit,<br/>state file"]
+    close --> more{"More in the queue?"}
+
+    more -- "yes, next item" --> s6
+    more -. "no, when you ask" .-> s7["Finalize<br/>CLAUDE.md, AGENTS.md, README"]
+
+    questions -. "opens issue" .-> tracker["Tracker, optional<br/>Jira or Trello"]
+    close -. "updates issue" .-> tracker
 ```
 
 Each step has a job:

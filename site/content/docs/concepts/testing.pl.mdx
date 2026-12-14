@@ -48,10 +48,10 @@ Pełne testy e2e trwają długo, więc AQUA puszcza je partiami:
 
 ```mermaid
 flowchart TD
-  a["Duża funkcja gotowa"] --> b["largeSinceE2E + 1"]
-  b --> c{"Licznik na 3 albo brak<br/>dużej funkcji w kolejce?"}
-  c -- tak --> d["Pełne testy e2e<br/>licznik wraca do 0"]
-  c -- nie --> e["Odłożone:<br/>full e2e deferred, 2 of 3"]
+    a["Duża funkcja gotowa"] --> b["largeSinceE2E + 1"]
+    b --> c{"Licznik na 3 albo brak<br/>dużej funkcji w kolejce?"}
+    c -- tak --> d["Pełne testy e2e<br/>licznik wraca do 0"]
+    c -- "nie, odłożone" --> e["AQUA pisze<br/>full e2e deferred, 2 of 3"]
 ```
 
 Kilka zasad tego rytmu:

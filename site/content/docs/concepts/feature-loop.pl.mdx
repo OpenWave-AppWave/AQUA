@@ -30,19 +30,32 @@ Mała zmiana idzie krótką ścieżką: Ponytail, kontrola bezpieczeństwa diffa
 
 ```mermaid
 flowchart TD
-    size{"Mała czy duża?"} -- duża --> research["Research<br/>podejście, paczki, ryzyka"]
-    size -- mała --> lean["Krótka ścieżka"]
-    research --> questions["Co najmniej 3 pytania"]
-    questions --> spec["Spec Kit<br/>specify, clarify, checklist"]
-    spec --> plan["Plan, tasks, analyze"]
-    plan --> impl["Implementacja z Ponytailem"]
-    impl --> gate["Bramka bezpieczeństwa"]
-    gate --> excess["Przegląd pod kątem nadmiaru"]
-    excess --> tests["Lint, unit, smoke,<br/>e2e tej funkcji"]
-    tests --> green{"Wszystko zielone?"}
-    green -- nie --> fix["Usuń przyczynę"]
-    fix --> tests
-    green -- tak --> close["Kryteria akceptacji,<br/>zamknięcie, kolejka"]
+    s6["Feature<br/>pętla dla każdej zmiany"] --> size{"Mała czy duża?"}
+
+    size -- mała --> sPony["Ponytail<br/>najmniejsza zmiana"]
+    sPony --> sSec["Kontrola bezpieczeństwa<br/>/security-review albo pełna<br/>bramka, gdy zmiana jest ryzykowna"]
+    sSec --> sTests["Testy<br/>lint, typecheck, unit, smoke"]
+    sTests --> sCommit["Commit"]
+    sCommit --> more
+
+    size -- duża --> research["Research<br/>podejście, paczki, ryzyka"]
+    research --> questions["Pytania<br/>co najmniej 3"]
+    questions --> spec["Spec Kit<br/>specify, clarify, checklist,<br/>plan, tasks, analyze"]
+    spec --> impl["Implementacja<br/>z Ponytailem, testy razem z kodem"]
+    impl --> gate["Bramka bezpieczeństwa<br/>differential review, Semgrep,<br/>/security-review,<br/>audyt zależności"]
+    gate --> review["Przegląd pod kątem nadmiaru<br/>ponytail-review, design<br/>i dostępność"]
+    review --> tests["Testy<br/>lint, typecheck, unit, smoke,<br/>własne testy e2e funkcji"]
+    tests --> e2e{"Trzecia duża funkcja albo<br/>brak dużej funkcji w kolejce?"}
+    e2e -- tak --> full["Pełne testy e2e"]
+    e2e -- "nie, odłożone" --> close
+    full --> close["Zamknięcie<br/>kryteria akceptacji, commit,<br/>plik stanu"]
+    close --> more{"Coś jeszcze w kolejce?"}
+
+    more -- "tak, następna pozycja" --> s6
+    more -. "nie, gdy poprosisz" .-> s7["Finalize<br/>CLAUDE.md, AGENTS.md, README"]
+
+    questions -. "zakłada zgłoszenie" .-> tracker["Tracker, opcjonalnie<br/>Jira albo Trello"]
+    close -. "aktualizuje zgłoszenie" .-> tracker
 ```
 
 Każdy krok ma swoje zadanie:

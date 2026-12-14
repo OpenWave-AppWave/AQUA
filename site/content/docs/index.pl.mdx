@@ -24,21 +24,22 @@ Wystarczy, że zapamiętasz jedną komendę: `/aqua`. Czyta plik `.aqua/state.js
 
 ```mermaid
 flowchart TD
-    start(["/aqua"]) -- nowy projekt --> s1["Discover<br/>cel, problem, stack"]
-    start -- istniejący kod --> s0["Adapt<br/>przegląd, bezpieczne kontrole, kolejka"]
-    s1 --> s2["Deploy<br/>Docker, hosting, dostęp"]
-    s2 --> s3["Init<br/>scaffold, cold start"]
-    s3 --> s4["Toolkit<br/>paczki, skille, MCP"]
-    s0 --> s4
+    start(["/aqua"]) -- nowy projekt --> s1["1. Discover<br/>cel, problem, stack"]
+    start -- istniejący kod --> adapt["1. Adapt, zamiast 1–3<br/>przegląd, kontrole w kopii,<br/>Spec Kit, kolejka"]
+    s1 --> s2["2. Deploy<br/>Docker, hosting, dostęp do kont"]
+    s2 --> s3["3. Init<br/>finalny stack, scaffold, cold start"]
+    s3 --> s4["Toolkit<br/>paczki, skille, serwery MCP"]
+    adapt -- po scaleniu --> s4
     s4 --> s5["Agents<br/>subagenci projektu"]
-    s5 --> size{"Feature<br/>mała czy duża?"}
-    size -- mała --> lean["Ponytail, kontrola diffa<br/>lint, unit, smoke"]
-    size -- duża --> full["Research, Spec Kit,<br/>bramka bezpieczeństwa, testy"]
-    lean --> more{"Coś jeszcze w kolejce?"}
-    full --> more
-    more -- "tak, następna pozycja" --> size
+    s5 --> s6["Feature<br/>pętla dla każdej zmiany"]
+    s6 --> size{"Mała czy duża?"}
+    size -- mała --> small["Mała zmiana<br/>Ponytail, kontrola bezpieczeństwa,<br/>testy, commit"]
+    size -- duża --> large["Duża funkcja<br/>research, pytania, Spec Kit,<br/>bramka bezpieczeństwa, przegląd, testy"]
+    small --> more{"Coś jeszcze w kolejce?"}
+    large --> more
+    more -- "tak, następna pozycja" --> s6
     more -. "nie, gdy poprosisz" .-> s7["Finalize<br/>CLAUDE.md, AGENTS.md, README"]
-    full -. opcjonalnie .-> tracker["Tracker<br/>Jira albo Trello"]
+    large -. "zakłada i aktualizuje zgłoszenia" .-> tracker["Tracker, opcjonalnie<br/>Jira albo Trello"]
 ```
 
 Etapy od Discover do Agents idą raz, po kolei. Etap Feature, czyli [pętla funkcji](/pl/docs/concepts/feature-loop), powtarza się przy każdej zmianie. Etap Finalize spisuje instrukcje i dokumentację projektu na podstawie tego, co powstało. Rusza, gdy wpiszesz `/aqua finalize` albo gdy wymaga tego funkcja. Istniejący projekt zaczyna od etapu Adapt zamiast etapów Discover, Deploy i Init. Każdy etap opisuje [przegląd etapów](/pl/docs/stages).

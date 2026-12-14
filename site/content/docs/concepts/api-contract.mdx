@@ -137,7 +137,7 @@ The tasks put the contract file, the generated client and `commands.contract` in
 Once the contract is in place, an API change follows a fixed order:
 
 ```mermaid
-flowchart LR
+flowchart TD
     contract["Change the<br/>contract"] --> client["Regenerate<br/>the client"]
     client --> code["Change code<br/>on both sides"]
     code --> check["Contract check<br/>with lint and typecheck"]

@@ -80,15 +80,18 @@ AQUA never skips a stage silently. When a stage does not apply, it is marked `sk
 
 ```mermaid
 flowchart TD
-    start(["/aqua"]) -- empty folder --> s1["Discover"]
-    start -- existing code --> s0["Adapt"]
-    s1 --> s2["Deploy"]
-    s2 --> s3["Init"]
-    s3 --> s4["Toolkit"]
-    s0 --> s4
-    s4 --> s5["Agents"]
-    s5 --> s6["feature loop"]
-    s6 -. when you ask .-> s7["Finalize"]
+    start(["/aqua"]) -- new project --> s1["1. Discover<br/>goal, problem, stack"]
+    start -- existing code --> adapt["1. Adapt, instead of 1–3<br/>survey, checks in a copy,<br/>Spec Kit, queue"]
+    s1 --> s2["2. Deploy<br/>Docker, hosting, account access"]
+    s2 --> s3["3. Init<br/>final stack, scaffold, cold start"]
+    s3 --> s4["Toolkit<br/>packages, skills, MCP servers"]
+    adapt -- once merged --> s4
+    s4 --> s5["Agents<br/>project subagents"]
+    s5 --> s6["Feature<br/>the loop for every change"]
+    s6 --> more{"More in the queue?"}
+    more -- "yes, next item" --> s6
+    more -. "no, when you ask" .-> s7["Finalize<br/>CLAUDE.md, AGENTS.md, README"]
+    s6 -. "opens and updates issues" .-> tracker["Tracker, optional<br/>Jira or Trello"]
 ```
 
 **New project.** In an empty folder, describe what you want to build. AQUA runs Discover, Deploy and Init in order, then Toolkit and Agents, then the feature loop.
