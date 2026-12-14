@@ -2,7 +2,7 @@
 
 The landing page and documentation for AQUA, in English and Polish. Built with Next.js and [Fumadocs](https://fumadocs.dev).
 
-The plugin lives in `../skills/`, and those files stay the source of truth. When a skill changes, update the matching page here in both languages.
+The plugin lives in `../plugins/aqua/`, and its skills in `../plugins/aqua/skills/` stay the source of truth. When a skill changes, update the matching page here in both languages.
 
 ## Run it
 

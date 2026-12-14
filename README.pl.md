@@ -111,8 +111,9 @@ niego.
 /plugin install aqua@aqua
 ```
 
-Możesz też skopiować katalogi z `skills/` do `~/.claude/skills/`. Skopiuj
-wszystkie: skille etapów czytają wspólne pliki z `skills/aqua/references/`.
+Możesz też skopiować katalogi z `plugins/aqua/skills/` do
+`~/.claude/skills/`. Skopiuj wszystkie: skille etapów czytają wspólne pliki
+z sąsiedniego `aqua/references/`.
 
 Potem, w pustym katalogu projektu:
 
@@ -193,25 +194,29 @@ Jeśli to nie pasuje, tworzy plik env wpisany do `.gitignore`, który
 uzupełniasz. Klucz wklejony na czacie to ostateczność. AQUA nigdy nie
 zapisuje sekretu w śledzonym pliku, w commicie, w pliku stanu ani
 w zgłoszeniu trackera. Pełne zasady:
-[`skills/aqua/references/secrets.md`](skills/aqua/references/secrets.md).
+[`plugins/aqua/skills/aqua/references/secrets.md`](plugins/aqua/skills/aqua/references/secrets.md).
 
 ## Struktura
 
 ```
-.claude-plugin/        manifesty pluginu i marketplace
-skills/
-  aqua/                router + wspólne pliki (protokół, stan, sekrety,
+.claude-plugin/        manifest marketplace
+plugins/aqua/          plugin: do cache pluginów trafia tylko ten folder
+  .claude-plugin/      manifest pluginu
+  README.md, LICENSE
+  skills/
+    aqua/              router + wspólne pliki (protokół, stan, sekrety,
                        zestaw security, zestaw design, harmonogram testów,
                        konfiguracja Spec Kit, kontrakt API)
-  aqua-adapt/          etap 0 dla istniejących projektów + skrypty
-  aqua-discover/       etap 1
-  aqua-deploy/         etap 2
-  aqua-init/           etap 3
-  aqua-toolkit/        etap 4
-  aqua-agents/         etap 5 + szablony agentów
-  aqua-feature/        etap 6
-  aqua-finalize/       etap 7
-  aqua-tracker/        rozszerzenie o Jirę i Trello
+    aqua-adapt/        etap 0 dla istniejących projektów + skrypty
+    aqua-discover/     etap 1
+    aqua-deploy/       etap 2
+    aqua-init/         etap 3
+    aqua-toolkit/      etap 4
+    aqua-agents/       etap 5 + szablony agentów
+    aqua-feature/      etap 6
+    aqua-finalize/     etap 7
+    aqua-tracker/      rozszerzenie o Jirę i Trello
+site/                  strona z dokumentacją, nie należy do pluginu
 ```
 
 Instrukcje skilli są po angielsku. AQUA rozmawia z Tobą w języku, w którym

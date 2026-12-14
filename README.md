@@ -109,9 +109,9 @@ review. AQUA writes a `DESIGN.md`, and every UI feature is built against it.
 /plugin install aqua@aqua
 ```
 
-You can also copy the directories under `skills/` into `~/.claude/skills/`.
-Copy all of them: the stage skills read shared files from
-`skills/aqua/references/`.
+You can also copy the directories under `plugins/aqua/skills/` into
+`~/.claude/skills/`. Copy all of them: the stage skills read shared files
+from `aqua/references/` next to them.
 
 Then, in an empty project directory:
 
@@ -188,25 +188,29 @@ It first offers a CLI login that you run. If that does not fit, it creates a
 gitignored env file for you to fill in. A key pasted into the chat is the
 last resort. AQUA never writes a secret to a tracked file, a commit, the state
 file or a tracker issue. The full rules are in
-[`skills/aqua/references/secrets.md`](skills/aqua/references/secrets.md).
+[`plugins/aqua/skills/aqua/references/secrets.md`](plugins/aqua/skills/aqua/references/secrets.md).
 
 ## Layout
 
 ```
-.claude-plugin/        plugin and marketplace manifests
-skills/
-  aqua/                router + shared references (protocol, state, secrets,
+.claude-plugin/        marketplace manifest
+plugins/aqua/          the plugin: only this folder goes into the plugin cache
+  .claude-plugin/      plugin manifest
+  README.md, LICENSE
+  skills/
+    aqua/              router + shared references (protocol, state, secrets,
                        security stack, design stack, testing cadence,
                        Spec Kit setup, API contract)
-  aqua-adapt/          stage 0 for existing projects + scripts
-  aqua-discover/       stage 1
-  aqua-deploy/         stage 2
-  aqua-init/           stage 3
-  aqua-toolkit/        stage 4
-  aqua-agents/         stage 5 + agent templates
-  aqua-feature/        stage 6
-  aqua-finalize/       stage 7
-  aqua-tracker/        Jira and Trello extension
+    aqua-adapt/        stage 0 for existing projects + scripts
+    aqua-discover/     stage 1
+    aqua-deploy/       stage 2
+    aqua-init/         stage 3
+    aqua-toolkit/      stage 4
+    aqua-agents/       stage 5 + agent templates
+    aqua-feature/      stage 6
+    aqua-finalize/     stage 7
+    aqua-tracker/      Jira and Trello extension
+site/                  documentation site, not part of the plugin
 ```
 
 ## Authors

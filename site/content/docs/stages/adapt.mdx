@@ -9,7 +9,7 @@ icon: FolderInput
 
 | Field | Value |
 |---|---|
-| Skill | [`skills/aqua-adapt/SKILL.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua-adapt/SKILL.md) |
+| Skill | [`plugins/aqua/skills/aqua-adapt/SKILL.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-adapt/SKILL.md) |
 | Starts when | `/aqua` runs in a folder with code and no `.aqua/state.json`, or you run `/aqua adapt` |
 | Argument | what to work on first (optional) |
 | Approvals | two: the Run plan and the Change plan |
@@ -192,7 +192,7 @@ The presence of `adapt` is how every later stage knows the project was adapted.
 
 ### `.aqua/AQUA.md`
 
-AQUA writes this file from [`templates/AQUA.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua-adapt/templates/AQUA.md), filled from the state file. It tells Claude Code how to work in this project:
+AQUA writes this file from [`templates/AQUA.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-adapt/templates/AQUA.md), filled from the state file. It tells Claude Code how to work in this project:
 
 - **Workflow**: every change goes through `/aqua <change>`, Ponytail is always on, the security gate runs before a change closes, and how changes land here.
 - **Commands**, one line each.
@@ -262,7 +262,7 @@ The summary ends with two lines and is the last message of the stage. The toolki
 - **Undo**: the exact commands for this run. Not merged: `git branch -D aqua/adapt`. Merged: `git revert --no-edit <default branch tip before>..<aqua/adapt tip>`, never `git reset --hard`. Plus removing the `CLAUDE.local.md` line and exclude entry, the import steps from `adapt.import`, or the pointer to `<folder>-before-aqua` after a join, when they apply.
 - **Next**: once the branch is merged, `/aqua` runs the toolkit and agents stages when they are pending, then the queue. `/aqua <your change>` puts your change first.
 
-The details are in [`references/hand-over.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua-adapt/references/hand-over.md).
+The details are in [`references/hand-over.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-adapt/references/hand-over.md).
 
 ## Resume, refresh and discard
 
@@ -286,7 +286,7 @@ Every run starts by clearing what an interrupted run left: worktrees under an `a
 
 ## Scripts
 
-Both scripts live in [`skills/aqua-adapt/scripts/`](https://github.com/OpenWave-AppWave/AQUA/tree/main/skills/aqua-adapt/scripts) and run by their full path.
+Both scripts live in [`plugins/aqua/skills/aqua-adapt/scripts/`](https://github.com/OpenWave-AppWave/AQUA/tree/main/plugins/aqua/skills/aqua-adapt/scripts) and run by their full path.
 
 ### env-scan.py
 

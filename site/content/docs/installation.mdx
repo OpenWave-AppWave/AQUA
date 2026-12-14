@@ -17,18 +17,24 @@ Run these in a Claude Code session:
 
 The first command adds the AQUA marketplace from the [GitHub repository](https://github.com/OpenWave-AppWave/AQUA). The second installs the `aqua` plugin from it. After that, `/aqua` is available in your sessions. The command menu lists it under its full name, `/aqua:aqua`, and both work.
 
+The marketplace keeps a clone of the whole repository, this site included, while the plugin is only the `plugins/aqua/` folder. To check out just what the plugin needs, add the marketplace from a terminal instead:
+
+```bash
+claude plugin marketplace add OpenWave-AppWave/AQUA --sparse .claude-plugin plugins
+```
+
 ## Copy the skills by hand
 
-If you prefer not to use the plugin system, copy the directories under [`skills/`](https://github.com/OpenWave-AppWave/AQUA/tree/main/skills) into `~/.claude/skills/`.
+If you prefer not to use the plugin system, copy the directories under [`plugins/aqua/skills/`](https://github.com/OpenWave-AppWave/AQUA/tree/main/plugins/aqua/skills) into `~/.claude/skills/`.
 
 <Callout type="warn">
-Copy all of them. The stage skills read shared files from `skills/aqua/references/`, so a partial copy breaks them.
+Copy all of them. The stage skills read shared files from `aqua/references/` next to them, so a partial copy breaks them.
 </Callout>
 
 ```bash
 git clone https://github.com/OpenWave-AppWave/AQUA.git
 mkdir -p ~/.claude/skills
-cp -R AQUA/skills/* ~/.claude/skills/
+cp -R AQUA/plugins/aqua/skills/* ~/.claude/skills/
 ```
 
 ## What AQUA expects

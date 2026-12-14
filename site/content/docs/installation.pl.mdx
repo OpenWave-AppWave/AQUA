@@ -17,18 +17,24 @@ Wpisz w sesji Claude Code:
 
 Pierwsza komenda dodaje marketplace AQUA z [repozytorium na GitHubie](https://github.com/OpenWave-AppWave/AQUA). Druga instaluje z niego wtyczkę `aqua`. Od tej chwili masz w sesjach komendę `/aqua`. W menu komend widnieje pod pełną nazwą `/aqua:aqua`. Działają obie.
 
+Marketplace trzyma klon całego repozytorium, razem z tą stroną. Sama wtyczka to tylko folder `plugins/aqua/`. Jeśli chcesz pobrać tylko to, czego wtyczka potrzebuje, dodaj marketplace z terminala:
+
+```bash
+claude plugin marketplace add OpenWave-AppWave/AQUA --sparse .claude-plugin plugins
+```
+
 ## Ręczne kopiowanie skilli
 
-Jeśli nie chcesz korzystać z systemu wtyczek, skopiuj katalogi z [`skills/`](https://github.com/OpenWave-AppWave/AQUA/tree/main/skills) do `~/.claude/skills/`.
+Jeśli nie chcesz korzystać z systemu wtyczek, skopiuj katalogi z [`plugins/aqua/skills/`](https://github.com/OpenWave-AppWave/AQUA/tree/main/plugins/aqua/skills) do `~/.claude/skills/`.
 
 <Callout type="warn">
-Skopiuj wszystkie. Skille etapów czytają wspólne pliki z `skills/aqua/references/`, więc niepełna kopia nie zadziała.
+Skopiuj wszystkie. Skille etapów czytają wspólne pliki z sąsiedniego `aqua/references/`, więc niepełna kopia nie zadziała.
 </Callout>
 
 ```bash
 git clone https://github.com/OpenWave-AppWave/AQUA.git
 mkdir -p ~/.claude/skills
-cp -R AQUA/skills/* ~/.claude/skills/
+cp -R AQUA/plugins/aqua/skills/* ~/.claude/skills/
 ```
 
 ## Czego AQUA potrzebuje
