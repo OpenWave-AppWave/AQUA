@@ -29,4 +29,4 @@ Then run `/aqua` in your project.
 ## More
 
 - Full README: https://github.com/OpenWave-AppWave/AQUA#readme
-- Docs (source of the `/docs` pages): https://github.com/OpenWave-AppWave/AQUA/tree/main/site/content/docs
+- Docs: https://aqua.appwave.dev/docs (source: https://github.com/OpenWave-AppWave/AQUA/tree/main/site/content/docs)
