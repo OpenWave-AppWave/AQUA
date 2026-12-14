@@ -1,6 +1,7 @@
 ---
 title: Pierwsze kroki z AQUA
-description: Pierwsza sesja z AQUA w pustym folderze. Od jednej komendy /aqua przez etapy 1–5 do pierwszej funkcji, a do tego przerwanie i wznowienie pracy.
+seoTitle: "Pierwsze kroki z AQUA: od /aqua do pierwszej funkcji"
+description: Pierwsza sesja z AQUA w pustym folderze. Od jednej komendy /aqua przez etapy Discover, Deploy, Init, Toolkit i Agents do pierwszej funkcji, a do tego przerwanie i wznowienie pracy.
 icon: CirclePlay
 ---
 
@@ -10,7 +11,7 @@ AQUA rozmawia z tobą w języku, w którym piszesz. Kod, komunikaty commitów, n
 
 ## Zanim zaczniesz
 
-Każdy etap najpierw pyta, a dopiero potem działa. Niektóre mają minimum pytań. Etap deploy zadaje co najmniej 3, toolkit co najmniej 5, agents co najmniej 3. Każda duża funkcja też co najmniej 3. To minimum jest po to, żeby decyzje, które kształtują projekt, podejmował człowiek, a nie AQUA. Przy każdym pytaniu widzisz opcje, które AQUA znalazła, z plusami i minusami każdej. Rekomendacja jest na pierwszym miejscu.
+Każdy etap najpierw pyta, a dopiero potem działa. Niektóre mają minimum pytań. Etap Deploy zadaje co najmniej 3, Toolkit co najmniej 5, Agents co najmniej 3. Każda duża funkcja też co najmniej 3. To minimum jest po to, żeby decyzje, które kształtują projekt, podejmował człowiek, a nie AQUA. Przy każdym pytaniu widzisz opcje, które AQUA znalazła, z plusami i minusami każdej. Rekomendacja jest na pierwszym miejscu.
 
 Każda odpowiedź trafia do `.aqua/state.json`, więc AQUA nie pyta dwa razy o to samo.
 
@@ -27,12 +28,12 @@ Otwórz Claude Code w pustym folderze i wpisz:
 /aqua Chcę zbudować <twój pomysł>
 ```
 
-Folder nie ma pliku stanu ani kodu, więc AQUA uruchamia etap 1 i przekazuje mu twój pomysł. Po każdym etapie daje krótkie podsumowanie i w tej samej turze przechodzi do następnego. Zatrzymuje się tylko wtedy, gdy potrzebuje od ciebie odpowiedzi.
+Folder nie ma pliku stanu ani kodu, więc AQUA uruchamia etap Discover i przekazuje mu twój pomysł. Po każdym etapie daje krótkie podsumowanie i w tej samej turze przechodzi do następnego. Zatrzymuje się tylko wtedy, gdy potrzebuje od ciebie odpowiedzi.
 
 </Step>
 <Step>
 
-### Etap 1: discover
+### Discover
 
 AQUA dopytuje tylko o to, czego nie było w opisie pomysłu:
 
@@ -45,49 +46,49 @@ AQUA dopytuje tylko o to, czego nie było w opisie pomysłu:
 
 Potem streszcza to w krótkim akapicie, a ty poprawiasz. Następnie pyta o preferencje co do stacku. Jeśli je masz, AQUA przyjmuje je jako punkt wyjścia i odzywa się tylko wtedy, gdy któryś wybór działa wbrew celowi. Jeśli nie masz, sprawdza do 3 aktualnych kandydatów na każdą warstwę i rekomenduje jeden spójny stack. Tam, gdzie wybór jest wyrównany, decydujesz ty.
 
-Na tym etapie powstaje `.aqua/state.json`, a stack ma w nim status propozycji. Szczegóły: [discover](/pl/docs/stages/discover).
+Na tym etapie powstaje `.aqua/state.json`, a stack ma w nim status propozycji. Szczegóły: [Discover](/pl/docs/stages/discover).
 
 </Step>
 <Step>
 
-### Etap 2: deploy
+### Deploy
 
 Najpierw pada pytanie o Dockera, z rekomendacją AQUA i uzasadnieniem. Potem co najmniej 3 kolejne, wybrane spośród spraw, które w twoim projekcie są jeszcze otwarte. Mogą dotyczyć zakresu kontenerów, środowisk, miejsca, w którym działa produkcja, wydawania buildów, bazy danych, domeny i TLS, sekretów, utrzymania albo utwardzania obrazu bazowego.
 
-Potem AQUA prosi, w jednej wiadomości, o dostęp do kont hostingowych, które pojawiły się w odpowiedziach. Najpierw proponuje logowanie przez CLI, które uruchamiasz u siebie. Druga opcja to plik env wpisany do `.gitignore`, który uzupełniasz. Klucz wklejony na czacie to ostateczność. Każdą usługę możesz pominąć i dostać zamiast tego listę ręcznych kroków. Pełne zasady są w [`secrets.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/secrets.md). Zobacz też [deploy](/pl/docs/stages/deploy).
+Potem AQUA prosi, w jednej wiadomości, o dostęp do kont hostingowych, które pojawiły się w odpowiedziach. Najpierw proponuje logowanie przez CLI, które uruchamiasz u siebie. Druga opcja to plik env wpisany do `.gitignore`, który uzupełniasz. Klucz wklejony na czacie to ostateczność. Każdą usługę możesz pominąć i dostać zamiast tego listę ręcznych kroków. Pełne zasady są w [`secrets.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/secrets.md). Zobacz też [Deploy](/pl/docs/stages/deploy).
 
 Ten etap nie tworzy jeszcze Dockerfile’a ani konfiguracji CI. Biblioteka albo publikowane CLI zwykle dostaje jedno pytanie o sposób wydawania, a etap zostaje oznaczony jako pominięty z podanym powodem.
 
 </Step>
 <Step>
 
-### Etap 3: init i cold start
+### Init i cold start
 
-AQUA pokazuje proponowany stack obok decyzji z etapu deploy i prosi o zatwierdzenie finalnego stacku: wersji, menedżera paczek i układu repozytorium, czyli jednej aplikacji albo monorepo.
+AQUA pokazuje proponowany stack obok decyzji z etapu Deploy i prosi o zatwierdzenie finalnego stacku: wersji, menedżera paczek i układu repozytorium, czyli jednej aplikacji albo monorepo.
 
-Potem tworzy scaffold repozytorium oficjalnym generatorem frameworka. Najpierw zapisuje `.gitignore`. Dodaje podstawę, którą dostaje każdy projekt: formatter i linter, sprawdzanie typów tam, gdzie język je ma, runner testów unit z jednym przechodzącym testem, runner e2e dla aplikacji webowych i API, `.env.example`, skanowanie sekretów, szkic README i konfigurację kontenerów albo platformy zgodną z etapem deploy. Konfiguruje Spec Kit i sprawdza, czy jest Ponytail.
+Potem tworzy scaffold repozytorium oficjalnym generatorem frameworka. Najpierw zapisuje `.gitignore`. Dodaje podstawę, którą dostaje każdy projekt: formatter i linter, sprawdzanie typów tam, gdzie język je ma, runner testów unit z jednym przechodzącym testem, runner e2e dla aplikacji webowych i API, `.env.example`, skanowanie sekretów, szkic README i konfigurację kontenerów albo platformy zgodną z etapem Deploy. Konfiguruje Spec Kit i sprawdza, czy jest Ponytail.
 
 Cold start sprawdza projekt tak, jak zobaczyłaby go nowa maszyna: czysta instalacja, lint, sprawdzanie typów, build, start aplikacji, prawdziwe zapytanie, testy unit, pierwszy test smoke i zamknięcie. Etap kończy się dopiero wtedy, gdy całość przejdzie za jednym razem, bez błędu.
 
-Na koniec AQUA commituje scaffold i pyta, czy założyć zdalne repozytorium i zrobić push. Pyta też, czy później może pushować sama. Szczegóły: [init](/pl/docs/stages/init).
+Na koniec AQUA commituje scaffold i pyta, czy założyć zdalne repozytorium i zrobić push. Pyta też, czy później może pushować sama. Szczegóły: [Init](/pl/docs/stages/init).
 
 </Step>
 <Step>
 
-### Etap 4: toolkit
+### Toolkit
 
 AQUA szuka podstawowych paczek, skilli, wtyczek i serwerów MCP, których potrzebuje projekt. Pokazuje je w krótkich tabelach i przy każdej pozycji podaje argument przeciw. Oddziela to, co instaluje od razu, od tego, co doinstaluje dopiero z funkcją, która tego potrzebuje. Potem zadaje co najmniej 5 pytań, na przykład którą z dwóch podobnych paczek wybrać, które skille zainstalować i w jakim zakresie, jak głębokie mają być kontrole bezpieczeństwa.
 
-Instaluje tylko to, co wybierzesz. Komendy slash, takie jak `/plugin install`, wpisujesz ty, więc AQUA podaje ci gotowe linie. Projekt z interfejsem dostaje tu też swój `DESIGN.md`. Szczegóły: [toolkit](/pl/docs/stages/toolkit) i [aplikacje webowe](/pl/docs/concepts/web-apps).
+Instaluje tylko to, co wybierzesz. Komendy slash, takie jak `/plugin install`, wpisujesz ty, więc AQUA podaje ci gotowe linie. Projekt z interfejsem dostaje tu też swój `DESIGN.md`. Szczegóły: [Toolkit](/pl/docs/stages/toolkit) i [aplikacje webowe](/pl/docs/concepts/web-apps).
 
 </Step>
 <Step>
 
-### Etap 5: agents
+### Agents
 
 AQUA proponuje mały zespół subagentów projektu, każdy z jednym zadaniem. Są to researcher, architekt, implementer, recenzent bezpieczeństwa i test runner. Do tego designer w projektach z interfejsem i agent synchronizacji trackera, gdy tracker jest włączony. Padają co najmniej 3 pytania, na przykład ile swobody ma implementer i jakiego modelu używa każdy agent.
 
-Agenci trafiają do `.claude/agents/`, a AQUA sprawdza jednego z nich na małym, prawdziwym zadaniu. Szczegóły: [agents](/pl/docs/stages/agents).
+Agenci trafiają do `.claude/agents/`, a AQUA sprawdza jednego z nich na małym, prawdziwym zadaniu. Szczegóły: [Agents](/pl/docs/stages/agents).
 
 </Step>
 <Step>
@@ -139,7 +140,7 @@ Po etapach konfiguracji typowy projekt webowy ma od AQUA takie pliki, obok kodu 
   </Folder>
 </Files>
 
-`Dockerfile` i `compose.yaml` pojawiają się tylko wtedy, gdy wybierzesz Dockera, a `DESIGN.md` tylko w projekcie z interfejsem. Każda duża funkcja dodaje własny folder ze specyfikacją w `specs/`. Etap finalize zapisze później `CLAUDE.md`, `AGENTS.md`, README i `docs/aqua.md` na podstawie tego, co powstało. Plik `.aqua/state.json` opisuje strona [plik stanu](/pl/docs/concepts/state).
+`Dockerfile` i `compose.yaml` pojawiają się tylko wtedy, gdy wybierzesz Dockera, a `DESIGN.md` tylko w projekcie z interfejsem. Każda duża funkcja dodaje własny folder ze specyfikacją w `specs/`. Etap Finalize zapisze później `CLAUDE.md`, `AGENTS.md`, README i `docs/aqua.md` na podstawie tego, co powstało. Plik `.aqua/state.json` opisuje strona [plik stanu](/pl/docs/concepts/state).
 
 ## Przerwanie i wznowienie
 
@@ -149,7 +150,7 @@ Możesz przerwać w dowolnym momencie. Plik stanu zapisuje każdą decyzję i to
 /aqua
 ```
 
-AQUA uruchomi pierwszy z etapów 1–5, który wciąż czeka. Jeśli takiego nie ma, przejdzie do pętli funkcji i zajmie się kolejką.
+AQUA uruchomi pierwszy z etapów od Discover do Agents, który wciąż czeka. Jeśli takiego nie ma, przejdzie do pętli funkcji i zajmie się kolejką.
 
 Żeby sprawdzić stan bez uruchamiania czegokolwiek, wpisz:
 
@@ -160,7 +161,7 @@ AQUA uruchomi pierwszy z etapów 1–5, który wciąż czeka. Jeśli takiego nie
 Zobaczysz każdy etap z jego statusem, kolejkę funkcji, liczbę dużych funkcji od ostatniego pełnego przebiegu e2e i stan trackera. Na końcu AQUA podaje, co uruchomiłoby `/aqua`.
 
 <Callout type="info">
-AQUA nie pomija etapu po cichu. Etap, który nie ma zastosowania, na przykład deploy w bibliotece, dostaje status pominiętego z jednozdaniowym powodem. Żeby później wrócić do jakiejś decyzji, uruchom etap ponownie po nazwie, na przykład `/aqua toolkit`.
+AQUA nie pomija etapu po cichu. Etap, który nie ma zastosowania, na przykład Deploy w bibliotece, dostaje status pominiętego z jednozdaniowym powodem. Żeby później wrócić do jakiejś decyzji, uruchom etap ponownie po nazwie, na przykład `/aqua toolkit`.
 </Callout>
 
 ## Co dalej

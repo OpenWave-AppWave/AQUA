@@ -1,21 +1,21 @@
 ---
 title: Init
-seoTitle: "Etap init: szkielet repozytorium i cold start"
-description: Etap 3. Zatwierdzasz finalny stack, AQUA tworzy repozytorium i przed pierwszą funkcją sprawdza cold startem, że wszystko działa.
+seoTitle: "Etap Init: szkielet repozytorium i cold start"
+description: Zatwierdzasz finalny stack, AQUA tworzy repozytorium i przed pierwszą funkcją sprawdza cold startem, że wszystko działa.
 icon: FolderPlus
 ---
 
-Init zamienia decyzje z etapów [discover](/pl/docs/stages/discover) i [deploy](/pl/docs/stages/deploy) w działające repozytorium. Etap jest skończony dopiero wtedy, gdy projekt w jednym nieprzerwanym przebiegu startuje od zera, odpowiada na prawdziwe żądanie i czysto się zamyka.
+Init zamienia decyzje z etapów [Discover](/pl/docs/stages/discover) i [Deploy](/pl/docs/stages/deploy) w działające repozytorium. Etap jest skończony dopiero wtedy, gdy projekt w jednym nieprzerwanym przebiegu startuje od zera, odpowiada na prawdziwe żądanie i czysto się zamyka.
 
 ## Kiedy rusza
 
-Init rusza po deploy w nowym projekcie i obsługuje wyłącznie nowe projekty. Jeśli plik stanu pokazuje, że projekt został przejęty, init się zatrzymuje i oddaje pracę [etapowi 0](/pl/docs/stages/adapt). Kod, który był w folderze, zanim ruszył discover, to sprawa dla adapt. Pliki, które AQUA sama wygenerowała, należą do init.
+Init rusza po Deploy w nowym projekcie i obsługuje wyłącznie nowe projekty. Jeśli plik stanu pokazuje, że projekt został przejęty, Init się zatrzymuje i oddaje pracę etapowi [Adapt](/pl/docs/stages/adapt). Kod, który był w folderze, zanim ruszył Discover, to sprawa dla Adapt. Pliki, które AQUA sama wygenerowała, należą do Init.
 
 Jeśli folder projektu zawiera już jakieś pliki, AQUA je wypisuje i pyta, zanim cokolwiek ruszy.
 
 ## Ostateczna decyzja o stacku
 
-AQUA zestawia proponowany stack z etapu 1 z decyzjami o wdrożeniu z etapu 2. Sprawdza każdą warstwę pod kątem miejsca wdrożenia, wyszukuje aktualne stabilne wersje i wskazuje, co powinno się zmienić, razem z powodem.
+AQUA zestawia proponowany stack z etapu Discover z decyzjami o wdrożeniu z etapu Deploy. Sprawdza każdą warstwę pod kątem miejsca wdrożenia, wyszukuje aktualne stabilne wersje i wskazuje, co powinno się zmienić, razem z powodem.
 
 Potem prosi, żebyś zatwierdził albo zmienił finalny stack. Zwykle otwarte są te punkty:
 
@@ -39,7 +39,7 @@ AQUA przygotowuje repozytorium w tej kolejności:
    - `.env.example` z każdą nazwą zmiennej z `deploy.secretNames`,
    - skanowanie sekretów przez `gitleaks`, jako hook pre-commit albo zadanie w CI,
    - szkic README z instrukcją instalacji, uruchomienia i testów.
-4. Decyzje z etapu deploy: wieloetapowy `Dockerfile` działający jako użytkownik bez roota na przypiętym obrazie bazowym, `.dockerignore`, `compose.yaml` z usługami w tle, health check oraz pipeline CI albo konfiguracja platformy pod twój cel wdrożenia. Jeśli odrzuciłeś Dockera, AQUA zapisuje konfigurację dla ścieżki, którą wybrałeś.
+4. Decyzje z etapu Deploy: wieloetapowy `Dockerfile` działający jako użytkownik bez roota na przypiętym obrazie bazowym, `.dockerignore`, `compose.yaml` z usługami w tle, health check oraz pipeline CI albo konfiguracja platformy pod twój cel wdrożenia. Jeśli odrzuciłeś Dockera, AQUA zapisuje konfigurację dla ścieżki, którą wybrałeś.
 5. Spec Kit, Ponytail i w projektach z UI zaślepka `DESIGN.md`. Szczegóły niżej.
 6. Dokładne polecenia do instalacji, trybu dev, buildu, lintu, sprawdzania typów oraz testów unit, smoke i e2e, zapisane w `commands` w pliku stanu. Czyta je stamtąd każdy późniejszy etap i każdy agent.
 
@@ -64,7 +64,7 @@ Wyjściem awaryjnym jest kopia pliku `AGENTS.md` z Ponytaila w projekcie. Bez je
 
 ### Design system w projektach z UI
 
-Sam design system powstaje w etapie [Toolkit](/pl/docs/stages/toolkit), kiedy potwierdzisz skille do designu. Do tego czasu init zostawia zaślepkę `DESIGN.md`. Zobacz [Aplikacje webowe](/pl/docs/concepts/web-apps).
+Sam design system powstaje w etapie [Toolkit](/pl/docs/stages/toolkit), kiedy potwierdzisz skille do designu. Do tego czasu Init zostawia zaślepkę `DESIGN.md`. Zobacz [Aplikacje webowe](/pl/docs/concepts/web-apps).
 
 ## Cold start
 
@@ -127,7 +127,7 @@ AQUA commituje szkielet projektu. Potem pyta, czy założyć zdalne repozytorium
 
 Po pierwszym pushu AQUA ustawia `origin/HEAD` na główną gałąź i to sprawdza. Repozytorium założone przez `git init` nie ma `origin/HEAD`, dopóki się go nie ustawi, a bez niego `/security-review` w pętli funkcji nie zadziała. Zobacz [Git](/pl/docs/concepts/git).
 
-Jeśli w etapie 2 podłączyłeś hosting i na to pozwoliłeś, AQUA robi też pierwsze wdrożenie pustej aplikacji i sprawdza działający adres. Problemy z wdrożeniem wychodzą wtedy na jaw, zanim pojawią się funkcje.
+Jeśli w etapie Deploy podłączyłeś hosting i na to pozwoliłeś, AQUA robi też pierwsze wdrożenie pustej aplikacji i sprawdza działający adres. Problemy z wdrożeniem wychodzą wtedy na jaw, zanim pojawią się funkcje.
 
 ## Co zapisuje
 
@@ -156,7 +156,7 @@ Dokładne drzewo plików zależy od stacku i decyzji o wdrożeniu. Te pliki etap
   <File name="README.md" />
 </Files>
 
-Pliki Dockera pojawiają się tylko wtedy, gdy wybrałeś Dockera, a `DESIGN.md` tylko w projektach z UI. W pliku stanu init ustawia `stack.status` na `final`, wypełnia `commands` i `git`, a `stages.init` dostaje status `done`.
+Pliki Dockera pojawiają się tylko wtedy, gdy wybrałeś Dockera, a `DESIGN.md` tylko w projektach z UI. W pliku stanu Init ustawia `stack.status` na `final`, wypełnia `commands` i `git`, a `stages.init` dostaje status `done`.
 
 ## Czego nie robi
 

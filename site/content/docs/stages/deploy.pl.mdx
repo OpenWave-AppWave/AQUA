@@ -1,11 +1,11 @@
 ---
 title: Deploy
-seoTitle: "Etap deploy: Docker, hosting i sposób wydań"
-description: Etap 2. Decydujesz o Dockerze, miejscu hostingu i sposobie wydań, a AQUA dostaje dostęp do kont potrzebnych do konfiguracji.
+seoTitle: "Etap Deploy: Docker, hosting i sposób wydań"
+description: Decydujesz o Dockerze, miejscu hostingu i sposobie wydań, a AQUA dostaje dostęp do kont potrzebnych do konfiguracji.
 icon: CloudUpload
 ---
 
-Deploy ustala, jak i gdzie projekt będzie działał, oraz zbiera dostęp do twoich kont hostingowych, żeby AQUA mogła sama zrobić konfigurację, zamiast ją opisywać. Ten etap zapisuje decyzje. Pliki, które je realizują, powstają w [etapie 3](/pl/docs/stages/init).
+Deploy ustala, jak i gdzie projekt będzie działał, oraz zbiera dostęp do twoich kont hostingowych, żeby AQUA mogła sama zrobić konfigurację, zamiast ją opisywać. Ten etap zapisuje decyzje. Pliki, które je realizują, powstają w etapie [Init](/pl/docs/stages/init).
 
 ## Czy ten etap cię dotyczy?
 
@@ -34,7 +34,7 @@ Deploy zadaje co najmniej 3 pytania o konteneryzację i wdrożenie, niezależnie
 - **Utrzymanie**: logi, health checki, polityka restartów, podstawowy monitoring, spodziewane obciążenie i miesięczny limit budżetu.
 - **Obraz bazowy i zabezpieczenia**: slim albo distroless, użytkownik bez uprawnień roota, build wieloetapowy, skanowanie obrazu w CI.
 
-Gdy odpowiedź zależy od aktualnych cen, limitów albo wsparcia platformy dla proponowanego stacku, AQUA najpierw robi research, a dopiero potem pyta. Jeśli wybrane miejsce wdrożenia słabo pasuje do części stacku, mówi o tym od razu. Sam stack zostaje zatwierdzony w [etapie 3](/pl/docs/stages/init).
+Gdy odpowiedź zależy od aktualnych cen, limitów albo wsparcia platformy dla proponowanego stacku, AQUA najpierw robi research, a dopiero potem pyta. Jeśli wybrane miejsce wdrożenia słabo pasuje do części stacku, mówi o tym od razu. Sam stack zostaje zatwierdzony w etapie [Init](/pl/docs/stages/init).
 
 ## Dostęp do kont i sekrety
 
@@ -80,7 +80,7 @@ Niezależnie od sposobu obowiązują te same zasady:
 - Prosi tylko o usługi, z których projekt będzie korzystał, zgodnie z decyzjami z tego etapu.
 - Zanim zacznie polegać na danych dostępowych, sprawdza je wywołaniem tylko do odczytu, na przykład `whoami` albo listą projektów. O podłączonych kontach informuje wyłącznie po nazwie usługi.
 
-Nazwy zmiennych trafiają do `deploy.secretNames` w pliku stanu. Commitowany plik `.env.example`, który wymienia je bez wartości, powstaje razem z repozytorium w [etapie 3](/pl/docs/stages/init). Pełne zasady są w [`plugins/aqua/skills/aqua/references/secrets.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/secrets.md).
+Nazwy zmiennych trafiają do `deploy.secretNames` w pliku stanu. Commitowany plik `.env.example`, który wymienia je bez wartości, powstaje razem z repozytorium w etapie [Init](/pl/docs/stages/init). Pełne zasady są w [`plugins/aqua/skills/aqua/references/secrets.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/secrets.md).
 
 ## Co zapisuje
 
@@ -103,4 +103,4 @@ AQUA krótko podsumowuje decyzje o wdrożeniu i przechodzi do etapu [Init](/pl/d
 
 ## W przejętym projekcie
 
-W projekcie przejętym przez [etap 0](/pl/docs/stages/adapt) wdrożenie już istnieje, a `deploy` w pliku stanu je opisuje. `/aqua deploy` pyta tam tylko o to, co chcesz zmienić, bez minimalnej liczby pytań. Jeśli nic się nie zmienia, etap się kończy. Jeśli coś się zmienia, nie ma etapu init, który by to zbudował. AQUA dopisuje więc zmianę na początek kolejki jako dużą funkcję, zapisuje decyzje i kończy etap.
+W projekcie przejętym przez etap [Adapt](/pl/docs/stages/adapt) wdrożenie już istnieje, a `deploy` w pliku stanu je opisuje. `/aqua deploy` pyta tam tylko o to, co chcesz zmienić, bez minimalnej liczby pytań. Jeśli nic się nie zmienia, etap się kończy. Jeśli coś się zmienia, nie ma etapu Init, który by to zbudował. AQUA dopisuje więc zmianę na początek kolejki jako dużą funkcję, zapisuje decyzje i kończy etap.

@@ -1,7 +1,7 @@
 ---
 title: Discover
-seoTitle: "Etap discover: cel, użytkownicy i wybór stacku"
-description: Etap 1. AQUA ustala cel, problem i użytkowników, a potem proponuje stack według twoich preferencji albo na podstawie własnego researchu.
+seoTitle: "Etap Discover: cel, użytkownicy i wybór stacku"
+description: AQUA ustala cel, problem i użytkowników, a potem proponuje stack według twoich preferencji albo na podstawie własnego researchu.
 icon: Compass
 ---
 
@@ -9,7 +9,7 @@ Discover ustala, co budujesz i dla kogo, zanim padnie jakakolwiek decyzja o tech
 
 ## Kiedy rusza
 
-`/aqua` uruchamia discover w folderze bez kodu i bez pliku stanu. Pomysł wpisany po komendzie trafia prosto do tego etapu:
+`/aqua` uruchamia Discover w folderze bez kodu i bez pliku stanu. Pomysł wpisany po komendzie trafia prosto do tego etapu:
 
 ```text
 /aqua Chcę zbudować <twój pomysł>
@@ -66,7 +66,7 @@ Twoje odpowiedzi trafiają do pliku stanu pod tym etapem. Format pliku opisuje s
 
 ## Czego nie robi
 
-Discover nie zatwierdza stacku. Stack zostaje propozycją aż do [etapu 3](/pl/docs/stages/init), kiedy znany jest już cel wdrożenia, bo hosting potrafi zmienić odpowiedź. Poza `.aqua/state.json` discover nie tworzy w projekcie niczego i nigdy nie przesądza o technologii, której nie wybrałeś.
+Discover nie zatwierdza stacku. Stack zostaje propozycją aż do etapu [Init](/pl/docs/stages/init), kiedy znany jest już cel wdrożenia, bo hosting potrafi zmienić odpowiedź. Poza `.aqua/state.json` Discover nie tworzy w projekcie niczego i nigdy nie przesądza o technologii, której nie wybrałeś.
 
 ## Następny etap
 
@@ -74,6 +74,6 @@ AQUA streszcza opis projektu i proponowany stack w kilku linijkach, po czym w te
 
 ## W przejętym projekcie
 
-Gdy projekt przeszedł przez [etap 0](/pl/docs/stages/adapt), stack to po prostu to, czego kod już używa. Discover poprawia wtedy tylko opis projektu, a `stack.status` zostaje `final`. Zmiana stacku w przejętym projekcie to funkcja do zbudowania, a nie decyzja podejmowana tutaj.
+Gdy projekt przeszedł przez etap [Adapt](/pl/docs/stages/adapt), stack to po prostu to, czego kod już używa. Discover poprawia wtedy tylko opis projektu, a `stack.status` zostaje `final`. Zmiana stacku w przejętym projekcie to funkcja do zbudowania, a nie decyzja podejmowana tutaj.
 
-W takim przypadku discover zapisuje tylko `project`, nie rusza `stack` i kończy pracę, zamiast przechodzić do deploy.
+W takim przypadku Discover zapisuje tylko `project`, nie rusza `stack` i kończy pracę, zamiast przechodzić do Deploy.

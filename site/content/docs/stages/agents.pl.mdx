@@ -1,11 +1,11 @@
 ---
 title: Agents
-seoTitle: "Etap agents: subagenci projektu w Claude Code"
-description: Etap 5 zapisuje w .claude/agents mały zespół subagentów projektu. Każdy ma jedno zadanie, swoje skille i tylko te narzędzia, których potrzebuje.
+seoTitle: "Etap Agents: subagenci projektu w Claude Code"
+description: Etap Agents zapisuje w .claude/agents mały zespół subagentów projektu. Każdy ma jedno zadanie, swoje skille i tylko te narzędzia, których potrzebuje.
 icon: Bot
 ---
 
-Etap 5 zamienia toolkit wybrany w [etapie 4](/pl/docs/stages/toolkit) w subagentów zapisanych w `.claude/agents/`. Każdy agent ma jedno zadanie, stałą listę narzędzi, model, skille, z których korzysta, i ustalony format odpowiedzi dla głównej sesji. Potem [pętla funkcji](/pl/docs/stages/feature) przekazuje im research, planowanie, kod, przegląd i testy.
+Etap Agents zamienia toolkit wybrany w [etapie Toolkit](/pl/docs/stages/toolkit) w subagentów zapisanych w `.claude/agents/`. Każdy agent ma jedno zadanie, stałą listę narzędzi, model, skille, z których korzysta, i ustalony format odpowiedzi dla głównej sesji. Potem [pętla funkcji](/pl/docs/stages/feature) przekazuje im research, planowanie, kod, przegląd i testy.
 
 Ten etap wymaga uzupełnionego toolkitu. Jeśli chcesz uruchomić go ponownie, na przykład żeby dodać albo usunąć agenta, wpisz:
 
@@ -110,9 +110,9 @@ Na koniec zapisuje zespół w polu `agents` pliku stanu, dopisuje twoje odpowied
 
 ## W przejętym projekcie
 
-W projekcie, który przeszedł przez [etap 0](/pl/docs/stages/adapt), AQUA proponuje cały zespół jako jeden pakiet. Możesz go przyjąć, okroić albo odrzucić, a przy każdej otwartej decyzji dostajesz rekomendację AQUA. Wystarczy jedna zgoda na pakiet. Minimum 3 pytań tu nie obowiązuje.
+W projekcie, który przeszedł przez [etap Adapt](/pl/docs/stages/adapt), AQUA proponuje cały zespół jako jeden pakiet. Możesz go przyjąć, okroić albo odrzucić, a przy każdej otwartej decyzji dostajesz rekomendację AQUA. Wystarczy jedna zgoda na pakiet. Minimum 3 pytań tu nie obowiązuje.
 
-Jeśli etap toolkitu został odłożony na później, AQUA buduje agentów ze skilli zainstalowanych w bieżącej sesji i mówi ci o tym.
+Jeśli etap Toolkit został odłożony na później, AQUA buduje agentów ze skilli zainstalowanych w bieżącej sesji i mówi ci o tym.
 
 <Callout type="info">
 Claude Code pyta o zgodę, zanim cokolwiek trafi do `.claude/agents/`. AQUA uprzedza o tym w pakiecie, żeby to pytanie cię nie zaskoczyło.

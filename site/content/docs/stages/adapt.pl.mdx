@@ -1,11 +1,11 @@
 ---
 title: Adapt
-seoTitle: "Etap adapt: wprowadzenie istniejącego kodu do AQUA"
-description: Etap 0. Dokumentacja aqua-adapt, etapu, który wprowadza istniejący kod do AQUA. Co czyta, co uruchamia i zapisuje, o co pyta i jak to cofnąć.
+seoTitle: "Etap Adapt: wprowadzenie istniejącego kodu do AQUA"
+description: Dokumentacja aqua-adapt, etapu, który wprowadza istniejący kod do AQUA. Co czyta, co uruchamia i zapisuje, o co pyta i jak to cofnąć.
 icon: FolderInput
 ---
 
-`aqua-adapt` wypełnia plik stanu AQUA na podstawie projektu, który już istnieje. Zastępuje etapy discover, deploy i init. Po nim etapy, pętla funkcji i bramki działają tak samo jak w projekcie zbudowanym przez AQUA. Opis krok po kroku znajdziesz w przewodniku [Istniejący projekt](/pl/docs/existing-project). Ta strona służy do sprawdzania szczegółów.
+`aqua-adapt` wypełnia plik stanu AQUA na podstawie projektu, który już istnieje. Zastępuje etapy Discover, Deploy i Init. Po nim etapy, pętla funkcji i bramki działają tak samo jak w projekcie zbudowanym przez AQUA. Opis krok po kroku znajdziesz w przewodniku [Istniejący projekt](/pl/docs/existing-project). Ta strona służy do sprawdzania szczegółów.
 
 | Pole | Wartość |
 |---|---|
@@ -153,7 +153,7 @@ Każda zmiana pliku stanu jest commitowana przed kolejnym pytaniem, więc przerw
 
 ### `.aqua/state.json`
 
-Pierwszy commit, po planie uruchomienia, zapisuje to, co ustaliło uruchomienie. Odpowiedzi trafiają do pliku dopiero wtedy, gdy ich udzielisz. Etap adapt wypełnia pola z tabeli poniżej (pełny schemat jest na [stronie o pliku stanu](/pl/docs/concepts/state)):
+Pierwszy commit, po planie uruchomienia, zapisuje to, co ustaliło uruchomienie. Odpowiedzi trafiają do pliku dopiero wtedy, gdy ich udzielisz. Etap Adapt wypełnia pola z tabeli poniżej (pełny schemat jest na [stronie o pliku stanu](/pl/docs/concepts/state)):
 
 | Pole | Co zawiera |
 |------|------------|
@@ -169,7 +169,7 @@ Pierwszy commit, po planie uruchomienia, zapisuje to, co ustaliło uruchomienie.
 | `decisions` | Każda odpowiedź, nazwy padających kontroli, wyniki skanu sekretów i startu aplikacji |
 | `stages` | `adapt` przechodzi przez `ran`, `set up` i `done` |
 
-Przykład części związanej z adapt, ze zmyślonymi wartościami:
+Przykład części związanej z Adapt, ze zmyślonymi wartościami:
 
 ```json title=".aqua/state.json (fragment)"
 {
@@ -258,15 +258,15 @@ Małe zmiany dla kontroli za nadpisującym loaderem env albo z brakującą zale�
 Etap kończy się w pięciu krokach:
 
 1. **Etapy.** `discover` dostaje `done`. `deploy` dostaje `done`, gdy znaleziono konfigurację wdrożenia, a w przeciwnym razie `skipped: none found`. `init` dostaje `skipped: adapted`.
-2. **Dwa pytania naraz.** Pierwsze: jak gałąź trafi do głównej. Do wyboru jest scalenie teraz (tylko gdy `git.landing` to `direct`), pull request (gdy to `pr` i jest ustawiony remote) albo zostawienie gałęzi. Drugie: czy etapy toolkit i agents ruszają zaraz (zostają `pending`), czy później (`skipped: later`, uruchomisz je w dowolnej chwili przez `/aqua toolkit` albo `/aqua agents`).
+2. **Dwa pytania naraz.** Pierwsze: jak gałąź trafi do głównej. Do wyboru jest scalenie teraz (tylko gdy `git.landing` to `direct`), pull request (gdy to `pr` i jest ustawiony remote) albo zostawienie gałęzi. Drugie: czy etapy Toolkit i Agents ruszają zaraz (zostają `pending`), czy później (`skipped: later`, uruchomisz je w dowolnej chwili przez `/aqua toolkit` albo `/aqua agents`).
 3. **Tylko ja.** Linia importu w `CLAUDE.local.md` i wpis exclude.
 4. **Domknięcie gałęzi.** `stages.adapt` dostaje `done` i trafia do commita. Worktree i folder tymczasowy znikają. Potem AQUA scala przez `git merge --ff-only --no-overwrite-ignore aqua/adapt` (gdy w twoim folderze jest wybrana główna gałąź, a w przeciwnym razie podaje ci to polecenie), otwiera pull request po twojej zgodzie albo zostawia gałąź z poleceniami do scalenia. Jeśli główna gałąź przesunęła się od uruchomienia, AQUA przed scaleniem robi rebase `aqua/adapt` na nią w świeżej kopii tymczasowej.
 5. **Podsumowanie.** Jedna linia na każdą część projektu, kontrole ze statusem i tym, co pada, klucze czyszczone przez `checkEnv` (albo informacja, że nie ma żadnych), lista dodanych rzeczy, kolejka i `adapt.forUser`.
 
-Podsumowanie kończą dwie linie i jest ono ostatnią wiadomością etapu. Etapy toolkit i agents nigdy nie ruszają w tej samej turze.
+Podsumowanie kończą dwie linie i jest ono ostatnią wiadomością etapu. Etapy Toolkit i Agents nigdy nie ruszają w tej samej turze.
 
 - **Undo**: dokładne polecenia dla tego uruchomienia. Gałąź niescalona: `git branch -D aqua/adapt`. Gałąź scalona: `git revert --no-edit <default branch tip before>..<aqua/adapt tip>`, nigdy `git reset --hard`. Do tego, jeśli dotyczy: usunięcie linii w `CLAUDE.local.md` i wpisu exclude, kroki importu z `adapt.import` albo wskazanie `<folder>-before-aqua` po połączeniu repozytoriów.
-- **Next**: po scaleniu gałęzi `/aqua` uruchamia etapy toolkit i agents, jeśli czekają, a potem kolejkę. `/aqua <twoja zmiana>` stawia twoją zmianę na początku.
+- **Next**: po scaleniu gałęzi `/aqua` uruchamia etapy Toolkit i Agents, jeśli czekają, a potem kolejkę. `/aqua <twoja zmiana>` stawia twoją zmianę na początku.
 
 Szczegóły są w [`references/hand-over.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-adapt/references/hand-over.md).
 

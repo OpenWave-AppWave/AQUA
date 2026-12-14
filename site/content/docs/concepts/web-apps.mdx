@@ -5,7 +5,7 @@ description: The design skills a project with a user interface gets by default, 
 icon: AppWindow
 ---
 
-A project with a user interface gets a set of design skills by default. That covers every project whose `project.type` in the [state file](/docs/concepts/state) is `web`, `mobile` or `desktop`. You can opt out in the [toolkit stage](/docs/stages/toolkit), but the default is to use them.
+A project with a user interface gets a set of design skills by default. That covers every project whose `project.type` in the [state file](/docs/concepts/state) is `web`, `mobile` or `desktop`. You can opt out in the [Toolkit stage](/docs/stages/toolkit), but the default is to use them.
 
 ## The design skills
 
@@ -23,7 +23,7 @@ AQUA checks what is installed in your session first, and reads a skill's source 
 
 `DESIGN.md` is the project's design system in one file: the visual direction and its tokens for colour, type, spacing, radius and motion. Every UI feature is built against it.
 
-[Stage 3](/docs/stages/init) leaves a `DESIGN.md` placeholder. Once the toolkit stage has confirmed the design skills, AQUA writes the real file:
+[Init](/docs/stages/init) leaves a `DESIGN.md` placeholder. Once the Toolkit stage has confirmed the design skills, AQUA writes the real file:
 
 - **A new direction.** AQUA asks about brand constraints first, such as colours, fonts or an existing design system. It explores options with `ui-ux-pro-max`, then commits to one direction with `frontend-design` or `impeccable`.
 - **An existing project.** When the project already has a theme, tokens or a component library, AQUA writes `DESIGN.md` from what is there instead of choosing a new direction.
@@ -32,7 +32,7 @@ AQUA checks what is installed in your session first, and reads a skill's source 
 
 AQUA builds against `DESIGN.md` and does not invent new tokens inside a feature. If a feature needs one, it goes into `DESIGN.md` first.
 
-Where the project has a `designer` agent, created in [stage 5](/docs/stages/agents) for UI projects, it builds and reviews UI against `DESIGN.md` with the design skills. Stage 5 asks whether the designer reviews every UI change or only large features.
+Where the project has a `designer` agent, created in the [Agents stage](/docs/stages/agents) for UI projects, it builds and reviews UI against `DESIGN.md` with the design skills. The Agents stage asks whether the designer reviews every UI change or only large features.
 
 A [small change](/docs/concepts/feature-loop) to the UI is checked in the browser against `DESIGN.md`.
 

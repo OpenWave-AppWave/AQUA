@@ -11,10 +11,10 @@ AQUA obsługujesz jedną komendą slash, `/aqua`, z opcjonalnym argumentem. AQUA
 
 | Komenda | Co się dzieje |
 |---------|---------------|
-| `/aqua` | Uruchamia to, co jest następne. Bez stanu, w pustym folderze: startuje [discover](/pl/docs/stages/discover). Bez stanu, z kodem w folderze: startuje [adapt](/pl/docs/stages/adapt). Ze stanem: uruchamia pierwszy z etapów 1–5, który wciąż czeka, a jeśli takiego nie ma, [pętlę funkcji](/pl/docs/concepts/feature-loop), która przerabia kolejkę. |
+| `/aqua` | Uruchamia to, co jest następne. Bez stanu, w pustym folderze: startuje [Discover](/pl/docs/stages/discover). Bez stanu, z kodem w folderze: startuje [Adapt](/pl/docs/stages/adapt). Ze stanem: uruchamia pierwszy z etapów od Discover do Agents, który wciąż czeka, a jeśli takiego nie ma, [pętlę funkcji](/pl/docs/concepts/feature-loop), która przerabia kolejkę. |
 | `/aqua next` | To samo co `/aqua` bez argumentu. |
-| `/aqua <twój pomysł>` | W pustym folderze: startuje discover z twoim pomysłem. |
-| `/aqua <zmiana>` | W skonfigurowanym projekcie: przekazuje zgłoszenie do pętli funkcji. Jeśli któryś z etapów 1–5 wciąż czeka, AQUA stawia zgłoszenie na początku kolejki, mówi, który etap idzie najpierw, i go uruchamia. |
+| `/aqua <twój pomysł>` | W pustym folderze: startuje Discover z twoim pomysłem. |
+| `/aqua <zmiana>` | W skonfigurowanym projekcie: przekazuje zgłoszenie do pętli funkcji. Jeśli któryś z etapów od Discover do Agents wciąż czeka, AQUA stawia zgłoszenie na początku kolejki, mówi, który etap idzie najpierw, i go uruchamia. |
 | `/aqua queue <a>; <b>; <c>` | Ocenia rozmiar każdego zgłoszenia, zapisuje je po kolei w kolejce funkcji, pokazuje kolejkę i przerabia ją od góry. |
 | `/aqua status` | Pokazuje postęp projektu i niczego nie zmienia. |
 | `/aqua <etap>` | Uruchamia ten etap jeszcze raz, nawet jeśli był już zrobiony. Ponowne uruchomienie zmienia jego decyzje i nie kasuje późniejszych etapów. |
@@ -58,9 +58,9 @@ Kolejka ma znaczenie dla testów. Pełny zestaw e2e idzie po co trzeciej dużej 
 
 Do kolejki wrócisz przez `/aqua` albo `/aqua next`. Pozycja, która kontynuuje istniejącą specyfikację Spec Kit, nie zakłada nowej, tylko bierze jej niezakończone zadania.
 
-## Istniejący projekt: adapt i discard
+## Istniejący projekt: Adapt i discard
 
-W folderze z kodem, ale bez stanu AQUA, `/aqua` uruchamia etap 0. Argument, który opisuje pracę, staje się pierwszym zadaniem:
+W folderze z kodem, ale bez stanu AQUA, `/aqua` uruchamia etap Adapt. Argument, który opisuje pracę, staje się pierwszym zadaniem:
 
 ```text
 /aqua dodaj limit zapytań do publicznego API
@@ -72,11 +72,11 @@ Konfiguracja trafia na gałąź `aqua/adapt`. Dopóki ta gałąź istnieje i nie
 /aqua discard
 ```
 
-`discard` usuwa tymczasowe kopie, które zostały po przejęciu, i kasuje gałąź `aqua/adapt`. Jeśli takiej gałęzi nie ma, AQUA mówi, że nie ma czego odrzucać. Ta komenda nigdy nie jest zgłoszeniem funkcji. Szczegóły: [istniejący projekt](/pl/docs/existing-project) i [adapt](/pl/docs/stages/adapt).
+`discard` usuwa tymczasowe kopie, które zostały po przejęciu, i kasuje gałąź `aqua/adapt`. Jeśli takiej gałęzi nie ma, AQUA mówi, że nie ma czego odrzucać. Ta komenda nigdy nie jest zgłoszeniem funkcji. Szczegóły: [istniejący projekt](/pl/docs/existing-project) i [Adapt](/pl/docs/stages/adapt).
 
 ## Rozszerzenie o tracker
 
-Synchronizacja z Jirą i Trello to opcjonalny skill `aqua-tracker` z własnymi argumentami: `setup`, `off`, `sync <feature id>` i `status`. `off` wyłącza synchronizację i zostawia istniejące zgłoszenia w spokoju. `sync <feature id>` ponawia aktualizacje trackera, które nie przeszły w trakcie pracy nad funkcją. Zobacz [tracker](/pl/docs/stages/tracker).
+Synchronizacja z Jirą i Trello to opcjonalny skill `aqua-tracker` z własnymi argumentami: `setup`, `off`, `sync <feature id>` i `status`. `off` wyłącza synchronizację i zostawia istniejące zgłoszenia w spokoju. `sync <feature id>` ponawia aktualizacje trackera, które nie przeszły w trakcie pracy nad funkcją. Zobacz [Tracker](/pl/docs/stages/tracker).
 
 <Callout type="info">
 Żadna z tych komend sama nie robi pusha, wdrożenia ani zgłoszeń w trackerze. Na te czynności potrzebna jest twoja zgoda albo stałe pozwolenie zapisane dla tej jednej czynności.

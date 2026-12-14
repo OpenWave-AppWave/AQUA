@@ -1,5 +1,6 @@
 ---
 title: Czym jest AQUA
+seoTitle: "Czym jest AQUA i jak działa w Claude Code"
 description: AQUA to wtyczka do Claude Code, która prowadzi projekt od pomysłu albo od istniejącego kodu do przetestowanych funkcji, etap po etapie.
 icon: BookOpen
 ---
@@ -23,24 +24,24 @@ Wystarczy, że zapamiętasz jedną komendę: `/aqua`. Czyta plik `.aqua/state.js
 
 ```mermaid
 flowchart TD
-    start(["/aqua"]) -- nowy projekt --> s1["1. Discover<br/>cel, problem, stack"]
-    start -- istniejący kod --> s0["0. Adapt<br/>przegląd, bezpieczne kontrole, kolejka"]
-    s1 --> s2["2. Deploy<br/>Docker, hosting, dostęp"]
-    s2 --> s3["3. Init<br/>scaffold, cold start"]
-    s3 --> s4["4. Toolkit<br/>paczki, skille, MCP"]
+    start(["/aqua"]) -- nowy projekt --> s1["Discover<br/>cel, problem, stack"]
+    start -- istniejący kod --> s0["Adapt<br/>przegląd, bezpieczne kontrole, kolejka"]
+    s1 --> s2["Deploy<br/>Docker, hosting, dostęp"]
+    s2 --> s3["Init<br/>scaffold, cold start"]
+    s3 --> s4["Toolkit<br/>paczki, skille, MCP"]
     s0 --> s4
-    s4 --> s5["5. Agents<br/>subagenci projektu"]
-    s5 --> size{"6. Feature<br/>mała czy duża?"}
+    s4 --> s5["Agents<br/>subagenci projektu"]
+    s5 --> size{"Feature<br/>mała czy duża?"}
     size -- mała --> lean["Ponytail, kontrola diffa<br/>lint, unit, smoke"]
     size -- duża --> full["Research, Spec Kit,<br/>bramka bezpieczeństwa, testy"]
     lean --> more{"Coś jeszcze w kolejce?"}
     full --> more
     more -- "tak, następna pozycja" --> size
-    more -. "nie, gdy poprosisz" .-> s7["7. Finalize<br/>CLAUDE.md, AGENTS.md, README"]
+    more -. "nie, gdy poprosisz" .-> s7["Finalize<br/>CLAUDE.md, AGENTS.md, README"]
     full -. opcjonalnie .-> tracker["Tracker<br/>Jira albo Trello"]
 ```
 
-Etapy od 1 do 5 idą raz, po kolei. Etap 6, czyli [pętla funkcji](/pl/docs/concepts/feature-loop), powtarza się przy każdej zmianie. Etap 7 spisuje instrukcje i dokumentację projektu na podstawie tego, co powstało. Rusza, gdy wpiszesz `/aqua finalize` albo gdy wymaga tego funkcja. Istniejący projekt zaczyna od etapu 0 zamiast etapów 1–3. Każdy etap opisuje [przegląd etapów](/pl/docs/stages).
+Etapy od Discover do Agents idą raz, po kolei. Etap Feature, czyli [pętla funkcji](/pl/docs/concepts/feature-loop), powtarza się przy każdej zmianie. Etap Finalize spisuje instrukcje i dokumentację projektu na podstawie tego, co powstało. Rusza, gdy wpiszesz `/aqua finalize` albo gdy wymaga tego funkcja. Istniejący projekt zaczyna od etapu Adapt zamiast etapów Discover, Deploy i Init. Każdy etap opisuje [przegląd etapów](/pl/docs/stages).
 
 ## Na czym opiera się AQUA
 

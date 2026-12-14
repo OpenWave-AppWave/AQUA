@@ -5,7 +5,7 @@ description: Skille do designu, które projekt z interfejsem dostaje domyślnie,
 icon: AppWindow
 ---
 
-Projekt z interfejsem użytkownika domyślnie dostaje zestaw skilli do designu. Dotyczy to każdego projektu, którego `project.type` w [pliku stanu](/pl/docs/concepts/state) to `web`, `mobile` albo `desktop`. Możesz z nich zrezygnować w [etapie toolkit](/pl/docs/stages/toolkit), ale domyślnie są włączone.
+Projekt z interfejsem użytkownika domyślnie dostaje zestaw skilli do designu. Dotyczy to każdego projektu, którego `project.type` w [pliku stanu](/pl/docs/concepts/state) to `web`, `mobile` albo `desktop`. Możesz z nich zrezygnować w [etapie Toolkit](/pl/docs/stages/toolkit), ale domyślnie są włączone.
 
 ## Skille do designu
 
@@ -23,7 +23,7 @@ AQUA najpierw sprawdza, co masz zainstalowane w sesji, a zanim zaproponuje insta
 
 `DESIGN.md` to design system projektu w jednym pliku: kierunek wizualny i jego tokeny dla koloru, typografii, odstępów, zaokrągleń i ruchu. Każda funkcja z UI powstaje według niego.
 
-[Etap 3](/pl/docs/stages/init) zostawia zastępczy plik `DESIGN.md`. Gdy etap toolkit potwierdzi skille do designu, AQUA pisze właściwy plik:
+[Etap Init](/pl/docs/stages/init) zostawia zastępczy plik `DESIGN.md`. Gdy etap Toolkit potwierdzi skille do designu, AQUA pisze właściwy plik:
 
 - **Nowy kierunek.** AQUA najpierw pyta o ograniczenia marki, na przykład kolory, fonty albo istniejący design system. Przegląda opcje w `ui-ux-pro-max`, a potem ustala jeden kierunek za pomocą `frontend-design` albo `impeccable`.
 - **Istniejący projekt.** Gdy projekt ma już motyw, tokeny albo bibliotekę komponentów, AQUA spisuje `DESIGN.md` z tego, co jest, zamiast wybierać nowy kierunek.
@@ -32,7 +32,7 @@ AQUA najpierw sprawdza, co masz zainstalowane w sesji, a zanim zaproponuje insta
 
 AQUA buduje według `DESIGN.md` i nie wymyśla nowych tokenów w trakcie funkcji. Jeśli funkcja potrzebuje nowego tokena, najpierw trafia on do `DESIGN.md`.
 
-Jeśli projekt ma agenta `designer`, którego [etap 5](/pl/docs/stages/agents) tworzy w projektach z UI, to on buduje i przegląda interfejs według `DESIGN.md` przy użyciu skilli do designu. Etap 5 pyta, czy designer przegląda każdą zmianę w UI, czy tylko duże funkcje.
+Jeśli projekt ma agenta `designer`, którego [etap Agents](/pl/docs/stages/agents) tworzy w projektach z UI, to on buduje i przegląda interfejs według `DESIGN.md` przy użyciu skilli do designu. Etap Agents pyta, czy designer przegląda każdą zmianę w UI, czy tylko duże funkcje.
 
 [Małą zmianę](/pl/docs/concepts/feature-loop) w UI AQUA sprawdza w przeglądarce według `DESIGN.md`.
 

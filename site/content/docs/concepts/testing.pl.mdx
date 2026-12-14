@@ -31,7 +31,7 @@ W dużej funkcji testy idą przez agenta `test-runner`, jeśli projekt go ma. Po
 
 ### Testy smoke
 
-Testy smoke to mały, szybki zestaw. Sprawdza, że aplikacja startuje, a jej najważniejsze ścieżki odpowiadają. Cel: poniżej minuty. Pierwszy taki test pisze [etap 3](/pl/docs/stages/init) na podstawie cold startu.
+Testy smoke to mały, szybki zestaw. Sprawdza, że aplikacja startuje, a jej najważniejsze ścieżki odpowiadają. Cel: poniżej minuty. Pierwszy taki test pisze [etap Init](/pl/docs/stages/init) na podstawie cold startu.
 
 | Typ projektu | Co sprawdzają testy smoke |
 |--------------|---------------------------|
@@ -70,7 +70,7 @@ Mała zmiana dodaje albo poprawia test, gdy dotyka logiki, która może się zep
 
 ## Kontrole w przejętym projekcie
 
-Gdy [etap 0](/pl/docs/stages/adapt) przejmuje istniejący projekt, raz uruchamia twoje polecenia w tymczasowej kopii i zapisuje w `checks`, jak zachowało się każde z nich. Każdy status znaczy dla kolejnych funkcji co innego:
+Gdy [etap Adapt](/pl/docs/stages/adapt) przejmuje istniejący projekt, raz uruchamia twoje polecenia w tymczasowej kopii i zapisuje w `checks`, jak zachowało się każde z nich. Każdy status znaczy dla kolejnych funkcji co innego:
 
 | Status | Co się dzieje w funkcji |
 |--------|-------------------------|
@@ -83,11 +83,11 @@ Znane błędy są dopasowywane po nazwie testu, a w lincie po pliku, regule i ko
 
 Gdy kontrola ze znanymi błędami przejdzie w całości, AQUA ustawia ją na `pass`. Funkcja, która dodaje albo zmienia polecenie, uruchamia je i zapisuje jego prawdziwy status. Ustawione polecenie idzie zawsze, nawet jeśli starszy wpis mówi `not run: not set up`.
 
-W etapie 0 decydujesz, co zrobić ze znanymi błędami. Możesz je naprawić najpierw, jako małe zmiany na początku kolejki, albo zostawić. Zostawione są tolerowane, ale nowe błędy dalej blokują.
+W etapie Adapt decydujesz, co zrobić ze znanymi błędami. Możesz je naprawić najpierw, jako małe zmiany na początku kolejki, albo zostawić. Zostawione są tolerowane, ale nowe błędy dalej blokują.
 
 ### Kontrole przed zmianą
 
-Etap 0 mierzył `checks` w czystej kopii gałęzi głównej, bez plików env, chyba że plan uruchomienia je skopiował. Twój własny folder może zachowywać się inaczej.
+Etap Adapt mierzył `checks` w czystej kopii gałęzi głównej, bez plików env, chyba że plan uruchomienia je skopiował. Twój własny folder może zachowywać się inaczej.
 
 Dlatego przed pierwszą edycją pierwszej funkcji po przejęciu AQUA raz uruchamia u ciebie każdą kontrolę o statusie `pass`. Kontrola, która pada tam jeszcze przed jakąkolwiek zmianą, pada przez środowisko. AQUA mówi o tym i pyta, czy naprawić środowisko, czy zapisać kontrolę jako `known failures`.
 
@@ -95,7 +95,7 @@ Dlatego przed pierwszą edycją pierwszej funkcji po przejęciu AQUA raz urucham
 
 Przejęty projekt zapisuje też `checkEnv`. Ustawia `CI=true` i daje pustą wartość każdemu kluczowi, który wskazuje zdalny host albo zawiera rozpoznany token. Dzięki temu test nie dosięgnie zdalnej bazy ani usługi z twoimi prawdziwymi kluczami.
 
-Te klucze AQUA znajduje skryptem, który czyta pliki env i wypisuje nazwy kluczy oraz hostów, nigdy wartości. Plan uruchomienia wymienia je, zanim cokolwiek ruszy, a podsumowanie etapu 0 podaje je jeszcze raz.
+Te klucze AQUA znajduje skryptem, który czyta pliki env i wypisuje nazwy kluczy oraz hostów, nigdy wartości. Plan uruchomienia wymienia je, zanim cokolwiek ruszy, a podsumowanie etapu Adapt podaje je jeszcze raz.
 
 `checkEnv` dotyczy każdego polecenia projektu, które uruchamia sesja albo agent, nie tylko kontroli. Obejmuje serwery deweloperskie, migracje, seedy, generatory kodu i skrypty.
 

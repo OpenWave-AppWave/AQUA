@@ -46,13 +46,13 @@ Jeśli przy przejmowaniu projektu hook commita odrzuci pliki AQUA, AQUA pokazuje
 
 Założenie repozytorium na remote i push wychodzą poza twój komputer, więc wymagają twojej zgody. `git.autoPush` to stała zgoda na push i na nic więcej.
 
-- **Nowy projekt.** Po pierwszym commicie [etap 3](/pl/docs/stages/init) pyta, czy założyć remote i zrobić push: u jakiego dostawcy, z jaką widocznością i pod jaką nazwą. Zapisuje odpowiedź, także to, czy AQUA może później robić push sama. Po pierwszym pushu ustawia `origin/HEAD`, którego potrzebuje `/security-review`.
+- **Nowy projekt.** Po pierwszym commicie [etap Init](/pl/docs/stages/init) pyta, czy założyć remote i zrobić push: u jakiego dostawcy, z jaką widocznością i pod jaką nazwą. Zapisuje odpowiedź, także to, czy AQUA może później robić push sama. Po pierwszym pushu ustawia `origin/HEAD`, którego potrzebuje `/security-review`.
 - **Zamknięcie funkcji.** AQUA robi push albo otwiera pull request tylko wtedy, gdy pozwala na to `git.autoPush` albo gdy o to poprosisz.
 - **Agenci projektu.** Żaden subagent nie robi pusha. To zostaje w głównej sesji i u ciebie.
 
 ## Gałąź `aqua/adapt`
 
-[Etap 0](/pl/docs/stages/adapt) robi całą konfigurację na jednej gałęzi, `aqua/adapt`, a twojej bieżącej gałęzi nie rusza. Na końcu pyta, co zrobić z gałęzią:
+[Etap Adapt](/pl/docs/stages/adapt) robi całą konfigurację na jednej gałęzi, `aqua/adapt`, a twojej bieżącej gałęzi nie rusza. Na końcu pyta, co zrobić z gałęzią:
 
 - **Scalić teraz** – tylko gdy `git.landing` to `direct`. AQUA scala z `--ff-only`. Jeśli gałąź główna przesunęła się od czasu przebiegu, AQUA najpierw robi rebase `aqua/adapt` na nią.
 - **Otworzyć pull request** – gdy `git.landing` to `pr` i remote jest ustawiony. AQUA robi push gałęzi i otwiera pull request tylko po twoim „tak”.

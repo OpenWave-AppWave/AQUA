@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Inter, JetBrains_Mono } from 'next/font/google';
-import { NotFoundView } from '@/components/not-found-view';
+import { NotFoundView, notFoundTitle } from '@/components/not-found-view';
 import { i18n } from '@/lib/i18n';
 import './global.css';
 
@@ -11,7 +11,7 @@ const mono = JetBrains_Mono({ subsets: ['latin', 'latin-ext'], variable: '--font
 const themeScript = `try{var t=localStorage.getItem('theme');if(t==='light'||(t==='system'&&matchMedia('(prefers-color-scheme: light)').matches)){var d=document.documentElement;d.classList.replace('dark','light');d.style.colorScheme='light'}}catch(e){}`;
 
 export const metadata: Metadata = {
-  title: 'Page not found | AQUA',
+  title: notFoundTitle(i18n.defaultLanguage),
   robots: { index: false },
 };
 

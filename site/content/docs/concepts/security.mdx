@@ -34,7 +34,7 @@ AQUA fixes every high and critical finding before the feature closes, and runs t
 
 ### Where each step runs
 
-If the project has a `security-reviewer` agent, created in [stage 5](/docs/stages/agents), it runs `differential-review` and the dependency audit. The main session runs the other two steps:
+If the project has a `security-reviewer` agent, created in the [Agents stage](/docs/stages/agents), it runs `differential-review` and the dependency audit. The main session runs the other two steps:
 
 - The Trail of Bits `semgrep` skill asks you to approve its scan plan, and a subagent cannot ask you anything.
 - `/security-review` is the independent second pass, so it does not run in the agent that did the first.
@@ -43,13 +43,13 @@ The security reviewer does not edit source files. It reports each finding with i
 
 ### When `/security-review` cannot run
 
-`/security-review` compares the current branch with the default branch on `origin`, so it needs `origin/HEAD` and committed work. AQUA commits the feature's work first. If `origin/HEAD` is missing and a remote exists, it runs `git remote set-head origin <default branch>`. [Stage 3](/docs/stages/init) does this after the first push of a new project.
+`/security-review` compares the current branch with the default branch on `origin`, so it needs `origin/HEAD` and committed work. AQUA commits the feature's work first. If `origin/HEAD` is missing and a remote exists, it runs `git remote set-head origin <default branch>`. [Init](/docs/stages/init) does this after the first push of a new project.
 
 If there is no remote, or the review reports no changes although the feature changed code, AQUA reviews the feature's own diff by hand, including every new untracked file. The summary then says that `/security-review` did not cover the feature, and why.
 
 ## Security skills by phase
 
-AQUA uses what is installed in your session first and proposes the rest in the [toolkit stage](/docs/stages/toolkit). It reads each skill's source before proposing it and names the repository it comes from. You approve every install.
+AQUA uses what is installed in your session first and proposes the rest in the [Toolkit stage](/docs/stages/toolkit). It reads each skill's source before proposing it and names the repository it comes from. You approve every install.
 
 | Phase | Skill | Source | What it does |
 |-------|-------|--------|--------------|
@@ -66,9 +66,9 @@ AQUA uses what is installed in your session first and proposes the rest in the [
 
 If a skill is missing and you decline to install it, AQUA does the same check by hand, at lower depth, and says that it was done by hand.
 
-The toolkit stage asks which parts of this stack run on every feature and which only before a release, and whether you want dynamic testing with Strix. Dynamic testing only ever targets your project's own local or staging environment, never production and never a third party. AQUA confirms the target URL with you before the first run.
+The Toolkit stage asks which parts of this stack run on every feature and which only before a release, and whether you want dynamic testing with Strix. Dynamic testing only ever targets your project's own local or staging environment, never production and never a third party. AQUA confirms the target URL with you before the first run.
 
-[Stage 3](/docs/stages/init) also adds secret scanning to a new project (`gitleaks` as a pre-commit hook or a CI job) and turns on dependency update alerts on the remote when there is one.
+[Init](/docs/stages/init) also adds secret scanning to a new project (`gitleaks` as a pre-commit hook or a CI job) and turns on dependency update alerts on the remote when there is one.
 
 ## Secrets
 
@@ -95,7 +95,7 @@ AQUA offers three ways, in this order:
 - Before writing any secret to disk, AQUA confirms that git ignores the target file. In a folder with no git repository yet, it writes `.gitignore` first.
 - A secret never goes into a tracked file, a commit, a spec, the [state file](/docs/concepts/state), a tracker issue, a log line or a command shown in the chat. AQUA never prints one back, and passes secrets to commands through the environment, not as arguments.
 - AQUA asks for the narrowest token that does the job: scoped to a project or resource, with an expiry where the provider offers one. It says which scopes it needs and why.
-- It asks only for the services the project will use, as decided in [stage 2](/docs/stages/deploy), in one request with the variable name for each. You can skip any of them. For a skipped service, AQUA prepares the config and hands you the remaining manual steps.
+- It asks only for the services the project will use, as decided in [Deploy](/docs/stages/deploy), in one request with the variable name for each. You can skip any of them. For a skipped service, AQUA prepares the config and hands you the remaining manual steps.
 - Variable names go into `deploy.secretNames` and, without values, into a committed `.env.example`.
 - AQUA checks access with a read-only call, such as `whoami` or listing projects, before relying on it, and reports connected accounts by service name only.
 - Anything that creates billable resources, changes DNS or deploys to production needs your go-ahead at the time, unless `deploy.autoDeploy` is true.

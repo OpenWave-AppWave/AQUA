@@ -1,5 +1,6 @@
 ---
 title: Install AQUA in Claude Code
+seoTitle: "Install AQUA in Claude Code: marketplace or by hand"
 description: Claude Code plugin setup for AQUA. Install from the marketplace or copy the skills by hand, check the prerequisites, and share the plugin with your team.
 icon: Download
 ---
@@ -39,14 +40,14 @@ cp -R AQUA/plugins/aqua/skills/* ~/.claude/skills/
 
 ## What AQUA expects
 
-You need the tools below. If uv or Ponytail is missing, AQUA asks before installing it, and the toolkit stage offers MCP servers. Install the rest yourself.
+You need the tools below. If uv or Ponytail is missing, AQUA asks before installing it, and the Toolkit stage offers MCP servers. Install the rest yourself.
 
 - Git, and the runtime for the stack you choose
 - [`uv`](https://docs.astral.sh/uv/) for the Spec Kit CLI (`specify`), and for joining separate repositories
 - Python 3 and bash, for adapting an existing project
 - [Ponytail](https://github.com/DietrichGebert/ponytail), installed from `DietrichGebert/ponytail`
 - Docker, if you choose to containerize
-- For the tracker extension: the Atlassian MCP server (Jira) or a Trello MCP server
+- For the Tracker extension: the Atlassian MCP server (Jira) or a Trello MCP server
 
 You do not need to install Spec Kit yourself. AQUA runs its CLI through `uvx` at a pinned release, so nothing is installed globally. If Ponytail is missing when a project is set up, AQUA asks you to install it:
 

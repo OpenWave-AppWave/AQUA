@@ -1,7 +1,7 @@
 ---
 title: Discover
 seoTitle: "Discover stage: goal, users and stack choice"
-description: Stage 1. AQUA pins down the goal, the problem and the users, then proposes a stack from your preferences or from its own research.
+description: AQUA pins down the goal, the problem and the users, then proposes a stack from your preferences or from its own research.
 icon: Compass
 ---
 
@@ -9,7 +9,7 @@ Discover decides what you are building and for whom, before any technology is ch
 
 ## When it runs
 
-`/aqua` starts discover in a folder that has no code and no state file, and passes along any idea you typed after it:
+`/aqua` starts Discover in a folder that has no code and no state file, and passes along any idea you typed after it:
 
 ```text
 /aqua I want to build <your idea>
@@ -66,7 +66,7 @@ Your answers are recorded in the state file under this stage. The file format is
 
 ## What it will not do
 
-Discover does not make the stack final. The stack stays `proposed` until [stage 3](/docs/stages/init), after the deployment target is known, because hosting can change the answer. Apart from `.aqua/state.json`, discover creates nothing in your project, and it never locks in a technology you have not chosen.
+Discover does not make the stack final. The stack stays `proposed` until [Init](/docs/stages/init), after the deployment target is known, because hosting can change the answer. Apart from `.aqua/state.json`, Discover creates nothing in your project, and it never locks in a technology you have not chosen.
 
 ## Next stage
 
@@ -74,6 +74,6 @@ AQUA sums up the definition and the proposed stack in a few lines and continues 
 
 ## In an adapted project
 
-When the project came in through [stage 0](/docs/stages/adapt), the stack is whatever the code already uses. Discover then revises only the project definition and keeps `stack.status` at `final`. A stack change in an adapted project is a feature, not a decision made here.
+When the project came in through [Adapt](/docs/stages/adapt), the stack is whatever the code already uses. Discover then revises only the project definition and keeps `stack.status` at `final`. A stack change in an adapted project is a feature, not a decision made here.
 
-In that case discover writes only `project`, leaves `stack` as it is, and stops instead of continuing to deploy.
+In that case Discover writes only `project`, leaves `stack` as it is, and stops instead of continuing to Deploy.

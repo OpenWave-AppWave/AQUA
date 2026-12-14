@@ -1,6 +1,6 @@
 ---
 title: FAQ
-seoTitle: "AQUA FAQ: cost, secrets and existing code"
+seoTitle: "FAQ: cost, secrets and existing code"
 description: Answers about AQUA on existing projects, cost, spec-driven development, prerequisites, pushing and deploying, secrets, skipping stages and Jira or Trello.
 icon: CircleQuestionMark
 ---
@@ -12,7 +12,7 @@ Short answers to the questions people ask before and during their first AQUA pro
 <Accordions>
 <Accordion title="Does AQUA work on an existing project?">
 
-Yes. Run `/aqua` in a folder that already has code and AQUA starts stage 0, adapt, in place of stages 1 to 3. It reads the project, runs your own install, lint, build and tests in a temporary copy of your default branch, and puts its setup on a separate branch, `aqua/adapt`.
+Yes. Run `/aqua` in a folder that already has code and AQUA starts Adapt in place of Discover, Deploy and Init. It reads the project, runs your own install, lint, build and tests in a temporary copy of your default branch, and puts its setup on a separate branch, `aqua/adapt`.
 
 Your code, CI, deploy and instruction files stay as they are. Fixes and missing tooling become queued features instead of changes made during setup. See [Existing project](/docs/existing-project).
 
@@ -56,7 +56,7 @@ When adapting an existing project, AQUA reads env files only through a script th
 </Accordion>
 <Accordion title="Can I skip a stage?">
 
-AQUA does not skip a stage silently. A stage that does not apply, such as deploy for a library, is marked skipped with a one-line reason. In an adapted project you can put off the toolkit and agents stages and run them later with `/aqua toolkit` or `/aqua agents`.
+AQUA does not skip a stage silently. A stage that does not apply, such as Deploy for a library, is marked skipped with a one-line reason. In an adapted project you can put off the Toolkit and Agents stages and run them later with `/aqua toolkit` or `/aqua agents`.
 
 You cannot skip the checks that close a feature. A large feature does not skip the Spec Kit gates, and nothing is closed on a red test run. You can overrule how AQUA sizes a request, and you can run any stage again by name to revise its decisions. See [Commands](/docs/commands).
 
@@ -72,7 +72,7 @@ When it is on, each large feature gets a parent issue plus an item for each of i
 
 Nothing without your approval. Spec Kit runs through `uvx`, so it is not installed globally. Outside the project, AQUA may ask to install `uv` if it is missing and the Ponytail plugin.
 
-Skills and plugins from the toolkit stage are installed at the scope you choose. AQUA tells you when a scope, such as user scope, reaches every project on your machine, and uses it only with your yes. MCP servers are added at project scope, or at local scope when only you work through AQUA. See [Toolkit](/docs/stages/toolkit).
+Skills and plugins from the Toolkit stage are installed at the scope you choose. AQUA tells you when a scope, such as user scope, reaches every project on your machine, and uses it only with your yes. MCP servers are added at project scope, or at local scope when only you work through AQUA. See [Toolkit](/docs/stages/toolkit).
 
 </Accordion>
 <Accordion title="Which languages and stacks does AQUA support?">

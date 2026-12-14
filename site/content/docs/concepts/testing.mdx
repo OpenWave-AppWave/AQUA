@@ -31,7 +31,7 @@ In a large feature, the tests run through the `test-runner` agent where the proj
 
 ### Smoke tests
 
-Smoke tests are a small, fast set that proves the app starts and its critical paths respond. The target is under a minute. [Stage 3](/docs/stages/init) writes the first one from the cold start.
+Smoke tests are a small, fast set that proves the app starts and its critical paths respond. The target is under a minute. [Init](/docs/stages/init) writes the first one from the cold start.
 
 | Project type | What the smoke tests cover |
 |--------------|----------------------------|
@@ -68,7 +68,7 @@ A small change adds or adjusts a test when it touches logic that can break. In a
 
 ## Checks in an adapted project
 
-When [stage 0](/docs/stages/adapt) adapts an existing project, it runs your commands once in a temporary copy and records in `checks` how each one behaved. Each status means something different for later features:
+When [Adapt](/docs/stages/adapt) adapts an existing project, it runs your commands once in a temporary copy and records in `checks` how each one behaved. Each status means something different for later features:
 
 | Status | What happens in a feature |
 |--------|---------------------------|
@@ -81,11 +81,11 @@ Failures are matched by test name, or for lint by file, rule and message, never 
 
 When a check with known failures passes fully, AQUA sets it to `pass`. A feature that sets up or changes a command runs it and records its real status. A command that is set always runs, whatever an older `not run: not set up` says.
 
-During stage 0 you choose what to do with known failures: fix them first, as small changes at the top of the queue, or leave them. Left ones are tolerated, and new failures still block.
+During Adapt you choose what to do with known failures: fix them first, as small changes at the top of the queue, or leave them. Left ones are tolerated, and new failures still block.
 
 ### Before-checks
 
-Stage 0 measured `checks` in a clean copy of your default branch, without env files unless the Run plan copied them in. Your own folder can behave differently.
+Adapt measured `checks` in a clean copy of your default branch, without env files unless the Run plan copied them in. Your own folder can behave differently.
 
 So before the first edit of the first feature after adapting, AQUA runs every `pass` check once in your folder. A check that fails there before any change fails because of the environment. AQUA says so and asks whether to fix the environment or record the check as `known failures`.
 
@@ -93,7 +93,7 @@ So before the first edit of the first feature after adapting, AQUA runs every `p
 
 An adapted project also records `checkEnv`. It sets `CI=true` and gives an empty value to every key that points at a remote host or holds a known token, so a test run cannot reach a remote database or service with your real keys.
 
-AQUA finds those keys with a script that reads your env files and prints key names and host names, never values. The Run plan lists the keys before anything runs, and the final summary of stage 0 names them again.
+AQUA finds those keys with a script that reads your env files and prints key names and host names, never values. The Run plan lists the keys before anything runs, and the final summary of Adapt names them again.
 
 `checkEnv` applies to every project command that the session or an agent runs, not only the checks: dev servers, migrations, seeds, code generators and scripts too.
 

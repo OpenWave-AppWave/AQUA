@@ -1,13 +1,13 @@
 ---
 title: Pętla funkcji
-seoTitle: Spec-driven development w Claude Code
+seoTitle: "Pętla funkcji: spec-driven development w Claude Code"
 description: "Pętla funkcji dla Claude Code oparta na GitHub Spec Kit: specyfikacja, plan, zadania, testy i bramka bezpieczeństwa, opcjonalnie z Jirą albo Trello."
 icon: Repeat
 ---
 
 W AQUA spec-driven development oznacza, że duża funkcja dostaje spisaną specyfikację, plan i listę zadań, sprawdzone względem siebie, zanim powstanie jakikolwiek kod. Kod powstaje potem z tych zadań, przechodzi bramkę bezpieczeństwa i testy, a przed zamknięciem funkcji AQUA porównuje go z kryteriami akceptacji ze specyfikacji.
 
-AQUA przechodzi tę pętlę przy każdej zmianie, o którą prosisz w [etapie 6](/pl/docs/stages/feature). Korzysta z trzech istniejących narzędzi: [GitHub Spec Kit](https://github.com/github/spec-kit) daje specyfikację, plan i zadania, [Ponytail](https://github.com/DietrichGebert/ponytail) pilnuje, żeby kodu było mało, a zestaw skilli bezpieczeństwa, w tym [skille Trail of Bits](https://github.com/trailofbits/skills), Semgrep i `/security-review` z Claude Code, sprawdza, czy można to wypuścić.
+AQUA przechodzi tę pętlę przy każdej zmianie, o którą prosisz w [etapie Feature](/pl/docs/stages/feature). Korzysta z trzech istniejących narzędzi: [GitHub Spec Kit](https://github.com/github/spec-kit) daje specyfikację, plan i zadania, [Ponytail](https://github.com/DietrichGebert/ponytail) pilnuje, żeby kodu było mało, a zestaw skilli bezpieczeństwa, w tym [skille Trail of Bits](https://github.com/trailofbits/skills), Semgrep i `/security-review` z Claude Code, sprawdza, czy można to wypuścić.
 
 ## Mała zmiana czy duża funkcja
 
@@ -56,7 +56,7 @@ Każdy krok ma swoje zadanie:
 7. **Przegląd pod kątem nadmiaru.** Na diffie rusza `ponytail-review`, a AQUA usuwa kod, opcje i abstrakcje, których specyfikacja nie wymaga. Praca nad UI dostaje też przegląd designu i dostępności.
 8. **Testy i zamknięcie.** AQUA porównuje wynik z kryteriami akceptacji, robi commit i podsumowuje, co powstało i co odłożono.
 
-Z podłączoną Jirą albo Trello [rozszerzenie trackera](/pl/docs/stages/tracker) zakłada zgłoszenie na starcie funkcji i aktualizuje je aż do zamknięcia.
+Z podłączoną Jirą albo Trello [rozszerzenie Tracker](/pl/docs/stages/tracker) zakłada zgłoszenie na starcie funkcji i aktualizuje je aż do zamknięcia.
 
 ## Kiedy idą testy
 

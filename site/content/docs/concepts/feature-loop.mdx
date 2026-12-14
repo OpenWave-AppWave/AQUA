@@ -1,13 +1,13 @@
 ---
 title: Feature loop
-seoTitle: Spec-driven development with Claude Code
+seoTitle: "Feature loop: spec-driven development in Claude Code"
 description: "A spec-driven feature loop for Claude Code built on GitHub Spec Kit: spec, plan, tasks, tests and a security gate, with optional Jira or Trello sync."
 icon: Repeat
 ---
 
 In AQUA, spec-driven development means a large feature gets a written spec, a plan and a task list, checked against each other, before any code exists. The code is then built from those tasks, passes a security gate and tests, and is checked against the spec's acceptance criteria before the feature closes.
 
-AQUA runs this loop for every change you ask for in [stage 6](/docs/stages/feature). It builds on three existing tools: [GitHub Spec Kit](https://github.com/github/spec-kit) for the spec, plan and tasks, [Ponytail](https://github.com/DietrichGebert/ponytail) for keeping the code small, and a set of security skills, including the [Trail of Bits skills](https://github.com/trailofbits/skills), Semgrep and Claude Code's `/security-review`.
+AQUA runs this loop for every change you ask for in the [Feature stage](/docs/stages/feature). It builds on three existing tools: [GitHub Spec Kit](https://github.com/github/spec-kit) for the spec, plan and tasks, [Ponytail](https://github.com/DietrichGebert/ponytail) for keeping the code small, and a set of security skills, including the [Trail of Bits skills](https://github.com/trailofbits/skills), Semgrep and Claude Code's `/security-review`.
 
 ## Small change or large feature
 
@@ -56,7 +56,7 @@ Each step has a job:
 7. **Review for excess.** `ponytail-review` runs on the diff, and AQUA removes code, options and abstractions the spec does not require. UI work also gets a design and accessibility review.
 8. **Tests and close.** AQUA checks the result against the acceptance criteria, commits, and summarises what was built and what was deferred.
 
-With Jira or Trello connected, the [tracker extension](/docs/stages/tracker) opens an issue when the feature starts and keeps it up to date until it closes.
+With Jira or Trello connected, the [Tracker extension](/docs/stages/tracker) opens an issue when the feature starts and keeps it up to date until it closes.
 
 ## Test cadence
 
