@@ -31,6 +31,20 @@ when the toolkit stage runs, because the ecosystem moves.
 - For a small change, run the gate only when the change touches untrusted
   input, authentication, authorization, secrets, file or network access, or
   dependencies. Otherwise `/security-review` on the diff is enough.
+- `/security-review` compares the current branch with the default branch on
+  `origin` (`git diff origin/HEAD...`). It fails when the repository has no
+  `origin/HEAD`. Its diff holds committed work only, so it is empty when
+  nothing is committed yet or the feature's commits are already on that
+  branch. Before running it, commit the feature's work and check
+  `git rev-parse --verify -q origin/HEAD`. If the ref is missing and a remote
+  exists, run `git remote set-head origin <default branch>`, then run the
+  review. If there is no remote, the ref cannot be set, or the review reports
+  no changes although the feature changed code, review the feature's own diff
+  by hand instead and say in the summary that `/security-review` did not
+  cover the feature and why. For that diff use
+  `git diff <commit the feature started from>`. It shows changes to tracked
+  files only, so also read every new file that `git status --short` lists as
+  untracked.
 - Dynamic testing (Strix, OWASP runs) only ever targets the project's own
   local or staging environment, never production and never a third party.
   Confirm the target URL with the user before the first run.

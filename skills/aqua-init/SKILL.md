@@ -87,9 +87,16 @@ pass succeeds.
 
 Commit the scaffold. Ask whether to create a remote and push (provider,
 visibility, name). Record the answer in `git`, including whether AQUA may push
-on its own later (`git.autoPush`). If the user connected a host in stage 2 and
-allowed it, do a first deployment of the empty app and verify the live URL,
-so that deployment problems surface before there are features.
+on its own later (`git.autoPush`).
+
+After the first push, run `git remote set-head origin <default branch>` and
+confirm it with `git rev-parse --verify origin/HEAD`. A repository started
+with `git init` has no `origin/HEAD` until then, and `/security-review` in the
+feature loop fails without it.
+
+If the user connected a host in stage 2 and allowed it, do a first deployment
+of the empty app and verify the live URL, so that deployment problems surface
+before there are features.
 
 Set `stages.init` to `done`, summarise what exists and how to run it, and
 continue to `aqua-toolkit`.
