@@ -25,7 +25,7 @@ It defines how AQUA asks questions, researches, handles secrets and reports.
 
 | # | Skill | What it does | Minimum questions |
 |---|-------|--------------|-------------------|
-| 0 | `aqua-adapt` | For existing code, in place of stages 1 to 3: survey, a safe run of the project's own checks, Spec Kit and Ponytail, a queue of what is missing. | as needed |
+| 1* | `aqua-adapt` | For existing code, in place of stages 1 to 3: survey, a safe run of the project's own checks, Spec Kit and Ponytail, a queue of what is missing. | as needed |
 | 1 | `aqua-discover` | Goal, problem, users. Stack preferences, or research and recommendations. | as needed |
 | 2 | `aqua-deploy` | Containerize or not, hosting target, access to hosting accounts. Optional by project type. | 3 |
 | 3 | `aqua-init` | Final stack decision, scaffold the repo, Spec Kit and Ponytail, cold start. | as needed |
@@ -37,8 +37,10 @@ It defines how AQUA asks questions, researches, handles secrets and reports.
 
 Stages 1 to 5 run once, in order. Stage 6 repeats for every feature. Stage 7
 runs after the first features land and again whenever conventions change.
-An existing project starts at stage 0 instead of 1 to 3, and its toolkit and
-agents stages ask only as many questions as needed.
+An existing project runs `aqua-adapt` in place of stages 1 to 3, so its path
+is 1 Adapt, 2 Toolkit, 3 Agents, 4 Feature, 5 Finalize (`*` above). Its
+toolkit and agents stages ask only as many questions as needed. When talking
+to the user, number stages along their own path; state keys are stage names.
 
 ## Routing
 

@@ -209,7 +209,7 @@ plugins/aqua/          plugin: do cache pluginów trafia tylko ten folder
     aqua/              router + wspólne pliki (protokół, stan, sekrety,
                        zestaw security, zestaw design, harmonogram testów,
                        konfiguracja Spec Kit, kontrakt API)
-    aqua-adapt/        etap 0 dla istniejących projektów + skrypty
+    aqua-adapt/        etap 1 dla istniejących projektów + skrypty
     aqua-discover/     etap 1
     aqua-deploy/       etap 2
     aqua-init/         etap 3

@@ -203,7 +203,7 @@ plugins/aqua/          the plugin: only this folder goes into the plugin cache
     aqua/              router + shared references (protocol, state, secrets,
                        security stack, design stack, testing cadence,
                        Spec Kit setup, API contract)
-    aqua-adapt/        stage 0 for existing projects + scripts
+    aqua-adapt/        stage 1 for existing projects + scripts
     aqua-discover/     stage 1
     aqua-deploy/       stage 2
     aqua-init/         stage 3
