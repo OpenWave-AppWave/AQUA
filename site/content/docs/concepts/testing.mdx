@@ -48,10 +48,10 @@ The full e2e suite is slow, so AQUA batches it:
 
 ```mermaid
 flowchart TD
-  a["Large feature done"] --> b["largeSinceE2E + 1"]
-  b --> c{"Counter at 3, or no<br/>large feature queued?"}
-  c -- yes --> d["Run the full e2e suite<br/>reset the counter to 0"]
-  c -- no --> e["Defer and say:<br/>full e2e deferred, 2 of 3"]
+    a["Large feature done"] --> b["largeSinceE2E + 1"]
+    b --> c{"Counter at 3, or no<br/>large feature queued?"}
+    c -- yes --> d["Full e2e suite<br/>counter back to 0"]
+    c -- "no, deferred" --> e["AQUA says<br/>full e2e deferred, 2 of 3"]
 ```
 
 - Small changes do not move the counter.

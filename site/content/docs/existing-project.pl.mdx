@@ -31,10 +31,10 @@ Zatwierdzasz dwa plany. Każde inne pytanie dotyczy prawdziwej decyzji o projekc
 
 ```mermaid
 flowchart TD
-    survey["1. Przegląd<br/>Co AQUA znalazła"] --> run["2. Plan uruchomienia<br/>zatwierdzasz"]
-    run --> questions["3. Pytania"]
-    questions --> change["4. Plan zmian<br/>zatwierdzasz"]
-    change --> land["5. Gałąź<br/>i podsumowanie"]
+    survey["Przegląd<br/>Co AQUA znalazła"] --> run["Plan uruchomienia<br/>zatwierdzasz"]
+    run --> questions["Pytania<br/>tylko te, które dotyczą projektu"]
+    questions --> change["Plan zmian<br/>zatwierdzasz"]
+    change --> land["Gałąź i podsumowanie<br/>merge, pull request albo przegląd"]
 ```
 
 <Steps>

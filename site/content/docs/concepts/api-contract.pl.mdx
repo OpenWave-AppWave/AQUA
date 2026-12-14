@@ -137,7 +137,7 @@ Zadania wprowadzają plik kontraktu, wygenerowanego klienta i `commands.contract
 Gdy kontrakt już jest, zmiana API idzie w stałej kolejności:
 
 ```mermaid
-flowchart LR
+flowchart TD
     contract["Zmiana<br/>kontraktu"] --> client["Generowanie<br/>klienta"]
     client --> code["Kod<br/>po obu stronach"]
     code --> check["Sprawdzenie kontraktu<br/>z lintem i typecheck"]

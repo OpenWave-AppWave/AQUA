@@ -80,15 +80,18 @@ AQUA nigdy nie pomija etapu po cichu. Gdy etap nie ma zastosowania, dostaje stat
 
 ```mermaid
 flowchart TD
-    start(["/aqua"]) -- pusty folder --> s1["Discover"]
-    start -- istniejący kod --> s0["Adapt"]
-    s1 --> s2["Deploy"]
-    s2 --> s3["Init"]
-    s3 --> s4["Toolkit"]
-    s0 --> s4
-    s4 --> s5["Agents"]
-    s5 --> s6["pętla funkcji"]
-    s6 -. gdy poprosisz .-> s7["Finalize"]
+    start(["/aqua"]) -- nowy projekt --> s1["1. Discover<br/>cel, problem, stack"]
+    start -- istniejący kod --> adapt["1. Adapt, zamiast 1–3<br/>przegląd, kontrole w kopii,<br/>Spec Kit, kolejka"]
+    s1 --> s2["2. Deploy<br/>Docker, hosting, dostęp do kont"]
+    s2 --> s3["3. Init<br/>finalny stack, scaffold, cold start"]
+    s3 --> s4["Toolkit<br/>paczki, skille, serwery MCP"]
+    adapt -- po scaleniu --> s4
+    s4 --> s5["Agents<br/>subagenci projektu"]
+    s5 --> s6["Feature<br/>pętla dla każdej zmiany"]
+    s6 --> more{"Coś jeszcze w kolejce?"}
+    more -- "tak, następna pozycja" --> s6
+    more -. "nie, gdy poprosisz" .-> s7["Finalize<br/>CLAUDE.md, AGENTS.md, README"]
+    s6 -. "zakłada i aktualizuje zgłoszenia" .-> tracker["Tracker, opcjonalnie<br/>Jira albo Trello"]
 ```
 
 **Nowy projekt.** W pustym folderze opisz, co chcesz zbudować. AQUA przechodzi po kolei przez Discover, Deploy i Init, potem przez Toolkit i Agents, a na końcu przez pętlę funkcji.

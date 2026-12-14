@@ -21,50 +21,55 @@ Opiera się na trzech gotowych narzędziach:
 
 ```mermaid
 flowchart TD
-    start(["/aqua"]) -- nowy projekt --> s1["1. aqua-discover<br/>cel, problem, stack"]
-    start -- istniejący kod --> s0["0. aqua-adapt<br/>przegląd, bezpieczne testy,<br/>Spec Kit, kolejka"]
-    s0 --> s4
-    s1 --> s2["2. aqua-deploy<br/>Docker, hosting, dostęp do kont"]
-    s2 --> s3["3. aqua-init<br/>finalny stack, scaffold, cold start"]
-    s3 --> s4["4. aqua-toolkit<br/>paczki, skille, serwery MCP"]
-    s4 --> s5["5. aqua-agents<br/>agenci projektu"]
-    s5 --> size{"6. aqua-feature<br/>mała czy duża zmiana?"}
+    start(["/aqua"]) -- nowy projekt --> s1["1. Discover<br/>cel, problem, stack"]
+    start -- istniejący kod --> adapt["1. Adapt, zamiast 1–3<br/>przegląd, kontrole w kopii,<br/>Spec Kit, kolejka"]
+    s1 --> s2["2. Deploy<br/>Docker, hosting, dostęp do kont"]
+    s2 --> s3["3. Init<br/>finalny stack, scaffold, cold start"]
+    s3 --> s4["Toolkit<br/>paczki, skille, serwery MCP"]
+    adapt -- po scaleniu --> s4
+    s4 --> s5["Agents<br/>subagenci projektu"]
+    s5 --> s6["Feature<br/>pętla dla każdej zmiany"]
+    s6 --> size{"Mała czy duża?"}
 
-    size -- mała --> lean["Ponytail<br/>kontrola bezpieczeństwa diffa"]
-    lean --> testsS["Lint, unit, smoke"]
-    testsS --> next
+    size -- mała --> sPony["Ponytail<br/>najmniejsza zmiana"]
+    sPony --> sSec["Kontrola bezpieczeństwa<br/>/security-review albo pełna<br/>bramka, gdy zmiana jest ryzykowna"]
+    sSec --> sTests["Testy<br/>lint, typecheck, unit, smoke"]
+    sTests --> sCommit["Commit"]
+    sCommit --> more
 
-    size -- duża --> research["Research<br/>co najmniej 3 pytania"]
-    research --> spec["Spec Kit<br/>specify, clarify, checklist,<br/>plan, tasks, analyze"]
-    spec --> impl["Implementacja z Ponytailem"]
-    impl --> gate["Bramka bezpieczeństwa<br/>differential review, Semgrep,<br/>/security-review"]
-    gate --> review["Przegląd Ponytail<br/>przegląd designu i dostępności"]
-    review --> testsL["Lint, unit, smoke<br/>własne testy e2e funkcji"]
-    testsL --> e2e{"Trzecia duża funkcja<br/>albo pusta kolejka?"}
+    size -- duża --> research["Research<br/>podejście, paczki, ryzyka"]
+    research --> questions["Pytania<br/>co najmniej 3"]
+    questions --> spec["Spec Kit<br/>specify, clarify, checklist,<br/>plan, tasks, analyze"]
+    spec --> impl["Implementacja<br/>z Ponytailem, testy razem z kodem"]
+    impl --> gate["Bramka bezpieczeństwa<br/>differential review, Semgrep,<br/>/security-review,<br/>audyt zależności"]
+    gate --> review["Przegląd pod kątem nadmiaru<br/>ponytail-review, design<br/>i dostępność"]
+    review --> tests["Testy<br/>lint, typecheck, unit, smoke,<br/>własne testy e2e funkcji"]
+    tests --> e2e{"Trzecia duża funkcja albo<br/>brak dużej funkcji w kolejce?"}
     e2e -- tak --> full["Pełne testy e2e"]
-    e2e -- nie --> next
-    full --> next{"Coś jeszcze w kolejce?"}
+    e2e -- "nie, odłożone" --> close
+    full --> close["Zamknięcie<br/>kryteria akceptacji, commit,<br/>plik stanu"]
+    close --> more{"Coś jeszcze w kolejce?"}
 
-    next -- tak --> size
-    next -- nie --> s7["7. aqua-finalize<br/>CLAUDE.md, AGENTS.md, README"]
+    more -- "tak, następna pozycja" --> s6
+    more -. "nie, gdy poprosisz" .-> s7["Finalize<br/>CLAUDE.md, AGENTS.md, README"]
 
-    research -. "zakłada zgłoszenie" .-> tracker["aqua-tracker, opcjonalnie<br/>Jira albo Trello"]
-    testsL -. "aktualizuje status" .-> tracker
+    questions -. "zakłada zgłoszenie" .-> tracker["Tracker, opcjonalnie<br/>Jira albo Trello"]
+    close -. "aktualizuje zgłoszenie" .-> tracker
 ```
 
 ## Etapy
 
-| # | Skill | Co się dzieje | Minimum pytań |
-|---|-------|---------------|:-:|
-| 0 | `aqua-adapt` | Dla projektu, który ma już kod, zamiast etapów 1–3. AQUA czyta projekt, bezpiecznie uruchamia jego własne testy i narzędzia, na jednej gałęzi dodaje Spec Kit i swoje pliki, a to, czego brakuje, wpisuje do kolejki. | wg potrzeb |
-| 1 | `aqua-discover` | Określasz cel i problem. Jeśli masz preferencje co do technologii, AQUA je przyjmuje. Jeśli nie, robi research, rekomenduje, a Ty wybierasz. | wg potrzeb |
-| 2 | `aqua-deploy` | Docker czy nie, gdzie aplikacja będzie działać i dostęp do Twoich kont hostingowych, żeby AQUA mogła wszystko skonfigurować za Ciebie. Pomijany w projektach, których się nie wdraża, na przykład w bibliotece. | 3 |
-| 3 | `aqua-init` | Zatwierdzasz finalny stack. AQUA tworzy scaffold repo, dodaje Spec Kit, Ponytail, testy i kontenery, a potem robi cold start, żeby sprawdzić, że całość działa. | wg potrzeb |
-| 4 | `aqua-toolkit` | AQUA szuka podstawowych paczek, skilli, pluginów i serwerów MCP potrzebnych w tym projekcie. Wybierasz Ty. | 5 |
-| 5 | `aqua-agents` | AQUA tworzy mały zespół agentów projektu i każdemu przypisuje skille, których potrzebuje. | 3 |
-| 6 | `aqua-feature` | Pętla budowania funkcji. Powtarza się przy każdej zmianie. | 3 na dużą funkcję |
-| 7 | `aqua-finalize` | AQUA spisuje CLAUDE.md, AGENTS.md, README i rejestr decyzji na podstawie tego, co powstało. W przejętym projekcie aktualizuje tylko `.aqua/AQUA.md`, chyba że poprosisz o więcej. | wg potrzeb |
-| + | `aqua-tracker` | Opcjonalny. Synchronizuje duże funkcje z Jirą albo Trello. | wg potrzeb |
+| Nowy projekt | Istniejący kod | Skill | Co się dzieje | Minimum pytań |
+|:-:|:-:|-------|---------------|:-:|
+| 1 | – | `aqua-discover` | Określasz cel i problem. Jeśli masz preferencje co do technologii, AQUA je przyjmuje. Jeśli nie, robi research, rekomenduje, a Ty wybierasz. | wg potrzeb |
+| 2 | – | `aqua-deploy` | Docker czy nie, gdzie aplikacja będzie działać i dostęp do Twoich kont hostingowych, żeby AQUA mogła wszystko skonfigurować za Ciebie. Pomijany w projektach, których się nie wdraża, na przykład w bibliotece. | 3 |
+| 3 | – | `aqua-init` | Zatwierdzasz finalny stack. AQUA tworzy scaffold repo, dodaje Spec Kit, Ponytail, testy i kontenery, a potem robi cold start, żeby sprawdzić, że całość działa. | wg potrzeb |
+| – | 1 | `aqua-adapt` | Dla projektu, który ma już kod, zamiast Discover, Deploy i Init. AQUA czyta projekt, bezpiecznie uruchamia jego własne testy i narzędzia, na jednej gałęzi dodaje Spec Kit i swoje pliki, a to, czego brakuje, wpisuje do kolejki. | wg potrzeb |
+| 4 | 2 | `aqua-toolkit` | AQUA szuka podstawowych paczek, skilli, pluginów i serwerów MCP potrzebnych w tym projekcie. Wybierasz Ty. | 5 |
+| 5 | 3 | `aqua-agents` | AQUA tworzy mały zespół agentów projektu i każdemu przypisuje skille, których potrzebuje. | 3 |
+| 6 | 4 | `aqua-feature` | Pętla budowania funkcji. Powtarza się przy każdej zmianie. | 3 na dużą funkcję |
+| 7 | 5 | `aqua-finalize` | AQUA spisuje CLAUDE.md, AGENTS.md, README i rejestr decyzji na podstawie tego, co powstało. W przejętym projekcie aktualizuje tylko `.aqua/AQUA.md`, chyba że poprosisz o więcej. | wg potrzeb |
+| + | + | `aqua-tracker` | Opcjonalny. Synchronizuje duże funkcje z Jirą albo Trello. | wg potrzeb |
 
 Punktem wejścia jest `/aqua`. Czyta `.aqua/state.json` w Twoim projekcie
 i uruchamia kolejny etap.

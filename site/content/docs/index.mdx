@@ -24,21 +24,22 @@ It works in two situations:
 
 ```mermaid
 flowchart TD
-    start(["/aqua"]) -- new project --> s1["Discover<br/>goal, problem, stack"]
-    start -- existing code --> s0["Adapt<br/>survey, safe check run, queue"]
-    s1 --> s2["Deploy<br/>Docker, hosting, access"]
-    s2 --> s3["Init<br/>scaffold, cold start"]
-    s3 --> s4["Toolkit<br/>packages, skills, MCP"]
-    s0 --> s4
+    start(["/aqua"]) -- new project --> s1["1. Discover<br/>goal, problem, stack"]
+    start -- existing code --> adapt["1. Adapt, instead of 1–3<br/>survey, checks in a copy,<br/>Spec Kit, queue"]
+    s1 --> s2["2. Deploy<br/>Docker, hosting, account access"]
+    s2 --> s3["3. Init<br/>final stack, scaffold, cold start"]
+    s3 --> s4["Toolkit<br/>packages, skills, MCP servers"]
+    adapt -- once merged --> s4
     s4 --> s5["Agents<br/>project subagents"]
-    s5 --> size{"Feature<br/>small or large?"}
-    size -- small --> lean["Ponytail, diff check<br/>lint, unit, smoke"]
-    size -- large --> full["Research, Spec Kit,<br/>security gate, tests"]
-    lean --> more{"More in the queue?"}
-    full --> more
-    more -- "yes, next item" --> size
+    s5 --> s6["Feature<br/>the loop for every change"]
+    s6 --> size{"Small or large?"}
+    size -- small --> small["Small change<br/>Ponytail, security check,<br/>tests, commit"]
+    size -- large --> large["Large feature<br/>research, questions, Spec Kit,<br/>security gate, review, tests"]
+    small --> more{"More in the queue?"}
+    large --> more
+    more -- "yes, next item" --> s6
     more -. "no, when you ask" .-> s7["Finalize<br/>CLAUDE.md, AGENTS.md, README"]
-    full -. optional .-> tracker["Tracker<br/>Jira or Trello"]
+    large -. "opens and updates issues" .-> tracker["Tracker, optional<br/>Jira or Trello"]
 ```
 
 Discover through Agents run once, in order. Feature, the [feature loop](/docs/concepts/feature-loop), repeats for every change. Finalize writes the project's instructions and docs from what was built, when you run `/aqua finalize` or a feature calls for it. An existing project starts with Adapt instead of Discover, Deploy and Init. The [stages overview](/docs/stages) describes each one.
