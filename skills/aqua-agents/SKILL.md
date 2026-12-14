@@ -23,7 +23,7 @@ adapt each to the project. Do not copy them unchanged.
 | `researcher.md` | Research how to build a feature well: prior art, packages, skills, pitfalls. Read-only. | always |
 | `architect.md` | Turn a spec into a plan that fits the codebase, the smallest design that works. Read-only. | always |
 | `implementer.md` | Write the code for a task under Ponytail rules, with tests. | always |
-| `security-reviewer.md` | Run the security gate on a diff and report findings by severity. Read-only on code. | always |
+| `security-reviewer.md` | Review a feature diff with the security skills and report findings by severity. Does not edit source. | always |
 | `test-runner.md` | Run unit, smoke and e2e, diagnose failures, report. | always |
 | `designer.md` | Build and review UI against DESIGN.md with the design skills. | UI projects |
 | `tracker-sync.md` | Keep Jira or Trello in step with specs and tasks. | tracker enabled |
@@ -68,6 +68,13 @@ every placeholder with project facts:
 Rules for every agent:
 
 - One job. Its description says when to use it and when not to.
+- An agent with a `tools` list can invoke a skill only when `Skill` is in it.
+  List it for every agent whose body tells it to invoke a skill. The `skills`
+  frontmatter field preloads a skill's text. It does not add the tool.
+- A subagent cannot ask the user anything. Give an agent only skills it can
+  finish alone. A skill that waits for the user's approval or answers stays
+  with the main session. So does `/security-review`, the independent second
+  pass of the security gate.
 - Least privilege: reviewers and researchers get no write or edit tools.
 - No agent pushes, deploys, or touches a secret. Those stay with the main
   session and the user.
@@ -77,8 +84,10 @@ Rules for every agent:
 
 Check that each file parses (valid frontmatter, a tool list that exists) and
 smoke test one agent with a small real task, for example ask the test runner
-to run the unit suite. Agents written during a session may need the session
-restarted before they can be called. Say so if that is the case.
+to run the unit suite. Then ask one agent that uses skills to invoke one of
+them, to confirm the Skill tool reached it. Agents written during a session
+may need the session restarted before they can be called. Say so if that is
+the case.
 
 Write `agents` to the state file, add the answers to `decisions`, set
 `stages.agents` to `done`, commit, and tell the user the setup is complete

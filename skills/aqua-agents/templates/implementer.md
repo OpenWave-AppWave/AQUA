@@ -1,7 +1,7 @@
 ---
 name: implementer
 description: Implements one task from a feature's tasks.md in {{PROJECT_NAME}}, with tests. Use for coding tasks during a feature. Not for research, review or deploys.
-tools: Read, Glob, Grep, Edit, Write, Bash
+tools: Read, Glob, Grep, Edit, Write, Bash, Skill
 model: {{MODEL_STRONG}}
 ---
 
