@@ -222,6 +222,18 @@ site/                  strona z dokumentacją, nie należy do pluginu
 Instrukcje skilli są po angielsku. AQUA rozmawia z Tobą w języku, w którym
 piszesz.
 
+## Współpraca
+
+AQUA to open source, ale bez otwartych kontrybucji. Błędy i pomysły zgłaszaj
+w Issues, przez gotowe formularze. Pull requesty otwierają tylko opiekunowie
+projektu. Zasady są w [CONTRIBUTING.md](CONTRIBUTING.md) (po angielsku).
+
+## Bezpieczeństwo
+
+Podatność zgłoś mailem na office@appwave.dev, nigdy w publicznym issue.
+Polityka bezpieczeństwa i opis tego, co AQUA robi na Twoim komputerze, są w
+[`.github/SECURITY.md`](.github/SECURITY.md) (po angielsku).
+
 ## Autorzy
 
 - Mateusz Cieśliński ([PyMati](https://github.com/PyMati))

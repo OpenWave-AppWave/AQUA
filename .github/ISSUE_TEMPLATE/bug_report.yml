@@ -1,0 +1,48 @@
+name: Bug report
+description: AQUA did something different from what its docs or skills describe.
+labels: [bug]
+body:
+  - type: input
+    id: aqua-version
+    attributes:
+      label: AQUA version
+      description: The "version" value in plugins/aqua/.claude-plugin/plugin.json, or the release tag.
+    validations:
+      required: true
+  - type: input
+    id: claude-code-version
+    attributes:
+      label: Claude Code version
+      description: Output of `claude --version`.
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Stage
+      options:
+        - aqua (router)
+        - aqua-adapt
+        - aqua-discover
+        - aqua-deploy
+        - aqua-init
+        - aqua-toolkit
+        - aqua-agents
+        - aqua-feature
+        - aqua-finalize
+        - aqua-tracker
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you asked for and what AQUA did. Remove secrets and tokens before pasting output.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true

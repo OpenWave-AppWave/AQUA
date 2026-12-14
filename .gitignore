@@ -3,3 +3,5 @@
 !.env.example
 node_modules/
 to-do.md
+.claude/worktrees/
+.claude/settings.local.json
