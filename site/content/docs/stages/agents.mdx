@@ -94,6 +94,17 @@ Each agent is written to `.claude/agents/<name>.md` with the frontmatter fields 
 - your paths: source, tests, specs, `DESIGN.md`, and each part's path when the project has several
 - for the tracker sync, the tracker's MCP tools under the server name your session uses
 
+For example, here is the test runner's frontmatter in a project called Bookshelf, with `haiku` chosen for the fast-model slot:
+
+```md title=".claude/agents/test-runner.md"
+---
+name: test-runner
+description: Runs the Bookshelf test suites and diagnoses failures. Use at the end of every feature (unit and smoke) and for full e2e runs. Does not change application code.
+tools: Read, Glob, Grep, Bash
+model: haiku
+---
+```
+
 In an adapted project, the implementer and test runner also respect the [known failures](/docs/concepts/testing) recorded under `checks` in the state file. The implementer reports a known failure instead of fixing it, unless the task is about it. The test runner compares with the run before the change and names only the failures that are new.
 
 ## Existing agent files are never overwritten
