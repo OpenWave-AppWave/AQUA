@@ -4,6 +4,8 @@
 
 [English](README.md) | Polski
 
+Dokumentacja: [aqua.appwave.dev/pl](https://aqua.appwave.dev/pl)
+
 AQUA to plugin do Claude Code, który prowadzi projekt od pomysłu albo od
 kodu, który już masz, do gotowych funkcji, etap po etapie. Decyzje podejmujesz Ty. AQUA sprawdza dostępne
 opcje, zadaje pytania, od których coś zależy, przygotowuje środowisko i nie
