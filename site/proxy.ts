@@ -26,6 +26,6 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
 
 export const config = {
   matcher: [
-    '/((?!api|_next/static|_next/image|icon.svg|apple-icon.png|favicon.ico|robots.txt|sitemap.xml|manifest.webmanifest|llms.txt|llms-full.txt|fonts|images).*)',
+    '/((?!api|_next/static|_next/image|favicon|apple-touch-icon.png|icon-|brand|robots.txt|sitemap.xml|manifest.webmanifest|llms.txt|llms-full.txt|fonts|images|demo).*)',
   ],
 };

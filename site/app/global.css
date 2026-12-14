@@ -3,7 +3,7 @@
 @import 'fumadocs-ui/css/preset.css';
 
 /*
- * AQUA follows the AppWave brand: white, grey and black only.
+ * AQUA follows the OpenWave brand: white, grey and black only.
  * Hierarchy comes from luminance and weight, never from hue.
  * The one colour, --aq-pass, means "this passed" and nothing else.
  */
@@ -33,6 +33,8 @@
   --color-aq-base: var(--aq-base);
   --color-aq-raised: var(--aq-raised);
   --color-aq-overlay: var(--aq-overlay);
+  --color-aq-elevated: var(--aq-elevated);
+  --color-aq-tint: var(--aq-tint);
   --color-aq-line: var(--aq-line);
   --color-aq-strong: var(--aq-strong);
   --color-aq-body: var(--aq-body);
@@ -55,12 +57,15 @@
   --aq-base: #f4f4f6;
   --aq-raised: #ffffff;
   --aq-overlay: #e8e8ec;
+  --aq-elevated: #ffffff;
   --aq-line: #d9d9df;
+  --aq-tint: #ebebef;
+  --aq-highlight: rgb(255 255 255 / 0.8);
+  --aq-glow: rgb(255 255 255 / 0.9);
   --aq-strong: #0b0b10;
   --aq-body: #33363d;
   --aq-muted: #575c66;
   --aq-pass: #047857;
-  --aq-wave: #0b0b10;
 }
 
 .dark {
@@ -88,12 +93,15 @@
   --aq-base: #0b0b10;
   --aq-raised: #111116;
   --aq-overlay: #1a1a20;
+  --aq-elevated: #2a2a32;
   --aq-line: #26262d;
+  --aq-tint: #131319;
+  --aq-highlight: rgb(255 255 255 / 0.05);
+  --aq-glow: rgb(255 255 255 / 0.07);
   --aq-strong: #ffffff;
   --aq-body: #cdd1d8;
   --aq-muted: #99a1af;
   --aq-pass: #6ee7b7;
-  --aq-wave: #ffffff;
 }
 
 .dark #nd-sidebar {
@@ -142,12 +150,132 @@ html > body[data-scroll-locked] {
   border-radius: 6px;
 }
 
-/* ---------- The wave: AQUA's one signature motion ---------- */
+/* ---------- Hero: "Claude Code" types itself in ---------- */
 
-.aq-wave-draw {
-  stroke-dasharray: var(--len, 2400);
-  stroke-dashoffset: var(--len, 2400);
-  animation: aq-draw 1.6s var(--ease-out-hard) 0.15s forwards;
+/*
+ * Every step here is an animation that only holds a state while it runs and ends without a fill,
+ * so the resting state is the plain style. Nothing depends on an animation landing exactly on its
+ * last step, which rounding in calc() can miss.
+ */
+
+/* A letter stays hidden until its time (--t), then shows as normal text. */
+.aq-typed-ch {
+  animation: aq-hidden var(--t) linear;
+}
+
+/*
+ * The caret is a block one character cell wide and one cap height tall, standing on the baseline
+ * like a glyph. It sits in the text flow after the newest letter; the negative end margin cancels
+ * its width, so the letters never move.
+ */
+.aq-typed::before,
+.aq-typed-ch::after {
+  content: '';
+  display: inline-block;
+  vertical-align: baseline;
+  width: 1ch;
+  height: 1cap;
+  margin-inline-end: -1ch;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+}
+/* Before the first letter, the caret waits where typing starts. */
+.aq-typed::before {
+  animation: aq-shown var(--t0) linear;
+}
+/* Then it shows after each letter from that letter's --t until the next one's --next. */
+.aq-typed-ch::after {
+  animation: aq-shown calc(var(--next) - var(--t)) linear var(--t);
+}
+/* After the last letter it blinks three times at a terminal's pace, then leaves (under 5 s in all). */
+.aq-typed-ch[data-last]::after {
+  animation:
+    aq-shown 3.63s linear var(--t),
+    aq-blink 1.06s linear calc(var(--t) + 0.45s) 3;
+}
+@keyframes aq-hidden {
+  from,
+  to {
+    opacity: 0;
+  }
+}
+@keyframes aq-shown {
+  from,
+  to {
+    opacity: 1;
+  }
+}
+@keyframes aq-blink {
+  0%,
+  49.9% {
+    opacity: 0;
+  }
+  50%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* ---------- Surfaces ---------- */
+
+/*
+ * A surface is a faint tint one step off the page, with no border. It is kept for things that are
+ * objects in their own right (a terminal, the install commands), never to box ordinary content.
+ */
+@layer components {
+  .aq-surface {
+    background-color: var(--aq-tint);
+    border-radius: 1rem;
+    box-shadow: inset 0 1px 0 var(--aq-highlight);
+  }
+}
+
+/* One quiet light behind the hero, in grey only. */
+.aq-hero-glow {
+  background: radial-gradient(60% 55% at 70% 0%, var(--aq-glow), transparent 70%);
+}
+
+/* The closing call gets the same light from above, centred. */
+.aq-final-glow {
+  background: radial-gradient(50% 70% at 50% 0%, var(--aq-glow), transparent 70%);
+}
+
+/* The chosen route on the stage track draws from the start each time the path changes. */
+.aq-route {
+  animation: aq-route-draw 0.9s var(--ease-out-hard) both;
+}
+@keyframes aq-route-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* ---------- The stage track: the page's one entrance motion ---------- */
+
+.aq-flow-in {
+  opacity: 0;
+  animation: aq-fade 0.9s var(--ease-out-hard) 0.15s forwards;
+}
+@keyframes aq-fade {
+  to {
+    opacity: 1;
+  }
+}
+
+/* A stage's preview prints line by line each time its panel opens. */
+.aq-panel:not([data-inactive]) .aq-term > * {
+  animation: aq-line-in 0.32s var(--ease-out-hard) both;
+  animation-delay: calc(var(--d, 0) * 90ms);
+}
+@keyframes aq-line-in {
+  from {
+    opacity: 0;
+    translate: 0 3px;
+  }
 }
 
 .aq-node {
@@ -156,11 +284,6 @@ html > body[data-scroll-locked] {
   animation-delay: calc(0.35s + var(--i, 0) * 0.12s);
 }
 
-@keyframes aq-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
 
 @keyframes aq-node-in {
   from {
@@ -210,9 +333,22 @@ html > body[data-scroll-locked] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .aq-wave-draw {
+  .aq-typed-ch {
     animation: none;
-    stroke-dashoffset: 0;
+  }
+  .aq-typed::before,
+  .aq-typed-ch::after {
+    display: none;
+  }
+  .aq-flow-in {
+    animation: none;
+    opacity: 1;
+  }
+  .aq-route {
+    animation: none;
+  }
+  .aq-panel:not([data-inactive]) .aq-term > * {
+    animation: none;
   }
   .aq-scroll-grow {
     animation: none;

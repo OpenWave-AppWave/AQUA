@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/openwave-logo-white.svg">
+  <img alt="OpenWave" src="assets/brand/openwave-logo-black.svg" height="32">
+</picture>
+
 # AQUA
 
 **AI-powered Quality & Unified Application Engineering**

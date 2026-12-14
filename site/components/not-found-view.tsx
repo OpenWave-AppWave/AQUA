@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { WaveMark } from '@/components/logo';
 import { localePath } from '@/lib/i18n';
 import { appName } from '@/lib/shared';
 
@@ -30,7 +29,6 @@ export function NotFoundView({ lang }: { lang: string }) {
   const t = copy[lang as keyof typeof copy] ?? copy.en;
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-start justify-center gap-6 px-5 py-24 sm:px-8">
-      <WaveMark className="h-4 w-16 text-aq-strong" />
       <p className="font-mono text-[0.8125rem] text-aq-muted">404</p>
       <h1 className="max-w-[20ch] text-[clamp(2rem,4.4vw,3.5rem)] font-semibold leading-[1.02] tracking-[-0.04em] text-aq-strong">
         {t.title}
