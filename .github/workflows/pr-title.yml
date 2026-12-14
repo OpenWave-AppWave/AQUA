@@ -1,13 +1,13 @@
 name: pr-title
 
 # The title becomes the squash commit, and release-please reads it to pick the
-# next version. pull_request_target runs in this repository's context, so the
-# check also works for pull requests from forks. The job reads only the title
-# from the event: it never checks out or runs code from the pull request, and
-# it uses no third-party action.
+# next version. The job reads only the title from the event: it never checks
+# out or runs code from the pull request, uses no action and needs no token.
+# pull_request_target ends in startup_failure in this repository, so the check
+# runs on pull_request.
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened]
 
 permissions: {}
