@@ -15,17 +15,17 @@ Ten etap wymaga uzupełnionego toolkitu. Jeśli chcesz uruchomić go ponownie, n
 
 ## Zespół
 
-AQUA zaczyna od siedmiu szablonów z [`skills/aqua-agents/templates/`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua-agents/templates) i dopasowuje każdy do projektu. Nie kopiuje ich bez zmian.
+AQUA zaczyna od siedmiu szablonów z [`plugins/aqua/skills/aqua-agents/templates/`](https://github.com/OpenWave-AppWave/AQUA/tree/main/plugins/aqua/skills/aqua-agents/templates) i dopasowuje każdy do projektu. Nie kopiuje ich bez zmian.
 
 | Agent | Zadanie | Narzędzia | Kiedy |
 |-------|---------|-----------|-------|
-| [`researcher`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua-agents/templates/researcher.md) | Sprawdza, jak dobrze zbudować funkcję: istniejące rozwiązania, paczki, skille, pułapki. Tylko czyta. | Read, Glob, Grep, WebSearch, WebFetch | zawsze |
-| [`architect`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua-agents/templates/architect.md) | Zamienia specyfikację w plan pasujący do kodu, czyli najmniejszy projekt, który działa. Tylko czyta. | Read, Glob, Grep | zawsze |
-| [`implementer`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua-agents/templates/implementer.md) | Pisze kod jednego zadania według zasad Ponytaila, razem z testami. | Read, Glob, Grep, Edit, Write, Bash, Skill | zawsze |
-| [`security-reviewer`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua-agents/templates/security-reviewer.md) | Przegląda diff funkcji skillami bezpieczeństwa i zgłasza znaleziska według wagi. Nie edytuje kodu źródłowego. | Read, Glob, Grep, Bash, Skill | zawsze |
-| [`test-runner`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua-agents/templates/test-runner.md) | Uruchamia testy unit, smoke i e2e, szuka przyczyn błędów, raportuje. Nie zmienia kodu aplikacji. | Read, Glob, Grep, Bash | zawsze |
-| [`designer`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua-agents/templates/designer.md) | Buduje i przegląda UI według `DESIGN.md`, korzystając ze skilli do designu. | Read, Glob, Grep, Edit, Write, Bash, Skill | projekty z UI |
-| [`tracker-sync`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua-agents/templates/tracker-sync.md) | Pilnuje, żeby Jira albo Trello zgadzały się ze specyfikacjami i zadaniami. | Read, Glob, Grep, Skill, narzędzia MCP trackera | włączony tracker |
+| [`researcher`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-agents/templates/researcher.md) | Sprawdza, jak dobrze zbudować funkcję: istniejące rozwiązania, paczki, skille, pułapki. Tylko czyta. | Read, Glob, Grep, WebSearch, WebFetch | zawsze |
+| [`architect`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-agents/templates/architect.md) | Zamienia specyfikację w plan pasujący do kodu, czyli najmniejszy projekt, który działa. Tylko czyta. | Read, Glob, Grep | zawsze |
+| [`implementer`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-agents/templates/implementer.md) | Pisze kod jednego zadania według zasad Ponytaila, razem z testami. | Read, Glob, Grep, Edit, Write, Bash, Skill | zawsze |
+| [`security-reviewer`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-agents/templates/security-reviewer.md) | Przegląda diff funkcji skillami bezpieczeństwa i zgłasza znaleziska według wagi. Nie edytuje kodu źródłowego. | Read, Glob, Grep, Bash, Skill | zawsze |
+| [`test-runner`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-agents/templates/test-runner.md) | Uruchamia testy unit, smoke i e2e, szuka przyczyn błędów, raportuje. Nie zmienia kodu aplikacji. | Read, Glob, Grep, Bash | zawsze |
+| [`designer`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-agents/templates/designer.md) | Buduje i przegląda UI według `DESIGN.md`, korzystając ze skilli do designu. | Read, Glob, Grep, Edit, Write, Bash, Skill | projekty z UI |
+| [`tracker-sync`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-agents/templates/tracker-sync.md) | Pilnuje, żeby Jira albo Trello zgadzały się ze specyfikacjami i zadaniami. | Read, Glob, Grep, Skill, narzędzia MCP trackera | włączony tracker |
 
 Dodatkowego agenta pod konkretny projekt AQUA proponuje tylko wtedy, gdy w projekcie powtarza się praca, której żaden z tych agentów nie obejmuje. Przykłady: migracje bazy danych, pipeline danych, pętla ewaluacji modelu ML, wydania i wdrożenia. Zespół jest celowo mały. Każdy agent to dodatkowy koszt przekazywania pracy, a agent z mglistym zadaniem nie dostaje żadnej roboty.
 

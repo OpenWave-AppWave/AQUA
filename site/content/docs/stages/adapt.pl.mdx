@@ -9,7 +9,7 @@ icon: FolderInput
 
 | Pole | Wartość |
 |---|---|
-| Skill | [`skills/aqua-adapt/SKILL.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua-adapt/SKILL.md) |
+| Skill | [`plugins/aqua/skills/aqua-adapt/SKILL.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-adapt/SKILL.md) |
 | Startuje, gdy | `/aqua` działa w folderze z kodem bez `.aqua/state.json` albo uruchamiasz `/aqua adapt` |
 | Argument | od czego zacząć (opcjonalnie) |
 | Zgody | dwie: plan uruchomienia i plan zmian |
@@ -196,7 +196,7 @@ Po obecności bloku `adapt` każdy kolejny etap poznaje, że projekt został prz
 
 ### `.aqua/AQUA.md`
 
-AQUA tworzy ten plik z [`templates/AQUA.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua-adapt/templates/AQUA.md) i wypełnia go danymi z pliku stanu. Plik mówi Claude Code, jak pracować w tym projekcie, w czterech sekcjach:
+AQUA tworzy ten plik z [`templates/AQUA.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-adapt/templates/AQUA.md) i wypełnia go danymi z pliku stanu. Plik mówi Claude Code, jak pracować w tym projekcie, w czterech sekcjach:
 
 - **Workflow**: każda zmiana idzie przez `/aqua <zmiana>`, Ponytail działa zawsze, bramka bezpieczeństwa rusza przed zamknięciem zmiany, a do tego sposób, w jaki zmiany trafiają do głównej gałęzi.
 - **Commands**: po jednej linii na polecenie.
@@ -268,7 +268,7 @@ Podsumowanie kończą dwie linie i jest ono ostatnią wiadomością etapu. Etapy
 - **Undo**: dokładne polecenia dla tego uruchomienia. Gałąź niescalona: `git branch -D aqua/adapt`. Gałąź scalona: `git revert --no-edit <default branch tip before>..<aqua/adapt tip>`, nigdy `git reset --hard`. Do tego, jeśli dotyczy: usunięcie linii w `CLAUDE.local.md` i wpisu exclude, kroki importu z `adapt.import` albo wskazanie `<folder>-before-aqua` po połączeniu repozytoriów.
 - **Next**: po scaleniu gałęzi `/aqua` uruchamia etapy toolkit i agents, jeśli czekają, a potem kolejkę. `/aqua <twoja zmiana>` stawia twoją zmianę na początku.
 
-Szczegóły są w [`references/hand-over.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua-adapt/references/hand-over.md).
+Szczegóły są w [`references/hand-over.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-adapt/references/hand-over.md).
 
 ## Wznowienie, odświeżenie i odrzucenie
 
@@ -292,7 +292,7 @@ Każde uruchomienie zaczyna od sprzątania po przerwanym. Worktree w folderze ty
 
 ## Skrypty
 
-Oba skrypty leżą w [`skills/aqua-adapt/scripts/`](https://github.com/OpenWave-AppWave/AQUA/tree/main/skills/aqua-adapt/scripts) i AQUA uruchamia je po pełnej ścieżce.
+Oba skrypty leżą w [`plugins/aqua/skills/aqua-adapt/scripts/`](https://github.com/OpenWave-AppWave/AQUA/tree/main/plugins/aqua/skills/aqua-adapt/scripts) i AQUA uruchamia je po pełnej ścieżce.
 
 ### env-scan.py
 

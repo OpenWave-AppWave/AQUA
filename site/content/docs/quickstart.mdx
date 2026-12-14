@@ -54,7 +54,7 @@ AQUA creates `.aqua/state.json` here, with the stack marked as proposed. See [Di
 
 First, Docker or not, with AQUA's recommendation and the reason. Then at least 3 more questions, picked from what is open for your project: which services run in containers, environments, where production runs, how builds are released, the database, domain and TLS, secrets, operations, and base image hardening.
 
-Then AQUA asks, in one request, for access to the hosting accounts your answers brought in. It offers a CLI login that you run first, a gitignored env file second, and a pasted key last. You can skip any service and get the manual steps instead. The full rules are in [`secrets.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua/references/secrets.md). See also [Deploy](/docs/stages/deploy).
+Then AQUA asks, in one request, for access to the hosting accounts your answers brought in. It offers a CLI login that you run first, a gitignored env file second, and a pasted key last. You can skip any service and get the manual steps instead. The full rules are in [`secrets.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/secrets.md). See also [Deploy](/docs/stages/deploy).
 
 This stage does not write Dockerfiles or pipeline files yet. A library or a published CLI usually gets one question about how it is released, and the stage is marked skipped with the reason.
 

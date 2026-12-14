@@ -1,5 +1,5 @@
 /**
- * Landing page copy. Every claim here comes from the skills in ../skills,
+ * Landing page copy. Every claim here comes from the skills in plugins/aqua/skills at the repo root,
  * which stay the source of truth. Change a skill, check this file.
  */
 

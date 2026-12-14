@@ -11,20 +11,28 @@ AQUA is developed in the open at [OpenWave-AppWave/AQUA](https://github.com/Open
 
 <Files>
   <Folder name=".claude-plugin">
-    <File name="plugin.json" />
     <File name="marketplace.json" />
   </Folder>
-  <Folder name="skills" defaultOpen>
-    <Folder name="aqua" />
-    <Folder name="aqua-adapt" />
-    <Folder name="aqua-discover" />
-    <Folder name="aqua-deploy" />
-    <Folder name="aqua-init" />
-    <Folder name="aqua-toolkit" />
-    <Folder name="aqua-agents" />
-    <Folder name="aqua-feature" />
-    <Folder name="aqua-finalize" />
-    <Folder name="aqua-tracker" />
+  <Folder name="plugins" defaultOpen>
+    <Folder name="aqua" defaultOpen>
+      <Folder name=".claude-plugin">
+        <File name="plugin.json" />
+      </Folder>
+      <Folder name="skills" defaultOpen>
+        <Folder name="aqua" />
+        <Folder name="aqua-adapt" />
+        <Folder name="aqua-discover" />
+        <Folder name="aqua-deploy" />
+        <Folder name="aqua-init" />
+        <Folder name="aqua-toolkit" />
+        <Folder name="aqua-agents" />
+        <Folder name="aqua-feature" />
+        <Folder name="aqua-finalize" />
+        <Folder name="aqua-tracker" />
+      </Folder>
+      <File name="README.md" />
+      <File name="LICENSE" />
+    </Folder>
   </Folder>
   <Folder name="site" />
   <File name="README.md" />
@@ -32,7 +40,7 @@ AQUA is developed in the open at [OpenWave-AppWave/AQUA](https://github.com/Open
   <File name="LICENSE" />
 </Files>
 
-`skills/` is the plugin: the router in `skills/aqua/` with the shared references, and one folder per stage. `site/` is this documentation site.
+`plugins/aqua/` is the plugin: the router in `skills/aqua/` with the shared references, and one folder per stage. Installing the plugin copies only this folder. `.claude-plugin/marketplace.json` at the root points to it. `site/` is this documentation site.
 
 ## Branches
 
@@ -58,7 +66,7 @@ The title follows Conventional Commits:
 
 A breaking change gets `!` after the scope, as in `feat(feature)!: <description>`.
 
-A change under `skills/` changes how the agent behaves, so it is `feat` or `fix`, never `docs`. Two titles from the project's history:
+A change under `plugins/aqua/skills/` changes how the agent behaves, so it is `feat` or `fix`, never `docs`. Two titles from the project's history:
 
 ```text
 feat(adapt): take over existing projects as stage 0
@@ -91,20 +99,21 @@ Closes #<issue-number>
 
 ### Evidence for skill changes
 
-A pull request that changes anything under `skills/` includes evidence that the new behaviour works: an eval, or a transcript of a real run. A test project you can throw away afterwards is a good place for that run.
+A pull request that changes anything under `plugins/aqua/skills/` includes evidence that the new behaviour works: an eval, or a transcript of a real run. A test project you can throw away afterwards is a good place for that run.
 
 ### Validation
 
-Every pull request must pass plugin validation. Run it from the repository root before you open one:
+Every pull request must pass plugin validation. Run both commands from the repository root before you open one. The first checks the marketplace, the second the plugin:
 
 ```bash
 claude plugin validate . --strict
+claude plugin validate plugins/aqua --strict
 ```
 
 ## README and docs
 
 - `README.pl.md` changes together with `README.md`.
-- This site summarizes `skills/`, and `skills/` stays the source of truth. A change to a skill updates the matching docs page, in English and in Polish.
+- This site summarizes `plugins/aqua/skills/`, and those files stay the source of truth. A change to a skill updates the matching docs page, in English and in Polish.
 
 The site lives in `site/` and runs on Next.js with Fumadocs. Pages are in `site/content/docs`: `<slug>.mdx` for English and `<slug>.pl.mdx` for Polish. To run it locally:
 
@@ -114,7 +123,7 @@ cd site && npm install && npm run dev
 
 ## Releases and the version
 
-Maintainers set the plugin version when they publish a release. Leave `version` in `.claude-plugin/plugin.json` as it is in your pull request.
+Maintainers set the plugin version when they publish a release. Leave `version` in `plugins/aqua/.claude-plugin/plugin.json` as it is in your pull request.
 
 ## Third-party skills
 

@@ -51,7 +51,7 @@ AQUA never writes a secret to a tracked file, a commit, the state file, a tracke
 
 When it needs access to a hosting account, it first offers a CLI login that you run yourself, so the token never passes through the conversation. Second, it creates a gitignored env file for you to fill in. Pasting a key into the chat is the last resort, and AQUA tells you that a pasted key stays in the conversation transcript.
 
-When adapting an existing project, AQUA reads env files only through a script that prints key names and hosts, never values. The checks run without your `.env` files, with every key that points at a remote database or service set to empty. The full rules are in [`secrets.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua/references/secrets.md).
+When adapting an existing project, AQUA reads env files only through a script that prints key names and hosts, never values. The checks run without your `.env` files, with every key that points at a remote database or service set to empty. The full rules are in [`secrets.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/secrets.md).
 
 </Accordion>
 <Accordion title="Can I skip a stage?">

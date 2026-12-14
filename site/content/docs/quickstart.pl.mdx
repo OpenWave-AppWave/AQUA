@@ -54,7 +54,7 @@ Na tym etapie powstaje `.aqua/state.json`, a stack ma w nim status propozycji. S
 
 Najpierw pada pytanie o Dockera, z rekomendacją AQUA i uzasadnieniem. Potem co najmniej 3 kolejne, wybrane spośród spraw, które w twoim projekcie są jeszcze otwarte. Mogą dotyczyć zakresu kontenerów, środowisk, miejsca, w którym działa produkcja, wydawania buildów, bazy danych, domeny i TLS, sekretów, utrzymania albo utwardzania obrazu bazowego.
 
-Potem AQUA prosi, w jednej wiadomości, o dostęp do kont hostingowych, które pojawiły się w odpowiedziach. Najpierw proponuje logowanie przez CLI, które uruchamiasz u siebie. Druga opcja to plik env wpisany do `.gitignore`, który uzupełniasz. Klucz wklejony na czacie to ostateczność. Każdą usługę możesz pominąć i dostać zamiast tego listę ręcznych kroków. Pełne zasady są w [`secrets.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/skills/aqua/references/secrets.md). Zobacz też [deploy](/pl/docs/stages/deploy).
+Potem AQUA prosi, w jednej wiadomości, o dostęp do kont hostingowych, które pojawiły się w odpowiedziach. Najpierw proponuje logowanie przez CLI, które uruchamiasz u siebie. Druga opcja to plik env wpisany do `.gitignore`, który uzupełniasz. Klucz wklejony na czacie to ostateczność. Każdą usługę możesz pominąć i dostać zamiast tego listę ręcznych kroków. Pełne zasady są w [`secrets.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/secrets.md). Zobacz też [deploy](/pl/docs/stages/deploy).
 
 Ten etap nie tworzy jeszcze Dockerfile’a ani konfiguracji CI. Biblioteka albo publikowane CLI zwykle dostaje jedno pytanie o sposób wydawania, a etap zostaje oznaczony jako pominięty z podanym powodem.
 
