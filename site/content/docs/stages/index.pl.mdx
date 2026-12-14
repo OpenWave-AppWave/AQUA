@@ -9,19 +9,19 @@ AQUA dzieli pracę nad projektem na etapy. Każdy etap to osobny skill, a wszyst
 
 ## Etapy w skrócie
 
-| # | Skill | Co się dzieje | Minimum pytań | Co zapisuje |
-|---|-------|---------------|:-:|-------------|
-| 0 | [`aqua-adapt`](/pl/docs/stages/adapt) | Dla projektu, który ma już kod, zamiast etapów 1–3. AQUA przegląda projekt, uruchamia jego własne kontrole w tymczasowej kopii, dodaje Spec Kit i Ponytail, a do kolejki wpisuje to, czego brakuje. | wg potrzeb | `.aqua/` i Spec Kit na gałęzi `aqua/adapt` oraz jedna linia importu w CLAUDE.md albo w twoim CLAUDE.local.md, jeśli z AQUA korzystasz tylko ty |
-| 1 | [`aqua-discover`](/pl/docs/stages/discover) | Cel, problem, użytkownicy i kierunek technologiczny: twoje preferencje albo rekomendacje z researchu, spośród których wybierasz. | wg potrzeb | `.aqua/state.json` z opisem projektu i proponowanym stackiem |
-| 2 | [`aqua-deploy`](/pl/docs/stages/deploy) | Docker czy nie, gdzie aplikacja ma działać i dostęp do twoich kont hostingowych. Pomijany w projektach, których się nie wdraża. | 3 | Decyzje o wdrożeniu i nazwy zmiennych z sekretami w pliku stanu. Jeszcze bez Dockerfile’a. |
-| 3 | [`aqua-init`](/pl/docs/stages/init) | Zatwierdzasz finalny stack. AQUA tworzy szkielet repozytorium, dodaje Spec Kit, Ponytail, testy i kontenery, a na koniec robi cold start. | wg potrzeb | Repozytorium, konstytucja Spec Kit, `commands` w pliku stanu, pierwszy commit |
-| 4 | [`aqua-toolkit`](/pl/docs/stages/toolkit) | AQUA szuka paczek, skilli, wtyczek i serwerów MCP dla tego projektu. Wybierasz ty. | 5 | Zainstalowane to, co wybrałeś. `toolkit` w pliku stanu. `DESIGN.md` w projektach z UI. |
-| 5 | [`aqua-agents`](/pl/docs/stages/agents) | Mały zespół subagentów projektu, każdy podpięty pod skille, których potrzebuje. | 3 | `.claude/agents/<name>.md` dla każdego agenta |
-| 6 | [`aqua-feature`](/pl/docs/stages/feature) | Pętla funkcji. Każde zgłoszenie klasyfikuje jako małą zmianę albo dużą funkcję i powtarza się przy każdej zmianie. | 3 na dużą funkcję | Kod i testy, specyfikacja w `specs/` dla każdej dużej funkcji, historia funkcji w pliku stanu |
-| 7 | [`aqua-finalize`](/pl/docs/stages/finalize) | Instrukcje i dokumentacja projektu, spisane z tego, co naprawdę powstało. | wg potrzeb | CLAUDE.md, AGENTS.md, README.md i `docs/aqua.md`. W przejętym projekcie tylko `.aqua/AQUA.md`, chyba że poprosisz o więcej. |
-| + | [`aqua-tracker`](/pl/docs/stages/tracker) | Opcjonalna synchronizacja dużych funkcji z Jirą albo Trello. Możesz ją włączyć w dowolnym momencie. | wg potrzeb | Zgłoszenia w trackerze, powiązane z funkcjami w `tracker.map` |
+| Skill | Co się dzieje | Minimum pytań | Co zapisuje |
+|-------|---------------|:-:|-------------|
+| [`aqua-adapt`](/pl/docs/stages/adapt) | Dla projektu, który ma już kod, zamiast etapów Discover, Deploy i Init. AQUA przegląda projekt, uruchamia jego własne kontrole w tymczasowej kopii, dodaje Spec Kit i Ponytail, a do kolejki wpisuje to, czego brakuje. | wg potrzeb | `.aqua/` i Spec Kit na gałęzi `aqua/adapt` oraz jedna linia importu w CLAUDE.md albo w twoim CLAUDE.local.md, jeśli z AQUA korzystasz tylko ty |
+| [`aqua-discover`](/pl/docs/stages/discover) | Cel, problem, użytkownicy i kierunek technologiczny: twoje preferencje albo rekomendacje z researchu, spośród których wybierasz. | wg potrzeb | `.aqua/state.json` z opisem projektu i proponowanym stackiem |
+| [`aqua-deploy`](/pl/docs/stages/deploy) | Docker czy nie, gdzie aplikacja ma działać i dostęp do twoich kont hostingowych. Pomijany w projektach, których się nie wdraża. | 3 | Decyzje o wdrożeniu i nazwy zmiennych z sekretami w pliku stanu. Jeszcze bez Dockerfile’a. |
+| [`aqua-init`](/pl/docs/stages/init) | Zatwierdzasz finalny stack. AQUA tworzy szkielet repozytorium, dodaje Spec Kit, Ponytail, testy i kontenery, a na koniec robi cold start. | wg potrzeb | Repozytorium, konstytucja Spec Kit, `commands` w pliku stanu, pierwszy commit |
+| [`aqua-toolkit`](/pl/docs/stages/toolkit) | AQUA szuka paczek, skilli, wtyczek i serwerów MCP dla tego projektu. Wybierasz ty. | 5 | Zainstalowane to, co wybrałeś. `toolkit` w pliku stanu. `DESIGN.md` w projektach z UI. |
+| [`aqua-agents`](/pl/docs/stages/agents) | Mały zespół subagentów projektu, każdy podpięty pod skille, których potrzebuje. | 3 | `.claude/agents/<name>.md` dla każdego agenta |
+| [`aqua-feature`](/pl/docs/stages/feature) | Pętla funkcji. Każde zgłoszenie klasyfikuje jako małą zmianę albo dużą funkcję i powtarza się przy każdej zmianie. | 3 na dużą funkcję | Kod i testy, specyfikacja w `specs/` dla każdej dużej funkcji, historia funkcji w pliku stanu |
+| [`aqua-finalize`](/pl/docs/stages/finalize) | Instrukcje i dokumentacja projektu, spisane z tego, co naprawdę powstało. | wg potrzeb | CLAUDE.md, AGENTS.md, README.md i `docs/aqua.md`. W przejętym projekcie tylko `.aqua/AQUA.md`, chyba że poprosisz o więcej. |
+| [`aqua-tracker`](/pl/docs/stages/tracker) | Opcjonalna synchronizacja dużych funkcji z Jirą albo Trello. Możesz ją włączyć w dowolnym momencie. | wg potrzeb | Zgłoszenia w trackerze, powiązane z funkcjami w `tracker.map` |
 
-Etapy 1–5 idą raz, po kolei. Etap 6 powtarza się przy każdej funkcji. Etap 7 rusza po pierwszych funkcjach i potem za każdym razem, gdy zmieniają się konwencje.
+Etapy od Discover do Agents idą raz, po kolei. Etap Feature powtarza się przy każdej funkcji. Etap Finalize rusza po pierwszych funkcjach i potem za każdym razem, gdy zmieniają się konwencje.
 
 Minimalna liczba pytań to dolna granica, a nie norma do wyrobienia. Każde pytanie dotyczy decyzji, która zmienia to, co powstanie. AQUA nie pyta o nic, co da się wyczytać z repozytorium, z pliku stanu albo z wcześniejszej odpowiedzi. Nie dopycha liczby pytaniami o drobiazgi.
 
@@ -32,27 +32,27 @@ Minimalna liczba pytań to dolna granica, a nie norma do wyrobienia. Każde pyta
 **Nie ma jeszcze pliku stanu.** AQUA sprawdza trzy rzeczy, w tej kolejności:
 
 1. Jeśli istnieje gałąź `aqua/adapt`, czeka na niej konfiguracja przejmowanego projektu. `/aqua` wznawia ją, a gdy jest skończona, proponuje scalenie, wskazuje jej pull request albo proponuje jej odrzucenie. `/aqua discard` ją usuwa.
-2. Jeśli w folderze jest kod (pliki źródłowe albo manifest paczki, tutaj lub poziom niżej), `/aqua` uruchamia [etap 0](/pl/docs/stages/adapt).
-3. W przeciwnym razie uruchamia [etap 1](/pl/docs/stages/discover) i przekazuje mu pomysł, który wpisałeś po `/aqua`.
+2. Jeśli w folderze jest kod (pliki źródłowe albo manifest paczki, tutaj lub poziom niżej), `/aqua` uruchamia [etap Adapt](/pl/docs/stages/adapt).
+3. W przeciwnym razie uruchamia [etap Discover](/pl/docs/stages/discover) i przekazuje mu pomysł, który wpisałeś po `/aqua`.
 
 **Plik stanu istnieje.** Jeśli przejmowanie projektu nie zostało dokończone, `/aqua` je kontynuuje. W pozostałych przypadkach decyduje argument:
 
 | Wpisujesz | Co rusza |
 |-----------|----------|
-| `/aqua` albo `/aqua next` | Pierwszy z etapów 1–5, który ma status `pending`. Gdy żaden nie czeka, pętla funkcji. |
+| `/aqua` albo `/aqua next` | Pierwszy z etapów od Discover do Agents, który ma status `pending`. Gdy żaden nie czeka, pętla funkcji. |
 | `/aqua status` | Nic nie rusza. AQUA wypisuje każdy etap z jego statusem, kolejkę funkcji, liczbę dużych funkcji od ostatniego pełnego przebiegu e2e i stan trackera. Na końcu mówi, co uruchomiłoby `next`. |
 | `/aqua <etap>` | Ten etap, nawet jeśli jest już zrobiony. Ponowne uruchomienie zmienia jego decyzje, ale nie kasuje późniejszych etapów. |
-| `/aqua <cokolwiek innego>` | Zgłoszenie funkcji. Jeśli któryś z etapów 1–5 ma jeszcze status `pending`, zgłoszenie trafia na początek kolejki, a najpierw rusza ten etap. W przeciwnym razie zgłoszenie przejmuje pętla funkcji. |
+| `/aqua <cokolwiek innego>` | Zgłoszenie funkcji. Jeśli któryś z etapów od Discover do Agents ma jeszcze status `pending`, zgłoszenie trafia na początek kolejki, a najpierw rusza ten etap. W przeciwnym razie zgłoszenie przejmuje pętla funkcji. |
 
 W przejętym projekcie `/aqua status` pokazuje też działania, które możesz wykonać tylko ty, na przykład wymianę klucza zapisanego w repozytorium, oraz każdą kontrolę, która nie przechodzi.
 
-`/aqua` i `/aqua next` nigdy nie wybierają etapu 7. Finalize rusza wtedy, gdy wywołasz go po nazwie, `/aqua finalize`, albo gdy wymaga tego funkcja.
+`/aqua` i `/aqua next` nigdy nie wybierają etapu Finalize. Ten etap rusza wtedy, gdy wywołasz go po nazwie, `/aqua finalize`, albo gdy wymaga tego funkcja.
 
-Po zakończeniu etapu AQUA aktualizuje plik stanu, streszcza decyzje w dwóch–trzech linijkach i od razu przechodzi do następnego etapu, chyba że ten potrzebuje odpowiedzi, których jeszcze nie dałeś. Wyjątkiem jest etap 0: jego podsumowanie kończy turę, a ty decydujesz, kiedy iść dalej.
+Po zakończeniu etapu AQUA aktualizuje plik stanu, streszcza decyzje w dwóch–trzech linijkach i od razu przechodzi do następnego etapu, chyba że ten potrzebuje odpowiedzi, których jeszcze nie dałeś. Wyjątkiem jest etap Adapt: jego podsumowanie kończy turę, a ty decydujesz, kiedy iść dalej.
 
 ## Status etapu
 
-Etapy 1–5 i finalize mają status w sekcji `stages` pliku stanu: `pending`, `done` albo `skipped`. Pominięty etap ma przy sobie jednozdaniowy powód. Etap 0 ma tam własny wpis, `adapt`, w którym zapisuje ostatni ukończony krok: `ran`, `set up` albo `done`.
+Etapy od Discover do Agents oraz Finalize mają status w sekcji `stages` pliku stanu: `pending`, `done` albo `skipped`. Pominięty etap ma przy sobie jednozdaniowy powód. Etap Adapt ma tam własny wpis, `adapt`, w którym zapisuje ostatni ukończony krok: `ran`, `set up` albo `done`.
 
 ```json title=".aqua/state.json"
 "stages": {
@@ -65,39 +65,39 @@ Etapy 1–5 i finalize mają status w sekcji `stages` pliku stanu: `pending`, `d
 }
 ```
 
-`/aqua` przeskakuje etapy ze statusem `done` albo `skipped` i uruchamia pierwszy, który ma `pending`. Pętla funkcji nie rusza, dopóki którykolwiek z etapów 1–5 ma jeszcze status `pending`.
+`/aqua` przeskakuje etapy ze statusem `done` albo `skipped` i uruchamia pierwszy, który ma `pending`. Pętla funkcji nie rusza, dopóki którykolwiek z etapów od Discover do Agents ma jeszcze status `pending`.
 
 ## Które etapy można pominąć
 
 AQUA nigdy nie pomija etapu po cichu. Gdy etap nie ma zastosowania, dostaje status `skipped` z powodem. Dotyczy to takich przypadków:
 
 - **Deploy w projekcie, którego się nie wdraża**, na przykład w czystej bibliotece, publikowanym CLI albo statycznym dokumencie. AQUA i tak pyta, jak projekt jest wydawany (rejestr, binarki, na razie nic), zapisuje odpowiedź i oznacza etap jako `skipped: <powód>`.
-- **Init w przejętym projekcie.** Istniejący kod nigdy nie przechodzi przez init. Etap 0 oznacza go jako `skipped: adapted`.
-- **Deploy w przejętym projekcie bez konfiguracji wdrożenia.** Etap 0 oznacza go jako `skipped: none found`. Jeśli znajdzie konfigurację, zapisuje ją i oznacza etap jako `done`.
-- **Toolkit i agents w przejętym projekcie**, gdy wolisz uruchomić je później. Dostają status `skipped: later`, a `/aqua toolkit` albo `/aqua agents` uruchamia je w dowolnym momencie.
+- **Init w przejętym projekcie.** Istniejący kod nigdy nie przechodzi przez Init. Etap Adapt oznacza go jako `skipped: adapted`.
+- **Deploy w przejętym projekcie bez konfiguracji wdrożenia.** Etap Adapt oznacza go jako `skipped: none found`. Jeśli znajdzie konfigurację, zapisuje ją i oznacza etap jako `done`.
+- **Toolkit i Agents w przejętym projekcie**, gdy wolisz uruchomić je później. Dostają status `skipped: later`, a `/aqua toolkit` albo `/aqua agents` uruchamia je w dowolnym momencie.
 
 ## Nowy projekt czy istniejący
 
 ```mermaid
 flowchart TD
-    start(["/aqua"]) -- pusty folder --> s1["1. discover"]
-    start -- istniejący kod --> s0["0. adapt"]
-    s1 --> s2["2. deploy"]
-    s2 --> s3["3. init"]
-    s3 --> s4["4. toolkit"]
+    start(["/aqua"]) -- pusty folder --> s1["Discover"]
+    start -- istniejący kod --> s0["Adapt"]
+    s1 --> s2["Deploy"]
+    s2 --> s3["Init"]
+    s3 --> s4["Toolkit"]
     s0 --> s4
-    s4 --> s5["5. agents"]
-    s5 --> s6["6. pętla funkcji"]
-    s6 -. gdy poprosisz .-> s7["7. finalize"]
+    s4 --> s5["Agents"]
+    s5 --> s6["pętla funkcji"]
+    s6 -. gdy poprosisz .-> s7["Finalize"]
 ```
 
-**Nowy projekt.** W pustym folderze opisz, co chcesz zbudować. AQUA przechodzi po kolei przez discover, deploy i init, potem przez toolkit i agents, a na końcu przez pętlę funkcji.
+**Nowy projekt.** W pustym folderze opisz, co chcesz zbudować. AQUA przechodzi po kolei przez Discover, Deploy i Init, potem przez Toolkit i Agents, a na końcu przez pętlę funkcji.
 
 ```text
 /aqua Chcę zbudować <twój pomysł>
 ```
 
-**Istniejący projekt.** Uruchom `/aqua` w projekcie. [Etap 0](/pl/docs/stages/adapt) zastępuje etapy 1–3: discover dostaje status `done`, deploy `done` albo `skipped: none found`, a init `skipped: adapted`. Swoją konfigurację AQUA robi na gałęzi `aqua/adapt`. Gdy ją scalisz, `/aqua` prowadzi dalej: najpierw toolkit i agents, jeśli tak wybrałeś, potem kolejka. W przejętym projekcie toolkit i agents zadają tylko tyle pytań, ile trzeba. Cały przebieg opisuje strona [Istniejący projekt](/pl/docs/existing-project).
+**Istniejący projekt.** Uruchom `/aqua` w projekcie. [Etap Adapt](/pl/docs/stages/adapt) zastępuje etapy Discover, Deploy i Init: Discover dostaje status `done`, Deploy `done` albo `skipped: none found`, a Init `skipped: adapted`. Swoją konfigurację AQUA robi na gałęzi `aqua/adapt`. Gdy ją scalisz, `/aqua` prowadzi dalej: najpierw Toolkit i Agents, jeśli tak wybrałeś, potem kolejka. W przejętym projekcie Toolkit i Agents zadają tylko tyle pytań, ile trzeba. Cały przebieg opisuje strona [Istniejący projekt](/pl/docs/existing-project).
 
 ## Zasady, których pilnuje każdy etap
 
@@ -113,28 +113,28 @@ Sam plik stanu opisuje strona [Plik stanu](/pl/docs/concepts/state).
 ## Strony etapów
 
 <Cards>
-  <Card title="0. Adapt" href="/pl/docs/stages/adapt">
+  <Card title="Adapt" href="/pl/docs/stages/adapt">
     Przejęcie projektu, który ma już kod.
   </Card>
-  <Card title="1. Discover" href="/pl/docs/stages/discover">
+  <Card title="Discover" href="/pl/docs/stages/discover">
     Cel, problem, użytkownicy i proponowany stack.
   </Card>
-  <Card title="2. Deploy" href="/pl/docs/stages/deploy">
+  <Card title="Deploy" href="/pl/docs/stages/deploy">
     Docker, hosting i dostęp do kont.
   </Card>
-  <Card title="3. Init" href="/pl/docs/stages/init">
+  <Card title="Init" href="/pl/docs/stages/init">
     Finalny stack, scaffold i cold start.
   </Card>
-  <Card title="4. Toolkit" href="/pl/docs/stages/toolkit">
+  <Card title="Toolkit" href="/pl/docs/stages/toolkit">
     Paczki, skille, wtyczki i serwery MCP.
   </Card>
-  <Card title="5. Agents" href="/pl/docs/stages/agents">
+  <Card title="Agents" href="/pl/docs/stages/agents">
     Subagenci projektu podpięci pod swoje skille.
   </Card>
-  <Card title="6. Feature" href="/pl/docs/stages/feature">
+  <Card title="Feature" href="/pl/docs/stages/feature">
     Pętla, w której powstaje każda zmiana.
   </Card>
-  <Card title="7. Finalize" href="/pl/docs/stages/finalize">
+  <Card title="Finalize" href="/pl/docs/stages/finalize">
     CLAUDE.md, AGENTS.md i dokumentacja z tego, co powstało.
   </Card>
   <Card title="Tracker" href="/pl/docs/stages/tracker">

@@ -1,11 +1,11 @@
 ---
 title: Istniejący projekt
-seoTitle: AQUA w istniejącym projekcie w Claude Code
+seoTitle: "Istniejący projekt: AQUA w kodzie, który już masz"
 description: "Wprowadź istniejący projekt do AQUA w Claude Code: uruchamia kontrole w kopii, zapisuje znane błędy, dodaje Spec Kit i składa wszystko na jednej gałęzi."
 icon: FolderGit2
 ---
 
-Uruchom `/aqua` w projekcie, który ma już kod, a AQUA przejmie go zamiast budować od zera. To etap 0, [`aqua-adapt`](/pl/docs/stages/adapt). Zastępuje etapy discover, deploy i init. Po nim projekt działa tak samo jak projekt zbudowany przez AQUA: ten sam plik stanu, te same komendy, ta sama [pętla funkcji](/pl/docs/concepts/feature-loop).
+Uruchom `/aqua` w projekcie, który ma już kod, a AQUA przejmie go zamiast budować od zera. To etap Adapt, [`aqua-adapt`](/pl/docs/stages/adapt). Zastępuje etapy Discover, Deploy i Init. Po nim projekt działa tak samo jak projekt zbudowany przez AQUA: ten sam plik stanu, te same komendy, ta sama [pętla funkcji](/pl/docs/concepts/feature-loop).
 
 ```text
 /aqua
@@ -21,7 +21,7 @@ Do przejęcia projektu potrzebujesz Gita, Pythona 3 i basha oraz [uv](https://do
 
 ## Kiedy to się uruchamia
 
-`/aqua` zaczyna etap adapt, gdy folder zawiera kod (pliki źródłowe albo manifest paczki, tutaj lub poziom niżej), a nie ma w nim `.aqua/state.json`. Możesz też poprosić zwykłymi słowami, na przykład „dodaj AQUA do tego repozytorium”.
+`/aqua` zaczyna etap Adapt, gdy folder zawiera kod (pliki źródłowe albo manifest paczki, tutaj lub poziom niżej), a nie ma w nim `.aqua/state.json`. Możesz też poprosić zwykłymi słowami, na przykład „dodaj AQUA do tego repozytorium”.
 
 Jeśli zaczniesz w podfolderze, AQUA obejmie całe repozytorium i zapisze plik stanu w katalogu głównym gita. Gdy plik stanu już istnieje, ale nie ma w nim bloku `adapt`, projekt zbudowała sama AQUA i `/aqua` uruchamia zwykłe etapy.
 
@@ -108,9 +108,9 @@ W obu przypadkach `.aqua/` i pliki Spec Kit są commitowane. Po scaleniu gałęz
 <Step>
 ### Gałąź i podsumowanie
 
-AQUA zadaje dwa pytania naraz: jak gałąź ma trafić do głównej i czy etapy toolkit i agents mają ruszyć zaraz, czy później. Potem domyka gałąź w wybrany sposób i pokazuje podsumowanie. Jest w nim jedna linia na każdą część projektu, każda kontrola ze statusem, czyszczone klucze, lista dodanych rzeczy, kolejka oraz działania, które możesz wykonać tylko ty. Takim działaniem jest na przykład rotacja zacommitowanego klucza, włączenie ochrony gałęzi albo dodanie sekretu w CI.
+AQUA zadaje dwa pytania naraz: jak gałąź ma trafić do głównej i czy etapy Toolkit i Agents mają ruszyć zaraz, czy później. Potem domyka gałąź w wybrany sposób i pokazuje podsumowanie. Jest w nim jedna linia na każdą część projektu, każda kontrola ze statusem, czyszczone klucze, lista dodanych rzeczy, kolejka oraz działania, które możesz wykonać tylko ty. Takim działaniem jest na przykład rotacja zacommitowanego klucza, włączenie ochrony gałęzi albo dodanie sekretu w CI.
 
-Podsumowanie kończą dokładne linie **Undo** i **Next**. Etap adapt zatrzymuje się na nim i czeka na ciebie.
+Podsumowanie kończą dokładne linie **Undo** i **Next**. Etap Adapt zatrzymuje się na nim i czeka na ciebie.
 </Step>
 </Steps>
 
@@ -159,7 +159,7 @@ Po scaleniu gałęzi wybierz jedną z komend:
 /aqua <twoja zmiana>
 ```
 
-`/aqua` najpierw uruchamia etapy toolkit i agents, jeśli mają ruszyć od razu, a potem bierze się za kolejkę. `/aqua <twoja zmiana>` robi to samo, ale stawia twoją zmianę na początku. Przy wyborze „później” uruchom `/aqua toolkit` albo `/aqua agents` w dowolnej chwili.
+`/aqua` najpierw uruchamia etapy Toolkit i Agents, jeśli mają ruszyć od razu, a potem bierze się za kolejkę. `/aqua <twoja zmiana>` robi to samo, ale stawia twoją zmianę na początku. Przy wyborze „później” uruchom `/aqua toolkit` albo `/aqua agents` w dowolnej chwili.
 
 Kontrole zmierzono w czystej kopii. Dlatego przed pierwszą edycją w pierwszej funkcji AQUA uruchamia raz w twoim folderze każdą kontrolę ze statusem `pass`. Kontrola, która pada tam przed jakąkolwiek zmianą, pada przez twoje środowisko. AQUA to mówi i pyta, czy naprawić środowisko, czy zapisać błąd jako znany.
 
@@ -213,4 +213,4 @@ Błąd, który występuje tylko na twojej maszynie, podczas gdy CI na głównej 
 </Accordion>
 </Accordions>
 
-Pełny opis tego, co etap czyta, uruchamia i zapisuje, znajdziesz w [etapie 0: adapt](/pl/docs/stages/adapt).
+Pełny opis tego, co etap czyta, uruchamia i zapisuje, znajdziesz w opisie [etapu Adapt](/pl/docs/stages/adapt).

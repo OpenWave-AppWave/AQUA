@@ -1,11 +1,11 @@
 ---
 title: Feature
 seoTitle: "Feature stage: size, build and test every change"
-description: Stage 6 builds every change. It sizes the work, takes small changes down a lean path and large features through Spec Kit, a security gate and tests.
+description: The Feature stage builds every change. It sizes the work, takes small changes down a lean path and large features through Spec Kit, a security gate and tests.
 icon: Hammer
 ---
 
-Stage 6 is the stage you come back to for every feature request, bug fix or change. This page is the step-by-step reference. For the ideas behind it, and to decide whether the workflow fits your team, read [the feature loop](/docs/concepts/feature-loop).
+Feature is the stage you come back to for every feature request, bug fix or change. This page is the step-by-step reference. For the ideas behind it, and to decide whether the workflow fits your team, read [the feature loop](/docs/concepts/feature-loop).
 
 Three things carry every feature: [GitHub Spec Kit](https://github.com/github/spec-kit) for the shape of the work, [Ponytail](https://github.com/DietrichGebert/ponytail) for how little code it takes, and the [security stack](/docs/concepts/security) for whether it is safe to ship. Branches, commits and pull requests follow the project's [git rules](/docs/concepts/git).
 
@@ -19,7 +19,7 @@ Describe the change after `/aqua`. Several requests can go in as a queue, and `n
 /aqua next
 ```
 
-If any of stages 1 to 5 is still pending, AQUA puts your request first in the queue, tells you which stage runs first, and runs that stage. Stages marked done or skipped do not block the loop.
+If any stage from Discover through Agents is still pending, AQUA puts your request first in the queue, tells you which stage runs first, and runs that stage. Stages marked done or skipped do not block the loop.
 
 ## Queue and next
 
@@ -177,7 +177,7 @@ Nothing is closed on a red run. AQUA fixes the cause and does not delete, skip o
 2. It makes the final commit. It pushes or opens a pull request only if `git.autoPush` allows it or you say so.
 3. It updates the state file: the item leaves the queue, and a history entry records the spec path, tracker key and test results.
 4. Tracker issues move to done or review, with a summary comment.
-5. If the feature introduced a convention, a command or a new part of the architecture, AQUA updates the project's instructions through [finalize](/docs/stages/finalize).
+5. If the feature introduced a convention, a command or a new part of the architecture, AQUA updates the project's instructions through [Finalize](/docs/stages/finalize).
 6. You get a summary: what was built, test results, security findings and their status, what was deferred, and what is next in the queue.
 
 ## Before-checks in an adapted project

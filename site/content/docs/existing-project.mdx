@@ -1,11 +1,11 @@
 ---
 title: Existing project
-seoTitle: Use Claude Code on an existing codebase with AQUA
+seoTitle: "Existing project: use AQUA on code you already have"
 description: "Bring an existing project into AQUA in Claude Code: it runs your checks in a copy, records known failures, sets up Spec Kit and puts it all on one branch."
 icon: FolderGit2
 ---
 
-Run `/aqua` in a project that already has code, and AQUA adapts it instead of building it from scratch. This is stage 0, [`aqua-adapt`](/docs/stages/adapt). It replaces the discover, deploy and init stages. Once it is done, the project works like one AQUA built: same state file, same commands, same [feature loop](/docs/concepts/feature-loop).
+Run `/aqua` in a project that already has code, and AQUA adapts it instead of building it from scratch. This is the Adapt stage, [`aqua-adapt`](/docs/stages/adapt). It replaces the Discover, Deploy and Init stages. Once it is done, the project works like one AQUA built: same state file, same commands, same [feature loop](/docs/concepts/feature-loop).
 
 ```text
 /aqua
@@ -21,7 +21,7 @@ Adapting needs Git, Python 3 and bash, and [uv](https://docs.astral.sh/uv/) for 
 
 ## When it runs
 
-`/aqua` starts the adapt stage when the folder holds code (source files or a package manifest, here or one folder down) and there is no `.aqua/state.json`. You can also ask in plain words, for example "add AQUA to this repo".
+`/aqua` starts the Adapt stage when the folder holds code (source files or a package manifest, here or one folder down) and there is no `.aqua/state.json`. You can also ask in plain words, for example "add AQUA to this repo".
 
 If you start in a subfolder, AQUA covers the whole repository and puts its state file at the git root. If a state file already exists and has no `adapt` block, AQUA built the project itself, and `/aqua` runs the normal stages instead.
 
@@ -108,9 +108,9 @@ In both cases `.aqua/` and Spec Kit's files are committed. Once the branch is me
 <Step>
 ### Landing and summary
 
-AQUA asks two questions together: how the branch lands, and whether the toolkit and agents stages run next or later. Then it lands the branch and shows the summary: one line per part, each check with its status, the keys it blanks, what was added, the queue, and the actions only you can take, such as rotating a committed key, turning on branch protection or adding a CI secret.
+AQUA asks two questions together: how the branch lands, and whether the Toolkit and Agents stages run next or later. Then it lands the branch and shows the summary: one line per part, each check with its status, the keys it blanks, what was added, the queue, and the actions only you can take, such as rotating a committed key, turning on branch protection or adding a CI secret.
 
-The summary ends with exact **Undo** and **Next** lines. The adapt stage stops there and waits for you.
+The summary ends with exact **Undo** and **Next** lines. The Adapt stage stops there and waits for you.
 </Step>
 </Steps>
 
@@ -159,7 +159,7 @@ Once the branch is merged, continue with either command:
 /aqua <your change>
 ```
 
-`/aqua` runs the toolkit and agents stages first if you chose to run them next, then works through the queue. `/aqua <your change>` does the same and puts your change first. If you chose "later", run `/aqua toolkit` or `/aqua agents` any time.
+`/aqua` runs the Toolkit and Agents stages first if you chose to run them next, then works through the queue. `/aqua <your change>` does the same and puts your change first. If you chose "later", run `/aqua toolkit` or `/aqua agents` any time.
 
 The checks were measured in a clean copy. So before the first edit of the first feature, AQUA runs every `pass` check once in your folder. A check that fails there before any change fails because of your environment. AQUA says so and asks whether to fix the environment or record it as a known failure.
 
@@ -213,4 +213,4 @@ A failure that happens only on your machine while CI on the default branch is gr
 </Accordion>
 </Accordions>
 
-For the full reference of what the stage reads, runs and writes, see [Stage 0: adapt](/docs/stages/adapt).
+For the full reference of what the stage reads, runs and writes, see [Adapt](/docs/stages/adapt).

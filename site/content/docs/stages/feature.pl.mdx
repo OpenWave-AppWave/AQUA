@@ -1,11 +1,11 @@
 ---
 title: Feature
-seoTitle: "Etap feature: ocena, budowa i testy każdej zmiany"
-description: Etap 6 buduje każdą zmianę. Ocenia rozmiar pracy, małe zmiany prowadzi krótką ścieżką, a duże funkcje przez Spec Kit, bramkę bezpieczeństwa i testy.
+seoTitle: "Etap Feature: ocena, budowa i testy każdej zmiany"
+description: Etap Feature buduje każdą zmianę. Ocenia rozmiar pracy, małe zmiany prowadzi krótką ścieżką, a duże funkcje przez Spec Kit, bramkę bezpieczeństwa i testy.
 icon: Hammer
 ---
 
-Do etapu 6 wracasz przy każdej nowej funkcji, poprawce błędu czy innej zmianie. Ta strona opisuje go krok po kroku. Jeśli chcesz zrozumieć, skąd ten układ, albo ocenić, czy pasuje do twojego zespołu, przeczytaj o [pętli funkcji](/pl/docs/concepts/feature-loop).
+Do etapu Feature wracasz przy każdej nowej funkcji, poprawce błędu czy innej zmianie. Ta strona opisuje go krok po kroku. Jeśli chcesz zrozumieć, skąd ten układ, albo ocenić, czy pasuje do twojego zespołu, przeczytaj o [pętli funkcji](/pl/docs/concepts/feature-loop).
 
 Każda funkcja opiera się na trzech rzeczach: [GitHub Spec Kit](https://github.com/github/spec-kit) nadaje pracy kształt, [Ponytail](https://github.com/DietrichGebert/ponytail) pilnuje, żeby kodu było jak najmniej, a [zestaw skilli bezpieczeństwa](/pl/docs/concepts/security) decyduje, czy można to wypuścić. Gałęzie, commity i pull requesty idą według [zasad gita w projekcie](/pl/docs/concepts/git).
 
@@ -19,7 +19,7 @@ Opisz zmianę po `/aqua`. Kilka zgłoszeń możesz wrzucić naraz jako kolejkę,
 /aqua next
 ```
 
-Jeśli któryś z etapów 1–5 wciąż czeka, AQUA wstawia twoje zgłoszenie na początek kolejki, mówi, który etap idzie najpierw, i go uruchamia. Etapy zakończone albo pominięte nie blokują pętli.
+Jeśli któryś z etapów od Discover do Agents wciąż czeka, AQUA wstawia twoje zgłoszenie na początek kolejki, mówi, który etap idzie najpierw, i go uruchamia. Etapy zakończone albo pominięte nie blokują pętli.
 
 ## Kolejka i next
 
@@ -116,7 +116,7 @@ AQUA zadaje co najmniej 3 pytania oparte na researchu. Dotyczą na przykład:
 
 ### 3.3 Tracker: otwarcie
 
-Jeśli Jira albo Trello są włączone, AQUA zakłada zgłoszenie nadrzędne funkcji i przesuwa je do „in progress”. Jeśli jest agent `tracker-sync`, robi to przez niego. Szczegóły w opisie [trackera](/pl/docs/stages/tracker).
+Jeśli Jira albo Trello są włączone, AQUA zakłada zgłoszenie nadrzędne funkcji i przesuwa je do „in progress”. Jeśli jest agent `tracker-sync`, robi to przez niego. Szczegóły w opisie [rozszerzenia Tracker](/pl/docs/stages/tracker).
 
 ### 3.4 Specyfikacja
 
@@ -177,7 +177,7 @@ Przy czerwonym przebiegu nic nie zostaje zamknięte. AQUA usuwa przyczynę i nie
 2. Robi ostatni commit. Pushuje albo otwiera pull request tylko wtedy, gdy pozwala na to `git.autoPush` albo ty tak powiesz.
 3. Aktualizuje plik stanu: pozycja znika z kolejki, a wpis w historii zapisuje ścieżkę specyfikacji, klucz w trackerze i wyniki testów.
 4. Zgłoszenia w trackerze przechodzą do „done” albo „review” z komentarzem podsumowującym.
-5. Jeśli funkcja wprowadziła konwencję, polecenie albo nowy element architektury, AQUA aktualizuje instrukcje projektu przez [etap finalize](/pl/docs/stages/finalize).
+5. Jeśli funkcja wprowadziła konwencję, polecenie albo nowy element architektury, AQUA aktualizuje instrukcje projektu przez [etap Finalize](/pl/docs/stages/finalize).
 6. Dostajesz podsumowanie: co powstało, wyniki testów, znaleziska bezpieczeństwa i ich status, co odłożono i co jest następne w kolejce.
 
 ## Kontrole wstępne w przejętym projekcie

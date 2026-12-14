@@ -1,13 +1,13 @@
 ---
 title: Agents
 seoTitle: "Agents stage: project subagents for Claude Code"
-description: Stage 5 writes a small team of project subagents to .claude/agents, each with one job, the skills it uses and only the tools it needs.
+description: The Agents stage writes a small team of project subagents to .claude/agents, each with one job, the skills it uses and only the tools it needs.
 icon: Bot
 ---
 
-Stage 5 turns the toolkit you picked in [stage 4](/docs/stages/toolkit) into subagents in `.claude/agents/`. Each agent has one job, a fixed list of tools, a model, the skills it uses, and a fixed shape for what it hands back to the main session. The [feature loop](/docs/stages/feature) then delegates research, planning, coding, review and tests to them.
+The Agents stage turns the toolkit you picked in the [Toolkit stage](/docs/stages/toolkit) into subagents in `.claude/agents/`. Each agent has one job, a fixed list of tools, a model, the skills it uses, and a fixed shape for what it hands back to the main session. The [feature loop](/docs/stages/feature) then delegates research, planning, coding, review and tests to them.
 
-The stage needs the toolkit stage to be filled in first. To run it again later, for example to add or remove an agent, run:
+The stage needs the Toolkit stage to be filled in first. To run it again later, for example to add or remove an agent, run:
 
 ```text
 /aqua agents
@@ -110,9 +110,9 @@ Finally it records the team under `agents` in the state file, adds your answers 
 
 ## In an adapted project
 
-In a project that came in through [stage 0](/docs/stages/adapt), AQUA proposes the whole team as one bundle. You take it, trim it or decline it, and each open decision comes with AQUA's recommended answer. One approval of the bundle is enough: the minimum of 3 questions does not apply.
+In a project that came in through [Adapt](/docs/stages/adapt), AQUA proposes the whole team as one bundle. You take it, trim it or decline it, and each open decision comes with AQUA's recommended answer. One approval of the bundle is enough: the minimum of 3 questions does not apply.
 
-If you put off the toolkit stage, AQUA builds the agents from the skills installed in the current session and says so.
+If you put off the Toolkit stage, AQUA builds the agents from the skills installed in the current session and says so.
 
 <Callout type="info">
 Claude Code asks for your permission before anything is written into `.claude/agents/`. AQUA mentions this in the bundle so the prompt does not come as a surprise.

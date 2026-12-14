@@ -1,6 +1,6 @@
 ---
 title: FAQ
-seoTitle: "FAQ o AQUA: koszty, sekrety i istniejący kod"
+seoTitle: "FAQ: koszty, sekrety i istniejący kod"
 description: Odpowiedzi o AQUA w istniejącym projekcie, kosztach, spec-driven development, wymaganiach, pushu i wdrożeniach, sekretach, etapach oraz Jirze i Trello.
 icon: CircleQuestionMark
 ---
@@ -12,7 +12,7 @@ Krótkie odpowiedzi na pytania, które pojawiają się przed pierwszym projektem
 <Accordions>
 <Accordion title="Czy AQUA działa z istniejącym projektem?">
 
-Tak. Uruchom `/aqua` w folderze, który ma już kod, a AQUA zacznie od etapu 0, adapt, zamiast etapów 1–3. Czyta projekt, uruchamia twoją instalację zależności, lint, build i testy w tymczasowej kopii głównej gałęzi, a swoją konfigurację zapisuje na osobnej gałęzi `aqua/adapt`.
+Tak. Uruchom `/aqua` w folderze, który ma już kod, a AQUA zacznie od etapu Adapt zamiast etapów Discover, Deploy i Init. Czyta projekt, uruchamia twoją instalację zależności, lint, build i testy w tymczasowej kopii głównej gałęzi, a swoją konfigurację zapisuje na osobnej gałęzi `aqua/adapt`.
 
 Kod, CI, wdrożenie i pliki z instrukcjami zostają bez zmian. Poprawki i brakujące narzędzia trafiają do kolejki jako funkcje, zamiast powstawać przy okazji konfiguracji. Szczegóły: [istniejący projekt](/pl/docs/existing-project).
 
@@ -56,7 +56,7 @@ Przy przejmowaniu projektu AQUA czyta pliki env tylko przez skrypt, który wypis
 </Accordion>
 <Accordion title="Czy mogę pominąć etap?">
 
-AQUA nie pomija etapów po cichu. Etap, który nie ma zastosowania, na przykład deploy w bibliotece, dostaje status pominiętego z jednozdaniowym powodem. W przejętym projekcie możesz odłożyć etapy toolkit i agents i uruchomić je później przez `/aqua toolkit` albo `/aqua agents`.
+AQUA nie pomija etapów po cichu. Etap, który nie ma zastosowania, na przykład Deploy w bibliotece, dostaje status pominiętego z jednozdaniowym powodem. W przejętym projekcie możesz odłożyć etapy Toolkit i Agents i uruchomić je później przez `/aqua toolkit` albo `/aqua agents`.
 
 Nie pominiesz za to kontroli, które zamykają funkcję. Duża funkcja nie omija kroków Spec Kit, a nic nie zostaje zamknięte, gdy testy nie przechodzą. Możesz zmienić ocenę rozmiaru zgłoszenia i uruchomić dowolny etap jeszcze raz po nazwie, żeby zmienić jego decyzje. Zobacz [komendy](/pl/docs/commands).
 
@@ -65,14 +65,14 @@ Nie pominiesz za to kontroli, które zamykają funkcję. Duża funkcja nie omija
 
 Tak, przez opcjonalne rozszerzenie `aqua-tracker`. Korzysta z serwera MCP Atlassiana dla Jiry albo z serwera MCP Trello. AQUA działa w pełni bez niego.
 
-Gdy rozszerzenie jest włączone, każda duża funkcja dostaje zgłoszenie nadrzędne i pozycję dla każdego zadania, a ich status zmienia się w miarę postępu prac. Małe zmiany aktualizują zgłoszenie tylko wtedy, gdy z niego wyszły. AQUA nie przypisuje ludzi, nie zmienia sprintów, priorytetów ani estymacji i nie usuwa zgłoszeń, chyba że o to poprosisz. Zobacz [tracker](/pl/docs/stages/tracker).
+Gdy rozszerzenie jest włączone, każda duża funkcja dostaje zgłoszenie nadrzędne i pozycję dla każdego zadania, a ich status zmienia się w miarę postępu prac. Małe zmiany aktualizują zgłoszenie tylko wtedy, gdy z niego wyszły. AQUA nie przypisuje ludzi, nie zmienia sprintów, priorytetów ani estymacji i nie usuwa zgłoszeń, chyba że o to poprosisz. Zobacz [Tracker](/pl/docs/stages/tracker).
 
 </Accordion>
 <Accordion title="Co AQUA instaluje globalnie?">
 
 Nic bez twojej zgody. Spec Kit idzie przez `uvx`, więc nie jest instalowany globalnie. Poza projektem AQUA może poprosić o instalację `uv`, jeśli go brakuje, i wtyczki Ponytail.
 
-Skille i wtyczki z etapu toolkit instaluje w zakresie, który wybierzesz. AQUA mówi, kiedy zakres, na przykład zakres użytkownika, obejmuje wszystkie projekty na komputerze, i używa go tylko po twojej zgodzie. Serwery MCP dodaje w zakresie projektu albo w zakresie lokalnym, gdy przez AQUA pracujesz tylko ty. Zobacz [toolkit](/pl/docs/stages/toolkit).
+Skille i wtyczki z etapu Toolkit instaluje w zakresie, który wybierzesz. AQUA mówi, kiedy zakres, na przykład zakres użytkownika, obejmuje wszystkie projekty na komputerze, i używa go tylko po twojej zgodzie. Serwery MCP dodaje w zakresie projektu albo w zakresie lokalnym, gdy przez AQUA pracujesz tylko ty. Zobacz [Toolkit](/pl/docs/stages/toolkit).
 
 </Accordion>
 <Accordion title="Jakie języki i stacki obsługuje AQUA?">

@@ -1,11 +1,11 @@
 ---
 title: Finalize
-seoTitle: "Etap finalize: CLAUDE.md, AGENTS.md i README"
-description: Etap 7 spisuje CLAUDE.md, AGENTS.md, README i rejestr decyzji na podstawie tego, co naprawdę powstało. Każde zapisane polecenie najpierw uruchamia.
+seoTitle: "Etap Finalize: CLAUDE.md, AGENTS.md i README"
+description: Etap Finalize spisuje CLAUDE.md, AGENTS.md, README i rejestr decyzji na podstawie tego, co naprawdę powstało. Każde zapisane polecenie najpierw uruchamia.
 icon: Flag
 ---
 
-Etap 7 zapisuje instrukcje i dokumentację, które zostają w repo po konfiguracji. Z nich korzystają kolejne sesje Claude Code, inni agenci kodujący i ludzie. AQUA pisze na podstawie tego, co jest w repo, a nie tego, co było w planie, i każde polecenie uruchamia, zanim je zapisze.
+Etap Finalize zapisuje instrukcje i dokumentację, które zostają w repo po konfiguracji. Z nich korzystają kolejne sesje Claude Code, inni agenci kodujący i ludzie. AQUA pisze na podstawie tego, co jest w repo, a nie tego, co było w planie, i każde polecenie uruchamia, zanim je zapisze.
 
 Finalize przydaje się na końcu konfiguracji albo po partii funkcji, a potem za każdym razem, gdy zmieniają się konwencje, polecenia, agenci albo architektura. Duża funkcja, która wprowadza konwencję, polecenie albo nowy element architektury, wywołuje go przy zamknięciu. Możesz też uruchomić go wprost:
 
@@ -13,7 +13,7 @@ Finalize przydaje się na końcu konfiguracji albo po partii funkcji, a potem za
 /aqua finalize
 ```
 
-`/aqua next` nigdy nie uruchamia finalize sam z siebie.
+`/aqua next` nigdy nie uruchamia Finalize sam z siebie.
 
 ## Co czyta
 
@@ -59,7 +59,7 @@ Jeśli plik już istnieje, AQUA aktualizuje go na miejscu i zostawia to, co kto�
 ## W przejętym projekcie
 
 <Callout type="info" title="Przejęte projekty">
-W projekcie, który przeszedł przez [etap 0](/pl/docs/stages/adapt), instrukcje AQUA są w `.aqua/AQUA.md`, importowanym jedną linią z `CLAUDE.md` albo `CLAUDE.local.md`. Finalize aktualizuje tylko ten plik. `CLAUDE.md`, `AGENTS.md`, README i `docs/aqua.md` zostawia w spokoju, chyba że o nie poprosisz.
+W projekcie, który przeszedł przez [etap Adapt](/pl/docs/stages/adapt), instrukcje AQUA są w `.aqua/AQUA.md`, importowanym jedną linią z `CLAUDE.md` albo `CLAUDE.local.md`. Finalize aktualizuje tylko ten plik. `CLAUDE.md`, `AGENTS.md`, README i `docs/aqua.md` zostawia w spokoju, chyba że o nie poprosisz.
 </Callout>
 
 Kontrola opisana niżej i tak rusza.

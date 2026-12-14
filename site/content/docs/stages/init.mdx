@@ -1,21 +1,21 @@
 ---
 title: Init
 seoTitle: "Init stage: scaffold and cold start in Claude Code"
-description: Stage 3. You confirm the final stack, AQUA scaffolds the repository and proves it works with a cold start before the first feature.
+description: You confirm the final stack, AQUA scaffolds the repository and proves it works with a cold start before the first feature.
 icon: FolderPlus
 ---
 
-Init turns the decisions from [discover](/docs/stages/discover) and [deploy](/docs/stages/deploy) into a working repository. The stage is done only when the project starts from nothing, answers a real request and shuts down cleanly in one uninterrupted run.
+Init turns the decisions from [Discover](/docs/stages/discover) and [Deploy](/docs/stages/deploy) into a working repository. The stage is done only when the project starts from nothing, answers a real request and shuts down cleanly in one uninterrupted run.
 
 ## When it runs
 
-Init runs after deploy in a new project. It creates new projects only. If the state file shows the project was adapted, init stops and hands over to [stage 0](/docs/stages/adapt). Code that was in the folder before discover ran is a case for adapt. Files AQUA scaffolded itself belong to init.
+Init runs after Deploy in a new project. It creates new projects only. If the state file shows the project was adapted, Init stops and hands over to [Adapt](/docs/stages/adapt). Code that was in the folder before Discover ran is a case for Adapt. Files AQUA scaffolded itself belong to Init.
 
 If the project folder already contains files, AQUA lists them and asks before touching anything.
 
 ## Final stack decision
 
-AQUA shows the proposed stack from stage 1 next to the deployment decisions from stage 2. It re-checks each layer against the deployment target, looks up the current stable versions and calls out anything that should change, with the reason.
+AQUA shows the proposed stack from Discover next to the deployment decisions from Deploy. It re-checks each layer against the deployment target, looks up the current stable versions and calls out anything that should change, with the reason.
 
 Then it asks you to confirm or change the final stack. The open points are usually:
 
@@ -39,7 +39,7 @@ AQUA sets up the repository in this order:
    - `.env.example` with every variable name from `deploy.secretNames`,
    - secret scanning with `gitleaks`, as a pre-commit hook or a CI job,
    - a README stub that says how to install, run and test.
-4. The deploy decisions: a multi-stage `Dockerfile` that runs as a non-root user on a pinned base image, `.dockerignore`, `compose.yaml` with the backing services, a health check, and the CI pipeline or platform config for your target. If you declined Docker, AQUA writes the config for the path you chose instead.
+4. The Deploy decisions: a multi-stage `Dockerfile` that runs as a non-root user on a pinned base image, `.dockerignore`, `compose.yaml` with the backing services, a health check, and the CI pipeline or platform config for your target. If you declined Docker, AQUA writes the config for the path you chose instead.
 5. Spec Kit, Ponytail and, for UI projects, a `DESIGN.md` placeholder. See below.
 6. The exact commands for install, dev, build, lint, typecheck, unit, smoke and e2e, written to `commands` in the state file. Every later stage and every agent reads them from there.
 
@@ -64,7 +64,7 @@ The fallback is a copy of Ponytail's `AGENTS.md` in the project. AQUA does not c
 
 ### Design system for UI projects
 
-The design system itself is set up in [Toolkit](/docs/stages/toolkit), once you have confirmed the design skills. Until then, init leaves a `DESIGN.md` placeholder. See [Web apps](/docs/concepts/web-apps).
+The design system itself is set up in [Toolkit](/docs/stages/toolkit), once you have confirmed the design skills. Until then, Init leaves a `DESIGN.md` placeholder. See [Web apps](/docs/concepts/web-apps).
 
 ## Cold start
 
@@ -127,7 +127,7 @@ AQUA commits the scaffold. Then it asks whether to create a remote repository an
 
 After the first push, AQUA sets `origin/HEAD` to your default branch and verifies it. A repository started with `git init` has no `origin/HEAD` until then, and `/security-review` in the feature loop fails without it. See [Git](/docs/concepts/git).
 
-If you connected a host in stage 2 and allowed it, AQUA also deploys the empty app once and checks the live URL, so deployment problems show up before there are features.
+If you connected a host in Deploy and allowed it, AQUA also deploys the empty app once and checks the live URL, so deployment problems show up before there are features.
 
 ## What it writes
 
@@ -156,7 +156,7 @@ The exact tree depends on your stack and your deploy choices. These are the file
   <File name="README.md" />
 </Files>
 
-The Docker files appear only if you chose Docker, and `DESIGN.md` only for UI projects. In the state file, init sets `stack.status` to `final`, fills `commands` and `git`, and sets `stages.init` to `done`.
+The Docker files appear only if you chose Docker, and `DESIGN.md` only for UI projects. In the state file, Init sets `stack.status` to `final`, fills `commands` and `git`, and sets `stages.init` to `done`.
 
 ## What it will not do
 

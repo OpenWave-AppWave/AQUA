@@ -1,7 +1,7 @@
 ---
 title: Toolkit
 seoTitle: "Toolkit stage: skills, plugins and MCP servers"
-description: Stage 4. AQUA researches the packages, skills, plugins and MCP servers this project needs, and installs only the ones you pick.
+description: AQUA researches the packages, skills, plugins and MCP servers this project needs, and installs only the ones you pick.
 icon: Package
 ---
 
@@ -9,7 +9,7 @@ Toolkit picks the few packages, agent skills, plugins and MCP servers that make 
 
 ## When it runs
 
-Toolkit runs after [init](/docs/stages/init) in a new project. In an adapted project it runs after you merge the `aqua/adapt` branch, if you chose to run it next. Run `/aqua toolkit` at any time to revisit the toolkit.
+Toolkit runs after [Init](/docs/stages/init) in a new project. In an adapted project it runs after you merge the `aqua/adapt` branch, if you chose to run it next. Run `/aqua toolkit` at any time to revisit the toolkit.
 
 ## What AQUA researches
 
@@ -67,7 +67,7 @@ AQUA installs only what you chose.
 - **Packages.** AQUA adds them with the project's package manager, runs the audit command, then runs lint, typecheck, unit and smoke tests to confirm nothing broke.
 - **Skills and plugins.** They come from the original source, at the scope you chose. Slash commands such as `/plugin install` have to be typed by you, so AQUA hands you the exact lines to type. Afterwards it confirms each one is visible in the session.
 - **MCP servers.** AQUA adds them with `claude mcp add`, at project scope, or local scope when only you work through AQUA. Secrets are referenced by environment variable name, never written in. AQUA never opens an existing `.mcp.json` directly, because it can hold literal tokens.
-- **Design system, for UI projects.** AQUA now runs the design system setup from the design stack and writes `DESIGN.md`, which replaces the placeholder init left.
+- **Design system, for UI projects.** AQUA now runs the design system setup from the design stack and writes `DESIGN.md`, which replaces the placeholder Init left.
 
 ```bash title="MCP server, project scope"
 claude mcp add --scope project <name> …
@@ -91,8 +91,8 @@ AQUA commits and continues to [Agents](/docs/stages/agents), which builds the pr
 
 ## In an adapted project
 
-In a project brought in through [stage 0](/docs/stages/adapt), the code already has its packages, so toolkit installs none. Every package candidate goes into the "add when the feature that needs it arrives" group. The stage covers skills, plugins and MCP servers, and keeps what the project's `.claude/` folder and `.mcp.json` already hold.
+In a project brought in through [Adapt](/docs/stages/adapt), the code already has its packages, so Toolkit installs none. Every package candidate goes into the "add when the feature that needs it arrives" group. The stage covers skills, plugins and MCP servers, and keeps what the project's `.claude/` folder and `.mcp.json` already hold.
 
 The minimum of 5 questions does not apply there. AQUA asks only questions whose answer changes what gets installed now. It does not ask about anything the project already settles, such as its dependency policy, or anything a queued feature will decide.
 
-If you chose to run toolkit later during adapt, the stage is marked `skipped: later` until you run `/aqua toolkit`.
+If you chose to run Toolkit later during Adapt, the stage is marked `skipped: later` until you run `/aqua toolkit`.

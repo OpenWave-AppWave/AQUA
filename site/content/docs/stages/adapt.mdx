@@ -1,11 +1,11 @@
 ---
 title: Adapt
 seoTitle: "Adapt stage: bring existing code into AQUA"
-description: Stage 0. Reference for aqua-adapt, which brings existing code into AQUA. What it reads, runs and writes, the questions it asks and how to undo it.
+description: Reference for aqua-adapt, which brings existing code into AQUA. What it reads, runs and writes, the questions it asks and how to undo it.
 icon: FolderInput
 ---
 
-`aqua-adapt` fills AQUA's state file from a project that already exists, in place of the discover, deploy and init stages. After it, the stages, the feature loop and the gates work exactly as in a project AQUA built. For the walkthrough, read [Existing project](/docs/existing-project). This page is the reference.
+`aqua-adapt` fills AQUA's state file from a project that already exists, in place of the Discover, Deploy and Init stages. After it, the stages, the feature loop and the gates work exactly as in a project AQUA built. For the walkthrough, read [Existing project](/docs/existing-project). This page is the reference.
 
 | Field | Value |
 |---|---|
@@ -149,7 +149,7 @@ Every change to the state file is committed before the next question, so a stopp
 
 ### `.aqua/state.json`
 
-The first commit, after the Run plan, records what the run established. Answers are written only after you give them. These are the fields the adapt stage fills (the full schema is on the [state page](/docs/concepts/state)):
+The first commit, after the Run plan, records what the run established. Answers are written only after you give them. These are the fields the Adapt stage fills (the full schema is on the [state page](/docs/concepts/state)):
 
 | Field | What it holds |
 |-------|---------------|
@@ -165,7 +165,7 @@ The first commit, after the Run plan, records what the run established. Answers 
 | `decisions` | Every answer, failing check names, and the results of the secret scan and app start |
 | `stages` | `adapt` moves through `ran`, `set up` and `done` |
 
-An example of the adapt-specific part, with made-up values:
+An example of the Adapt-specific part, with made-up values:
 
 ```json title=".aqua/state.json (excerpt)"
 {
@@ -252,15 +252,15 @@ Small changes for checks behind an overriding env loader or a missing need come 
 ## Hand-over
 
 1. **Stages.** `discover` is set to `done`. `deploy` is `done` when deploy config was found, otherwise `skipped: none found`. `init` is `skipped: adapted`.
-2. **Two questions, asked together.** How the branch lands: merge now (only when `git.landing` is `direct`), open a pull request (when it is `pr` and a remote is set), or leave it. And whether the toolkit and agents stages run next (they stay `pending`) or later (`skipped: later`, run any time with `/aqua toolkit` or `/aqua agents`).
+2. **Two questions, asked together.** How the branch lands: merge now (only when `git.landing` is `direct`), open a pull request (when it is `pr` and a remote is set), or leave it. And whether the Toolkit and Agents stages run next (they stay `pending`) or later (`skipped: later`, run any time with `/aqua toolkit` or `/aqua agents`).
 3. **Just me.** The import line in `CLAUDE.local.md` and the exclude entry.
 4. **Land it.** `stages.adapt` is set to `done` and committed. The worktrees and the temporary folder are removed. Then AQUA merges with `git merge --ff-only --no-overwrite-ignore aqua/adapt` (when your folder has the default branch checked out; otherwise it gives you the command), opens the pull request after your yes, or leaves the branch with the commands to land it. If the default branch moved since the run, AQUA rebases `aqua/adapt` onto it in a fresh temporary copy before merging.
 5. **Summary.** One line per part, the checks with their status and what fails, the keys `checkEnv` blanks (or that none are), what was added, the queue and `adapt.forUser`.
 
-The summary ends with two lines and is the last message of the stage. The toolkit and agents stages never start in the same turn.
+The summary ends with two lines and is the last message of the stage. The Toolkit and Agents stages never start in the same turn.
 
 - **Undo**: the exact commands for this run. Not merged: `git branch -D aqua/adapt`. Merged: `git revert --no-edit <default branch tip before>..<aqua/adapt tip>`, never `git reset --hard`. Plus removing the `CLAUDE.local.md` line and exclude entry, the import steps from `adapt.import`, or the pointer to `<folder>-before-aqua` after a join, when they apply.
-- **Next**: once the branch is merged, `/aqua` runs the toolkit and agents stages when they are pending, then the queue. `/aqua <your change>` puts your change first.
+- **Next**: once the branch is merged, `/aqua` runs the Toolkit and Agents stages when they are pending, then the queue. `/aqua <your change>` puts your change first.
 
 The details are in [`references/hand-over.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-adapt/references/hand-over.md).
 

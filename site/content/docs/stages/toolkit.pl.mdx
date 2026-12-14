@@ -1,7 +1,7 @@
 ---
 title: Toolkit
-seoTitle: "Etap toolkit: skille, wtyczki i serwery MCP"
-description: Etap 4. AQUA szuka paczek, skilli, wtyczek i serwerów MCP potrzebnych w tym projekcie i instaluje tylko te, które wybierzesz.
+seoTitle: "Etap Toolkit: skille, wtyczki i serwery MCP"
+description: AQUA szuka paczek, skilli, wtyczek i serwerów MCP potrzebnych w tym projekcie i instaluje tylko te, które wybierzesz.
 icon: Package
 ---
 
@@ -9,7 +9,7 @@ Toolkit wybiera kilka paczek, skilli dla agenta, wtyczek i serwerów MCP, które
 
 ## Kiedy rusza
 
-W nowym projekcie toolkit rusza po [init](/pl/docs/stages/init). W przejętym projekcie rusza po scaleniu gałęzi `aqua/adapt`, jeśli wybrałeś, że ma iść od razu. Do zestawu narzędzi możesz wrócić w każdej chwili przez `/aqua toolkit`.
+W nowym projekcie Toolkit rusza po [Init](/pl/docs/stages/init). W przejętym projekcie rusza po scaleniu gałęzi `aqua/adapt`, jeśli wybrałeś, że ma iść od razu. Do zestawu narzędzi możesz wrócić w każdej chwili przez `/aqua toolkit`.
 
 ## Czego AQUA szuka
 
@@ -67,7 +67,7 @@ AQUA instaluje tylko to, co wybrałeś.
 - **Paczki.** AQUA dodaje je menedżerem paczek projektu, uruchamia audyt, a potem lint, sprawdzanie typów oraz testy unit i smoke, żeby potwierdzić, że nic się nie zepsuło.
 - **Skille i wtyczki.** Pochodzą z oryginalnego źródła i trafiają do wybranego zakresu. Komendy z ukośnikiem, takie jak `/plugin install`, musisz wpisać sam, więc AQUA podaje ci dokładne linijki. Potem sprawdza, czy każda pozycja jest widoczna w sesji.
 - **Serwery MCP.** AQUA dodaje je przez `claude mcp add` w zakresie project albo local, gdy przez AQUA pracujesz tylko ty. Sekrety są wskazywane nazwą zmiennej środowiskowej, nigdy wpisywane wprost. AQUA nigdy nie otwiera istniejącego `.mcp.json` bezpośrednio, bo może on zawierać tokeny zapisane otwartym tekstem.
-- **Design system w projektach z UI.** AQUA uruchamia teraz konfigurację design systemu z zestawu do designu i zapisuje `DESIGN.md` w miejsce zaślepki zostawionej przez init.
+- **Design system w projektach z UI.** AQUA uruchamia teraz konfigurację design systemu z zestawu do designu i zapisuje `DESIGN.md` w miejsce zaślepki zostawionej przez Init.
 
 ```bash title="Serwer MCP w zakresie project"
 claude mcp add --scope project <name> …
@@ -91,8 +91,8 @@ AQUA robi commit i przechodzi do etapu [Agents](/pl/docs/stages/agents), który 
 
 ## W przejętym projekcie
 
-W projekcie przejętym przez [etap 0](/pl/docs/stages/adapt) kod ma już swoje paczki, więc toolkit nie instaluje żadnej. Każdy kandydat na paczkę trafia do grupy „dodaj, gdy pojawi się funkcja, która tego potrzebuje”. Etap obejmuje skille, wtyczki i serwery MCP i zostawia to, co projekt ma już w folderze `.claude/` i w `.mcp.json`.
+W projekcie przejętym przez [etap Adapt](/pl/docs/stages/adapt) kod ma już swoje paczki, więc Toolkit nie instaluje żadnej. Każdy kandydat na paczkę trafia do grupy „dodaj, gdy pojawi się funkcja, która tego potrzebuje”. Etap obejmuje skille, wtyczki i serwery MCP i zostawia to, co projekt ma już w folderze `.claude/` i w `.mcp.json`.
 
 Minimum 5 pytań tam nie obowiązuje. AQUA pyta tylko o to, od czego zależy, co zainstaluje teraz. Nie pyta o nic, co projekt już ustalił, na przykład o politykę zależności, ani o to, co rozstrzygnie zakolejkowana funkcja.
 
-Jeśli podczas przejmowania projektu wybrałeś, że toolkit ma ruszyć później, etap ma status `skipped: later`, dopóki nie uruchomisz `/aqua toolkit`.
+Jeśli podczas przejmowania projektu wybrałeś, że Toolkit ma ruszyć później, etap ma status `skipped: later`, dopóki nie uruchomisz `/aqua toolkit`.

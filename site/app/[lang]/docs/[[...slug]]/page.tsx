@@ -107,10 +107,12 @@ export async function generateMetadata(
 
   const image = getPageImageUrl(page).url;
   const title = page.data.seoTitle ?? page.data.title;
-  const shareTitle = `${title} | ${appName}`;
+  // The site name goes last and only once: a title that already names AQUA skips the suffix.
+  const named = title.includes(appName);
+  const shareTitle = named ? title : `${title} | ${appName}`;
 
   return {
-    title,
+    title: named ? { absolute: title } : title,
     description: page.data.description,
     alternates: {
       canonical: page.url,

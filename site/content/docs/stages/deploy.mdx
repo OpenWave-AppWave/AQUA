@@ -1,11 +1,11 @@
 ---
 title: Deploy
 seoTitle: "Deploy stage: Docker, hosting and release path"
-description: Stage 2. You decide on Docker, the hosting target and the release path, and give AQUA access to the accounts it needs for the setup.
+description: You decide on Docker, the hosting target and the release path, and give AQUA access to the accounts it needs for the setup.
 icon: CloudUpload
 ---
 
-Deploy settles how the project will run and where, and collects access to your hosting accounts so AQUA can do the setup instead of describing it. It records decisions. The files that implement them come in [stage 3](/docs/stages/init).
+Deploy settles how the project will run and where, and collects access to your hosting accounts so AQUA can do the setup instead of describing it. It records decisions. The files that implement them come in [Init](/docs/stages/init).
 
 ## Does this stage apply?
 
@@ -34,7 +34,7 @@ Deploy asks at least 3 questions about containerization and deployment, on eithe
 - **Operations**: logs, health checks, restart policy, basic monitoring, expected load and a monthly budget ceiling.
 - **Base image and hardening**: slim or distroless, a non-root user, multi-stage builds, image scanning in CI.
 
-Where an answer depends on current pricing, limits or platform support for your proposed stack, AQUA researches before it asks. If the deployment target makes part of the proposed stack a poor fit, it says so now. The stack itself is finalised in [stage 3](/docs/stages/init).
+Where an answer depends on current pricing, limits or platform support for your proposed stack, AQUA researches before it asks. If the deployment target makes part of the proposed stack a poor fit, it says so now. The stack itself is finalised in [Init](/docs/stages/init).
 
 ## Account access and secrets
 
@@ -80,7 +80,7 @@ Whichever way you choose, the same rules hold:
 - It asks only for services this project will use, as decided in this stage.
 - Before relying on a credential, AQUA checks it with a read-only call, such as `whoami` or listing projects. It reports which accounts are connected by service name only.
 
-The variable names go into `deploy.secretNames` in the state file. The committed `.env.example` that lists them without values is created with the repository in [stage 3](/docs/stages/init). The full rules are in [`plugins/aqua/skills/aqua/references/secrets.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/secrets.md).
+The variable names go into `deploy.secretNames` in the state file. The committed `.env.example` that lists them without values is created with the repository in [Init](/docs/stages/init). The full rules are in [`plugins/aqua/skills/aqua/references/secrets.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/secrets.md).
 
 ## What it writes
 
@@ -103,4 +103,4 @@ AQUA gives a short summary of the deployment decisions and continues to [Init](/
 
 ## In an adapted project
 
-In a project brought in through [stage 0](/docs/stages/adapt), the deployment already exists and `deploy` in the state file records it. Running `/aqua deploy` there asks only about what you want to change, with no minimum count. If nothing changes, the stage stops. If something does, there is no init stage to build it, so AQUA adds the change to the front of the feature queue as a large feature, records the decisions and stops.
+In a project brought in through [Adapt](/docs/stages/adapt), the deployment already exists and `deploy` in the state file records it. Running `/aqua deploy` there asks only about what you want to change, with no minimum count. If nothing changes, the stage stops. If something does, there is no Init stage to build it, so AQUA adds the change to the front of the feature queue as a large feature, records the decisions and stops.

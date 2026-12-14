@@ -1,5 +1,6 @@
 ---
 title: What is AQUA
+seoTitle: "What is AQUA and how it works in Claude Code"
 description: AQUA is a Claude Code plugin that takes a project from an idea, or from code you already have, to tested and reviewed features, one stage at a time.
 icon: BookOpen
 ---
@@ -23,24 +24,24 @@ It works in two situations:
 
 ```mermaid
 flowchart TD
-    start(["/aqua"]) -- new project --> s1["1. Discover<br/>goal, problem, stack"]
-    start -- existing code --> s0["0. Adapt<br/>survey, safe check run, queue"]
-    s1 --> s2["2. Deploy<br/>Docker, hosting, access"]
-    s2 --> s3["3. Init<br/>scaffold, cold start"]
-    s3 --> s4["4. Toolkit<br/>packages, skills, MCP"]
+    start(["/aqua"]) -- new project --> s1["Discover<br/>goal, problem, stack"]
+    start -- existing code --> s0["Adapt<br/>survey, safe check run, queue"]
+    s1 --> s2["Deploy<br/>Docker, hosting, access"]
+    s2 --> s3["Init<br/>scaffold, cold start"]
+    s3 --> s4["Toolkit<br/>packages, skills, MCP"]
     s0 --> s4
-    s4 --> s5["5. Agents<br/>project subagents"]
-    s5 --> size{"6. Feature<br/>small or large?"}
+    s4 --> s5["Agents<br/>project subagents"]
+    s5 --> size{"Feature<br/>small or large?"}
     size -- small --> lean["Ponytail, diff check<br/>lint, unit, smoke"]
     size -- large --> full["Research, Spec Kit,<br/>security gate, tests"]
     lean --> more{"More in the queue?"}
     full --> more
     more -- "yes, next item" --> size
-    more -. "no, when you ask" .-> s7["7. Finalize<br/>CLAUDE.md, AGENTS.md, README"]
+    more -. "no, when you ask" .-> s7["Finalize<br/>CLAUDE.md, AGENTS.md, README"]
     full -. optional .-> tracker["Tracker<br/>Jira or Trello"]
 ```
 
-Stages 1 to 5 run once, in order. Stage 6, the [feature loop](/docs/concepts/feature-loop), repeats for every change. Stage 7 writes the project's instructions and docs from what was built, when you run `/aqua finalize` or a feature calls for it. An existing project starts at stage 0 instead of stages 1 to 3. The [stages overview](/docs/stages) describes each one.
+Discover through Agents run once, in order. Feature, the [feature loop](/docs/concepts/feature-loop), repeats for every change. Finalize writes the project's instructions and docs from what was built, when you run `/aqua finalize` or a feature calls for it. An existing project starts with Adapt instead of Discover, Deploy and Init. The [stages overview](/docs/stages) describes each one.
 
 ## What AQUA builds on
 

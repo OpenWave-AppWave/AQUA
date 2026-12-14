@@ -37,8 +37,8 @@ The file is committed to git, in the same change that updated it. It holds decis
 | `checks` | Adapted projects only: how each command behaved when AQUA first ran it. See [Testing](/docs/concepts/testing). |
 | `checkEnv` | Adapted projects only: the environment every project command runs with. |
 | `contract` | The API contract between parts. See [API contract](/docs/concepts/api-contract). |
-| `adapt` | Only in a project brought in by [stage 0](/docs/stages/adapt). |
-| `toolkit` | Packages, skills, plugins and MCP servers chosen in [stage 4](/docs/stages/toolkit), including the ones deferred until a feature needs them. |
+| `adapt` | Only in a project brought in by [Adapt](/docs/stages/adapt). |
+| `toolkit` | Packages, skills, plugins and MCP servers chosen in the [Toolkit stage](/docs/stages/toolkit), including the ones deferred until a feature needs them. |
 | `agents` | The project subagents: name, file, role and skills. |
 | `tracker` | `none`, `jira` or `trello`, the tracker project, `autoSync`, and a map from feature and task ids to issue keys. |
 | `stages` | The status of each stage. |
@@ -47,7 +47,7 @@ The file is committed to git, in the same change that updated it. It holds decis
 
 ### Commands
 
-`commands` is the single source for how to run things in your project. Stage 3 or stage 0 fills it, and every later stage and every agent reads it.
+`commands` is the single source for how to run things in your project. Init or Adapt fills it, and every later stage and every agent reads it.
 
 Each entry is one command that ends by itself, except `dev`. A project with several parts uses its own runner, such as a workspace tool or a Makefile target, never a list of commands joined with `&`. An empty command means the project does not have it.
 
@@ -55,11 +55,11 @@ Each entry is one command that ends by itself, except `dev`. A project with seve
 
 A stage is `pending`, `done` or `skipped`. A skipped stage carries its reason, for example `"skipped: library, nothing to deploy"`.
 
-An adapted project has `init` set to `"skipped: adapted"`, and the toolkit and agents stages may be `"skipped: later"` until you run them. `stages.adapt` records the last finished step of stage 0 (`ran`, `set up` or `done`), so an interrupted adapt can resume.
+An adapted project has `init` set to `"skipped: adapted"`, and the Toolkit and Agents stages may be `"skipped: later"` until you run them. `stages.adapt` records the last finished step of Adapt (`ran`, `set up` or `done`), so an interrupted Adapt can resume.
 
 ### Decisions
 
-`decisions` is append-only. When you revise a decision, AQUA adds a new entry instead of editing the old one, so you can see how it changed. [Stage 7](/docs/stages/finalize) writes the project's decision record from `decisions` and `features.history`.
+`decisions` is append-only. When you revise a decision, AQUA adds a new entry instead of editing the old one, so you can see how it changed. [Finalize](/docs/stages/finalize) writes the project's decision record from `decisions` and `features.history`.
 
 ### Features
 
@@ -85,12 +85,12 @@ The full rules are in [Security](/docs/concepts/security#secrets).
 
 `/aqua` looks for `.aqua/state.json` in the current folder, then in each folder above it up to the git root. What it runs next depends on what it finds:
 
-- **No state file.** If the branch `aqua/adapt` exists, AQUA's setup of an existing project is waiting there, and AQUA resumes it or offers it for review. If the folder holds code, AQUA runs [stage 0](/docs/stages/adapt). Otherwise it starts [stage 1](/docs/stages/discover).
-- **Stage 0 not finished.** If `stages.adapt` is set and not `done`, AQUA continues stage 0. It commits every state change on `aqua/adapt` before the next question, so a stopped run resumes from a clean branch.
-- **No argument, or `next`.** AQUA runs the first of stages 1 to 5 that is still `pending`. When none is pending, it goes to the [feature loop](/docs/concepts/feature-loop).
+- **No state file.** If the branch `aqua/adapt` exists, AQUA's setup of an existing project is waiting there, and AQUA resumes it or offers it for review. If the folder holds code, AQUA runs [Adapt](/docs/stages/adapt). Otherwise it starts [Discover](/docs/stages/discover).
+- **Adapt not finished.** If `stages.adapt` is set and not `done`, AQUA continues Adapt. It commits every state change on `aqua/adapt` before the next question, so a stopped run resumes from a clean branch.
+- **No argument, or `next`.** AQUA runs the first stage from Discover through Agents that is still `pending`. When none is pending, it goes to the [feature loop](/docs/concepts/feature-loop).
 - **A stage name.** AQUA runs that stage again. A re-run revises its decisions and does not wipe later stages.
 - **`status`.** AQUA prints each stage with its status, the feature queue, the count of large features since the last full e2e run and the tracker status. In an adapted project it also prints the actions only you can take and every check that is not `pass`. It ends with what `next` would run.
-- **Anything else.** AQUA treats it as a feature request. If one of stages 1 to 5 is still pending, the request goes first in the queue and that stage runs first.
+- **Anything else.** AQUA treats it as a feature request. If a stage from Discover through Agents is still pending, the request goes first in the queue and that stage runs first.
 
 ```text
 /aqua status
@@ -104,7 +104,7 @@ In an adapted project, the state holds facts read from the code and your answers
 ## Example
 
 <Callout title="Example only">
-  This is a trimmed, made-up state file for an existing API project after stage 0. Your file has more keys, with values from your project. The full schema is in [`state.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/state.md).
+  This is a trimmed, made-up state file for an existing API project after Adapt. Your file has more keys, with values from your project. The full schema is in [`state.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/state.md).
 </Callout>
 
 ```json title=".aqua/state.json (example)"

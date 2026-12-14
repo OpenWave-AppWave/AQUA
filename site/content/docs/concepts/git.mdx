@@ -44,13 +44,13 @@ While adapting, if a commit hook fails on AQUA's own files, AQUA shows the outpu
 
 Creating a remote repository and pushing reach outside your machine, so they need your go-ahead. `git.autoPush` is a standing permission for pushing and nothing wider.
 
-- **New project.** After the first commit, [stage 3](/docs/stages/init) asks whether to create a remote and push: provider, visibility and name. It records the answer, including whether AQUA may push on its own later. After the first push it sets `origin/HEAD`, which `/security-review` needs.
+- **New project.** After the first commit, [Init](/docs/stages/init) asks whether to create a remote and push: provider, visibility and name. It records the answer, including whether AQUA may push on its own later. After the first push it sets `origin/HEAD`, which `/security-review` needs.
 - **Feature close.** AQUA pushes or opens a pull request only if `git.autoPush` allows it or you say so.
 - **Project agents.** No subagent pushes. Pushing stays with the main session and you.
 
 ## The `aqua/adapt` branch
 
-[Stage 0](/docs/stages/adapt) puts all of its setup on one branch, `aqua/adapt`, and leaves your current branch alone. At the end it asks how the branch lands:
+[Adapt](/docs/stages/adapt) puts all of its setup on one branch, `aqua/adapt`, and leaves your current branch alone. At the end it asks how the branch lands:
 
 - **Merge now**, offered only when `git.landing` is `direct`. AQUA merges with `--ff-only`. If your default branch moved since the run, it rebases `aqua/adapt` onto it first.
 - **Open a pull request**, offered when `git.landing` is `pr` and a remote is set. AQUA pushes the branch and opens the pull request only with your yes.

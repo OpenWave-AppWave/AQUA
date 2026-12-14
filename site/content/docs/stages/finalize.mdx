@@ -1,11 +1,11 @@
 ---
 title: Finalize
 seoTitle: "Finalize stage: CLAUDE.md, AGENTS.md and README"
-description: Stage 7 writes CLAUDE.md, AGENTS.md, the README and a decision record from what was actually built, and checks every command it writes down.
+description: The Finalize stage writes CLAUDE.md, AGENTS.md, the README and a decision record from what was actually built, and checks every command it writes down.
 icon: Flag
 ---
 
-Stage 7 writes the instructions and docs that outlive the setup: what future Claude Code sessions, other coding agents and people need to know to work in the repo. It writes from what is in the repo, not from what was planned, and it runs every command before writing it down.
+The Finalize stage writes the instructions and docs that outlive the setup: what future Claude Code sessions, other coding agents and people need to know to work in the repo. It writes from what is in the repo, not from what was planned, and it runs every command before writing it down.
 
 Finalize is meant for the end of the setup or a feature batch, and for whenever conventions, commands, agents or architecture change. A large feature that introduces a convention, a command or a new part of the architecture calls it on close. You can also run it by name:
 
@@ -13,7 +13,7 @@ Finalize is meant for the end of the setup or a feature batch, and for whenever 
 /aqua finalize
 ```
 
-`/aqua next` never runs finalize on its own.
+`/aqua next` never runs Finalize on its own.
 
 ## What it reads
 
@@ -59,7 +59,7 @@ If a file already exists, AQUA updates it in place and keeps what you wrote by h
 ## In an adapted project
 
 <Callout type="info" title="Adapted projects">
-In a project that came in through [stage 0](/docs/stages/adapt), AQUA's instructions live in `.aqua/AQUA.md`, imported by one line from `CLAUDE.md` or `CLAUDE.local.md`. Finalize updates only that file. It leaves `CLAUDE.md`, `AGENTS.md`, the README and `docs/aqua.md` alone unless you ask for them.
+In a project that came in through [Adapt](/docs/stages/adapt), AQUA's instructions live in `.aqua/AQUA.md`, imported by one line from `CLAUDE.md` or `CLAUDE.local.md`. Finalize updates only that file. It leaves `CLAUDE.md`, `AGENTS.md`, the README and `docs/aqua.md` alone unless you ask for them.
 </Callout>
 
 The check below still runs.
