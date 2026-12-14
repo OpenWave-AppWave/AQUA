@@ -1,7 +1,8 @@
 ---
 name: aqua-adapt
 description: >
-  AQUA stage 0. Brings a project that already exists into AQUA, so work
+  AQUA stage 1 for existing code, in place of Discover, Deploy and Init.
+  Brings a project that already exists into AQUA, so work
   continues as if AQUA had built it. Surveys the code, runs the project's own
   checks safely in a temporary copy, sets up Spec Kit, Ponytail and AQUA's
   instructions on one reviewable branch, and queues what is missing as
@@ -17,7 +18,7 @@ allowed-tools:
   - Bash(${CLAUDE_SKILL_DIR}/scripts/env-scan.py *)
 ---
 
-# AQUA stage 0: adapt an existing project
+# AQUA Adapt: stage 1 for an existing project
 
 First read `../aqua/references/protocol.md`, `../aqua/references/state.md`,
 `../aqua/references/testing.md` and `../aqua/references/secrets.md`.

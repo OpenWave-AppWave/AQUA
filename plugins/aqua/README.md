@@ -16,7 +16,7 @@ Then run `/aqua` in your project.
 
 ## Stages
 
-- `aqua-adapt` (stage 0): take over a project that already has code
+- `aqua-adapt` (stage 1 for existing code, replaces 1 to 3): take over a project that already has code
 - `aqua-discover` (stage 1): goal, problem, stack
 - `aqua-deploy` (stage 2): containers, hosting, account access
 - `aqua-init` (stage 3): final stack, scaffold, cold start

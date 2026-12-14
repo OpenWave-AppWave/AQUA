@@ -97,8 +97,8 @@ Notes:
   `"skipped: library, nothing to deploy"`. An adapted project has
   `init: "skipped: adapted"`, and toolkit and agents may be
   `"skipped: later"` until the user runs them.
-- `commands` is the single source for how to run things. Stage 3 or stage 0
-  fills it, every later stage and every agent reads it. Each is one command
+- `commands` is the single source for how to run things. `aqua-init` or
+  `aqua-adapt` fills it, every later stage and every agent reads it. Each is one command
   that ends by itself, except `dev`. For several parts it uses the
   project's own runner (a workspace tool, a Makefile target), never a list
   joined with `&`. A command left empty does not exist in the project.
