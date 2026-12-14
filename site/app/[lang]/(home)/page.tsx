@@ -2,11 +2,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
-import { Heart, Repeat } from 'lucide-react';
+import { ArrowRight, Heart, Repeat } from 'lucide-react';
 import { DemoVideo } from '@/components/home/demo-video';
 import { HeroTitle } from '@/components/home/hero-title';
 import { InstallSteps } from '@/components/home/install-command';
-import { StageTrack } from '@/components/home/stage-track';
+import { RunOnView, StageTrack } from '@/components/home/stage-track';
 import { AppWaveLogo } from '@/components/appwave-logo';
 import { GitHubIcon } from '@/components/icons';
 import { LocaleSwitch } from '@/components/locale-switch';
@@ -48,6 +48,7 @@ function Section({
   title,
   lead,
   stacked,
+  band,
   children,
 }: {
   id: string;
@@ -55,6 +56,8 @@ function Section({
   lead?: ReactNode;
   /** Title and lead share one row; the content gets the full width below them. */
   stacked?: boolean;
+  /** Sits on the elevated band, so the section change shows without a rule. */
+  band?: boolean;
   children: ReactNode;
 }) {
   const heading = (
@@ -66,24 +69,24 @@ function Section({
     </h2>
   );
   return (
-    <section aria-labelledby={`${id}-title`}>
+    <section aria-labelledby={`${id}-title`} className={band ? 'aq-band' : undefined}>
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         {stacked ? (
-          <div className="border-t border-aq-line py-16 md:py-20">
+          <div className="py-16 md:py-24">
             <div className="grid gap-4 md:grid-cols-12 md:items-end md:gap-8 lg:gap-10">
               <div className="min-w-0 md:col-span-5 lg:col-span-4">{heading}</div>
               {lead ? (
-                <p className="max-w-[60ch] text-[1.0625rem] leading-relaxed text-aq-body md:col-span-7 lg:col-span-8">{lead}</p>
+                <p className="max-w-[60ch] text-[1.125rem] leading-relaxed text-aq-body md:col-span-7 lg:col-span-8">{lead}</p>
               ) : null}
             </div>
             <div className="mt-10 md:mt-12">{children}</div>
           </div>
         ) : (
-          <div className="grid gap-10 border-t border-aq-line py-16 md:grid-cols-12 md:gap-8 md:py-20 lg:gap-10">
+          <div className="grid gap-10 py-16 md:grid-cols-12 md:gap-8 md:py-24 lg:gap-10">
             <div className="min-w-0 md:col-span-5 lg:col-span-4">
               <div className="md:sticky md:top-24">
                 {heading}
-                {lead ? <p className="mt-4 max-w-[40ch] text-[1.0625rem] leading-relaxed text-aq-body">{lead}</p> : null}
+                {lead ? <p className="mt-4 max-w-[40ch] text-[1.125rem] leading-relaxed text-aq-body">{lead}</p> : null}
               </div>
             </div>
             <div className="min-w-0 md:col-span-7 lg:col-span-8">{children}</div>
@@ -105,20 +108,27 @@ const footerLink = 'inline-flex min-h-10 items-center text-aq-body transition-co
  * dots. On wide screens the rails run across a shared seven-step grid, so the short path looks
  * short; on narrow screens they turn vertical.
  */
-function Rail({ steps }: { steps: LoopStep[] }) {
+function Rail({ steps, duration }: { steps: LoopStep[]; duration: number }) {
   return (
-    <ol className="grid gap-y-6 lg:grid-cols-7 lg:gap-x-6">
+    <ol
+      className="relative grid gap-y-6 lg:grid-cols-7 lg:gap-x-6"
+      style={{ ['--rail-dur' as string]: `${duration}s`, ['--rail-segs' as string]: steps.length - 1 }}
+    >
+      {/* A light runs the rail once when it comes into view; wide screens only. */}
+      <span aria-hidden="true" className="aq-rail-track pointer-events-none absolute hidden lg:block">
+        <span className="aq-rail-dot" />
+      </span>
       {steps.map((s, i) => (
-        <li key={s.title} className="relative pl-8 lg:pl-0 lg:pt-8">
+        <li key={s.title} className="relative pl-8 lg:pl-0 lg:pt-8" style={{ ['--i' as string]: i }}>
           {i < steps.length - 1 ? (
             <span
               aria-hidden="true"
               className="absolute -bottom-6 left-1.25 top-5 w-0.5 rounded-full bg-aq-strong/25 lg:-right-5 lg:bottom-auto lg:left-4 lg:top-1.25 lg:h-0.5 lg:w-auto"
             />
           ) : null}
-          <span aria-hidden="true" className="absolute left-0 top-1 size-3 rounded-full border-2 border-aq-strong bg-aq-base lg:top-0" />
+          <span aria-hidden="true" className="aq-rail-node absolute left-0 top-1.5 size-3 rounded-full border-2 border-aq-strong bg-aq-base lg:top-0" />
           <p className="text-xs tabular-nums text-aq-muted">{i + 1}</p>
-          <p className="font-medium text-aq-strong">{s.title}</p>
+          <p className="text-[1.0625rem] font-semibold tracking-[-0.01em] text-aq-strong">{s.title}</p>
           <p className="mt-1 max-w-[48ch] text-[0.875rem] leading-relaxed text-aq-muted">{s.detail}</p>
         </li>
       ))}
@@ -215,7 +225,7 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
               </div>
               <InstallSteps steps={installSteps} copy={t.hero.copy} copied={t.hero.copied} copyFailed={t.hero.copyFailed} />
             </div>
-            <div className="mt-14 md:mt-20">
+            <div className="mt-14 md:mt-16">
               <DemoVideo
                 base={demo.base(lang)}
                 caption={t.hero.demo.caption}
@@ -226,8 +236,11 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
               />
             </div>
           </div>
+        </section>
 
-          <div className="mx-auto max-w-6xl px-5 pb-16 pt-16 sm:px-8 md:pb-20 md:pt-20">
+        {/* Stages, on the elevated band */}
+        <section aria-labelledby="stages-title" className="aq-band mt-16 md:mt-24">
+          <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 md:py-24">
             <StageTrack
               t={t.stages}
               intro={
@@ -238,7 +251,7 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
                   >
                     {t.stages.title}
                   </h2>
-                  <p className="mt-4 max-w-[52ch] text-[1.0625rem] leading-relaxed text-aq-body">{t.stages.lead}</p>
+                  <p className="mt-4 max-w-[52ch] text-[1.125rem] leading-relaxed text-aq-body">{t.stages.lead}</p>
                 </>
               }
             />
@@ -247,21 +260,34 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
 
         {/* Three doors */}
         <Section id="doors" title={t.doors.title} stacked>
-          <ul className="grid gap-12 md:grid-cols-3 md:gap-8 lg:gap-10">
+          <ul className="border-b border-aq-line">
             {t.doors.items.map((door) => (
-              <li key={door.title} className="flex flex-col">
-                <h3 className="text-lg font-semibold tracking-[-0.01em] text-aq-strong">{door.title}</h3>
-                <p className="mt-1.5 max-w-[44ch] text-[0.9375rem] leading-relaxed text-aq-body">{door.body}</p>
-                <p className="mt-4 font-mono text-[0.8125rem] text-aq-strong">
-                  <span aria-hidden="true" className="select-none text-aq-muted">&gt; </span>
-                  {door.command}
-                </p>
+              <li key={door.title} className="border-t border-aq-line">
                 <Link
                   href={door.href}
-                  className="mt-3 inline-flex min-h-11 w-fit items-center gap-1.5 text-[0.9375rem] font-medium text-aq-muted transition-colors hover:text-aq-strong"
+                  className="group grid gap-x-10 gap-y-3 py-8 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:py-10"
                 >
-                  {door.link}
-                  <span aria-hidden="true">→</span>
+                  <span className="min-w-0">
+                    <span className="block text-[clamp(1.5rem,2.6vw,2rem)] font-semibold leading-tight tracking-tight text-aq-body transition-colors duration-200 group-hover:text-aq-strong">
+                      {door.title}
+                    </span>
+                    <span className="mt-2 block max-w-[60ch] text-[1rem] leading-relaxed text-aq-muted transition-colors duration-200 group-hover:text-aq-body">
+                      {door.body}
+                    </span>
+                  </span>
+                  <span className="flex items-center justify-between gap-6 md:justify-end">
+                    <span className="font-mono text-[0.875rem] text-aq-body">
+                      <span aria-hidden="true" className="select-none text-aq-muted">&gt; </span>
+                      {door.command}
+                    </span>
+                    <span className="inline-flex items-center gap-2 text-[0.875rem] font-medium text-aq-muted transition-colors duration-200 group-hover:text-aq-strong">
+                      {door.link}
+                      <ArrowRight
+                        className="size-4 transition-transform duration-300 ease-out-hard group-hover:translate-x-1 motion-reduce:transition-none"
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </span>
                 </Link>
               </li>
             ))}
@@ -270,19 +296,19 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
 
         {/* Feature loop */}
         <Section id="loop" title={t.loop.title} lead={t.loop.lead} stacked>
-          <div className="space-y-16">
-            {[t.loop.small, t.loop.large].map((p) => (
+          <RunOnView className="space-y-16">
+            {[t.loop.small, t.loop.large].map((p, k) => (
               <div key={p.title}>
                 <div className="flex flex-col gap-x-4 gap-y-1 sm:flex-row sm:items-baseline">
                   <h3 className="text-xl font-semibold tracking-[-0.015em] text-aq-strong">{p.title}</h3>
                   <p className="text-[0.9375rem] leading-relaxed text-aq-muted">{p.when}</p>
                 </div>
                 <div className="mt-8">
-                  <Rail steps={p.steps} />
+                  <Rail steps={p.steps} duration={k === 0 ? 0.9 : 2.6} />
                 </div>
               </div>
             ))}
-          </div>
+          </RunOnView>
           <div className="mt-12 grid lg:grid-cols-7 lg:gap-x-6">
             <div className="flex gap-3 lg:col-span-3 lg:col-start-5">
               <Repeat className="mt-1 size-4 shrink-0 text-aq-muted" aria-hidden="true" />
@@ -300,7 +326,7 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
         </Section>
 
         {/* Adapt */}
-        <Section id="adapt" title={t.adapt.title} lead={t.adapt.lead}>
+        <Section id="adapt" title={t.adapt.title} lead={t.adapt.lead} band>
           <dl className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
             {t.adapt.points.map((p) => (
               <div key={p.title}>
@@ -404,17 +430,17 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
 
         {/* Final call */}
         <section aria-labelledby="final-title">
-          <div className="mx-auto max-w-6xl px-5 pb-20 sm:px-8 md:pb-28">
-            <div className="relative isolate border-t border-aq-line pt-20 md:pt-24">
-              <div aria-hidden="true" className="aq-final-glow pointer-events-none absolute inset-x-0 top-0 -z-10 h-full" />
+          <div className="mx-auto max-w-6xl px-5 pb-20 pt-8 sm:px-8 md:pb-28">
+            <div className="relative isolate">
+              <div aria-hidden="true" className="aq-final-glow pointer-events-none absolute inset-x-0 -bottom-16 top-1/3 -z-10" />
               <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
                 <h2
                   id="final-title"
-                  className="max-w-[18ch] text-[clamp(2rem,4.4vw,3.5rem)] font-semibold leading-[1.02] tracking-[-0.04em] text-aq-strong"
+                  className="max-w-[16ch] text-[clamp(2.25rem,5.4vw,4.25rem)] font-semibold leading-none tracking-[-0.045em] text-aq-strong"
                 >
                   {t.final.title}
                 </h2>
-                <p className="mt-4 text-[1.0625rem] text-aq-body">{t.final.lead}</p>
+                <p className="mt-5 text-[1.125rem] text-aq-body">{t.final.lead}</p>
                 <InstallSteps
                   steps={installSteps}
                   copy={t.hero.copy}

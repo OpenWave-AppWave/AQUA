@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, Repeat } from 'lucide-react';
 import type { HomeContent } from '@/lib/home-content';
 import { cn } from '@/lib/cn';
@@ -447,5 +447,34 @@ function StepButton({
       <Icon className="size-4" aria-hidden="true" />
       <span>{name ?? label}</span>
     </button>
+  );
+}
+
+/**
+ * Marks its box with data-run the first time half of it is in view, and never again. The sizing
+ * rails use it to send one light along each path; CSS skips the motion for reduced-motion readers.
+ */
+export function RunOnView({ className, children }: { className?: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [run, setRun] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setRun(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.4 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div ref={ref} data-run={run ? '' : undefined} className={className}>
+      {children}
+    </div>
   );
 }
