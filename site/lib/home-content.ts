@@ -15,9 +15,12 @@ export interface Stage {
   href: string;
 }
 
-export interface LoopStep {
+export interface LoopPath {
   title: string;
-  detail: string;
+  /** What a user might type for this path. */
+  example: string;
+  when: string;
+  summary: string;
 }
 
 export interface HomeContent {
@@ -43,6 +46,8 @@ export interface HomeContent {
     tablistLabel: string;
     pathLabel: string;
     paths: { new: string; existing: string };
+    /** One line under the path switch on phones, saying how the two paths differ. */
+    pathNote: { new: string; existing: string };
     replaces: string;
     edges: { existing: string };
     repeats: string;
@@ -60,8 +65,12 @@ export interface HomeContent {
   loop: {
     title: string;
     lead: string;
-    small: { title: string; when: string; steps: LoopStep[] };
-    large: { title: string; when: string; steps: LoopStep[] };
+    phaseLabel: string;
+    small: LoopPath;
+    large: LoopPath;
+    skipped: string;
+    /** Phases in order. A null small cell means the small path skips that phase. Text before ": " is set in medium weight. */
+    phases: { name: string; small: string | null; large: string }[];
     cadence: string;
     link: string;
   };
@@ -141,6 +150,10 @@ const en: HomeContent = {
     tablistLabel: 'AQUA stages',
     pathLabel: 'Starting from',
     paths: { new: 'A new project', existing: 'Existing code' },
+    pathNote: {
+      new: 'Existing code? Adapt replaces the first three stages.',
+      existing: 'Adapt replaces Discover, Deploy and Init.',
+    },
     replaces: 'Instead of Discover, Deploy and Init',
     edges: { existing: 'existing code' },
     repeats: 'Repeats for every change',
@@ -284,30 +297,46 @@ const en: HomeContent = {
   },
   loop: {
     title: 'Every change is sized first',
-    lead: 'A typo fix and a payments flow do not deserve the same process. AQUA decides which path a request takes before it writes any code.',
+    lead: 'AQUA looks at each request first and picks one of two paths. Small fixes stay quick; risky features get the full process.',
+    phaseLabel: 'Phase',
     small: {
       title: 'Small change',
+      example: '/aqua fix the typo in the footer',
       when: 'A bug fix or a contained tweak.',
-      steps: [
-        { title: 'Ponytail', detail: 'The smallest change that fully solves it.' },
-        { title: 'Security check', detail: '/security-review on every diff. The full gate for risky ones, such as auth, input or secrets.' },
-        { title: 'Checks', detail: 'Lint, typecheck, unit and smoke tests.' },
-        { title: 'Commit', detail: 'With a message that says what changed and why.' },
-      ],
+      summary: 'No research, no spec',
     },
     large: {
       title: 'Large feature',
+      example: '/aqua add Stripe payments',
       when: 'A new capability, a data model or API change, or anything near auth, payments or personal data.',
-      steps: [
-        { title: 'Research', detail: 'How to build it well, and which packages and skills help.' },
-        { title: 'Questions', detail: 'At least 3, grounded in that research.' },
-        { title: 'Spec Kit', detail: 'Specify, clarify, checklist, plan, tasks, analyze.' },
-        { title: 'Implement', detail: 'The project agents work the tasks under Ponytail, tests with the code.' },
-        { title: 'Security gate', detail: 'Differential review, Semgrep, /security-review and a dependency audit.' },
-        { title: 'Review', detail: 'Ponytail looks for excess. UI work also gets a design and accessibility review.' },
-        { title: 'Checks', detail: 'Lint, typecheck, unit, smoke and the feature’s own e2e specs.' },
-      ],
+      summary: 'Every phase, with a spec and a security gate',
     },
+    skipped: 'skipped',
+    phases: [
+      { name: 'Understand', small: null, large: 'Research, then at least 3 questions grounded in it' },
+      { name: 'Specify', small: null, large: 'Spec Kit: specify, security requirements, clarify, checklist, plan, tasks, analyze' },
+      {
+        name: 'Build',
+        small: 'Ponytail: the smallest change that fully solves it',
+        large: 'Ponytail: the project agents work the tasks, tests written with the code',
+      },
+      {
+        name: 'Secure',
+        small: '/security-review on the diff, or the full gate for risky code such as auth or secrets',
+        large: 'Security gate: differential review, Semgrep, /security-review, dependency audit',
+      },
+      {
+        name: 'Review',
+        small: 'UI changes only: checked in the browser against DESIGN.md',
+        large: 'Ponytail review: cuts excess; UI also gets a design and accessibility review',
+      },
+      { name: 'Test', small: 'Lint, typecheck, unit and smoke tests', large: 'The same, plus the feature’s own e2e specs' },
+      {
+        name: 'Commit',
+        small: 'A commit that says what changed and why',
+        large: 'Acceptance criteria checked, final commit, tracker issues moved on',
+      },
+    ],
     cadence: 'The full e2e suite is slow, so AQUA batches it: after every third large feature, and when no other large feature is waiting.',
     link: 'How the feature loop works',
   },
@@ -463,6 +492,10 @@ const pl: HomeContent = {
     tablistLabel: 'Etapy AQUA',
     pathLabel: 'Zaczynasz od',
     paths: { new: 'Nowego projektu', existing: 'Istniejącego kodu' },
+    pathNote: {
+      new: 'Masz już kod? Adapt zastępuje pierwsze trzy etapy.',
+      existing: 'Adapt zastępuje Discover, Deploy i Init.',
+    },
     replaces: 'Zamiast Discover, Deploy i Init',
     edges: { existing: 'istniejący kod' },
     repeats: 'Powtarza się przy każdej zmianie',
@@ -606,30 +639,46 @@ const pl: HomeContent = {
   },
   loop: {
     title: 'Najpierw rozmiar zmiany',
-    lead: 'Poprawka literówki i nowe płatności nie potrzebują tego samego procesu. AQUA wybiera ścieżkę, zanim napisze pierwszą linię kodu.',
+    lead: 'AQUA najpierw ocenia każdą prośbę i wybiera jedną z dwóch ścieżek. Drobne poprawki idą szybko, a ryzykowne funkcje przechodzą pełny proces.',
+    phaseLabel: 'Etap',
     small: {
       title: 'Mała zmiana',
+      example: '/aqua popraw literówkę w stopce',
       when: 'Poprawka błędu albo drobna zmiana w jednym miejscu.',
-      steps: [
-        { title: 'Ponytail', detail: 'Najmniejsza zmiana, która w pełni rozwiązuje problem.' },
-        { title: 'Kontrola bezpieczeństwa', detail: '/security-review na każdym diffie. Pełna bramka przy ryzykownych, np. logowaniu, danych wejściowych czy sekretach.' },
-        { title: 'Kontrole', detail: 'Lint, typecheck, testy jednostkowe i smoke.' },
-        { title: 'Commit', detail: 'Z opisem, co się zmieniło i dlaczego.' },
-      ],
+      summary: 'Bez researchu i bez specyfikacji',
     },
     large: {
       title: 'Duża funkcja',
-      when: 'Nowa funkcja dla użytkownika, zmiana modelu danych albo API, wszystko, co dotyka logowania, uprawnień, płatności lub danych osobowych.',
-      steps: [
-        { title: 'Research', detail: 'Jak zrobić to dobrze i które paczki oraz skille pomogą.' },
-        { title: 'Pytania', detail: 'Co najmniej 3, oparte na researchu.' },
-        { title: 'Spec Kit', detail: 'Specify, clarify, checklist, plan, tasks, analyze.' },
-        { title: 'Implementacja', detail: 'Agenci projektu realizują zadania z Ponytail, testy powstają razem z kodem.' },
-        { title: 'Bramka bezpieczeństwa', detail: 'Differential review, Semgrep, /security-review i audyt zależności.' },
-        { title: 'Przegląd', detail: 'Ponytail szuka nadmiaru. Interfejs przechodzi też przegląd designu i dostępności.' },
-        { title: 'Kontrole', detail: 'Lint, typecheck, unit, smoke i własne testy e2e funkcji.' },
-      ],
+      example: '/aqua dodaj płatności Stripe',
+      when: 'Nowa możliwość, zmiana modelu danych lub API albo cokolwiek przy logowaniu, płatnościach czy danych osobowych.',
+      summary: 'Wszystkie etapy, ze specyfikacją i bramką bezpieczeństwa',
     },
+    skipped: 'pomijane',
+    phases: [
+      { name: 'Rozpoznanie', small: null, large: 'Research, a potem co najmniej 3 pytania oparte na jego wynikach' },
+      { name: 'Specyfikacja', small: null, large: 'Spec Kit: specify, wymagania bezpieczeństwa, clarify, checklist, plan, tasks, analyze' },
+      {
+        name: 'Budowa',
+        small: 'Ponytail: najmniejsza zmiana, która w pełni rozwiązuje problem',
+        large: 'Ponytail: agenci projektu realizują zadania, testy powstają razem z kodem',
+      },
+      {
+        name: 'Bezpieczeństwo',
+        small: '/security-review na diffie albo pełna bramka przy ryzykownym kodzie, np. logowaniu czy sekretach',
+        large: 'Bramka bezpieczeństwa: differential review, Semgrep, /security-review, audyt zależności',
+      },
+      {
+        name: 'Przegląd',
+        small: 'Tylko zmiany w interfejsie: sprawdzenie w przeglądarce według DESIGN.md',
+        large: 'Przegląd Ponytail: wycina nadmiar, a interfejs przechodzi też przegląd designu i dostępności',
+      },
+      { name: 'Testy', small: 'Lint, typecheck, testy jednostkowe i smoke', large: 'To samo plus własne testy e2e funkcji' },
+      {
+        name: 'Commit',
+        small: 'Commit z opisem, co się zmieniło i dlaczego',
+        large: 'Sprawdzone kryteria akceptacji, końcowy commit, zadania w trackerze przesunięte dalej',
+      },
+    ],
     cadence: 'Pełny zestaw testów e2e trwa długo, więc AQUA uruchamia go zbiorczo: po każdej trzeciej dużej funkcji i wtedy, gdy w kolejce nie czeka już żadna duża funkcja.',
     link: 'Jak działa pętla funkcji',
   },

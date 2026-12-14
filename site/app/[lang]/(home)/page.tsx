@@ -6,13 +6,14 @@ import { ArrowRight, Heart, Repeat } from 'lucide-react';
 import { DemoVideo } from '@/components/home/demo-video';
 import { HeroTitle } from '@/components/home/hero-title';
 import { InstallSteps } from '@/components/home/install-command';
-import { RunOnView, StageTrack } from '@/components/home/stage-track';
+import { StageTrack } from '@/components/home/stage-track';
 import { AppWaveLogo } from '@/components/appwave-logo';
 import { GitHubIcon } from '@/components/icons';
 import { LocaleSwitch } from '@/components/locale-switch';
 import { OpenWaveLogo } from '@/components/openwave-logo';
+import { cn } from '@/lib/cn';
 import { demo } from '@/lib/demo';
-import { getHomeContent, type LoopStep } from '@/lib/home-content';
+import { getHomeContent } from '@/lib/home-content';
 import { i18n, isLocale, localePath } from '@/lib/i18n';
 import { appwaveUrl, installCommands, repoUrl, siteUrl } from '@/lib/shared';
 
@@ -103,36 +104,24 @@ const secondaryButton =
   'inline-flex h-11 items-center justify-center gap-2 rounded-full bg-aq-overlay px-5 text-[0.9375rem] font-semibold text-aq-strong transition-colors hover:bg-aq-elevated';
 const footerLink = 'inline-flex min-h-10 items-center text-aq-body transition-colors hover:text-aq-strong';
 
-/**
- * One path of the feature loop as a rail, in the stage track's language: a thin line and open
- * dots. On wide screens the rails run across a shared seven-step grid, so the short path looks
- * short; on narrow screens they turn vertical.
- */
-function Rail({ steps, duration }: { steps: LoopStep[]; duration: number }) {
+/** A comparison cell: the words before ": " lead in medium weight. */
+function Cell({ text }: { text: string }) {
+  const at = text.indexOf(': ');
+  if (at < 0) return <>{text}</>;
   return (
-    <ol
-      className="relative grid gap-y-6 lg:grid-cols-7 lg:gap-x-6"
-      style={{ ['--rail-dur' as string]: `${duration}s`, ['--rail-segs' as string]: steps.length - 1 }}
-    >
-      {/* A light runs the rail once when it comes into view; wide screens only. */}
-      <span aria-hidden="true" className="aq-rail-track pointer-events-none absolute hidden lg:block">
-        <span className="aq-rail-dot" />
-      </span>
-      {steps.map((s, i) => (
-        <li key={s.title} className="relative pl-8 lg:pl-0 lg:pt-8" style={{ ['--i' as string]: i }}>
-          {i < steps.length - 1 ? (
-            <span
-              aria-hidden="true"
-              className="absolute -bottom-6 left-1.25 top-5 w-0.5 rounded-full bg-aq-strong/25 lg:-right-5 lg:bottom-auto lg:left-4 lg:top-1.25 lg:h-0.5 lg:w-auto"
-            />
-          ) : null}
-          <span aria-hidden="true" className="aq-rail-node absolute left-0 top-1.5 size-3 rounded-full border-2 border-aq-strong bg-aq-base lg:top-0" />
-          <p className="text-xs tabular-nums text-aq-muted">{i + 1}</p>
-          <p className="text-[1.0625rem] font-semibold tracking-[-0.01em] text-aq-strong">{s.title}</p>
-          <p className="mt-1 max-w-[48ch] text-[0.875rem] leading-relaxed text-aq-muted">{s.detail}</p>
-        </li>
-      ))}
-    </ol>
+    <>
+      <span className="font-medium text-aq-strong">{text.slice(0, at)}:</span> {text.slice(at + 2)}
+    </>
+  );
+}
+
+/** A phase the small path does not run: a short faint dash and the word for it. */
+function Skipped({ label }: { label: string }) {
+  return (
+    <span className="inline-flex items-center gap-2.5 text-[0.875rem] text-aq-muted">
+      <span aria-hidden="true" className="h-px w-4 bg-aq-muted/60" />
+      {label}
+    </span>
   );
 }
 
@@ -296,31 +285,103 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
 
         {/* Feature loop */}
         <Section id="loop" title={t.loop.title} lead={t.loop.lead} stacked>
-          <RunOnView className="space-y-16">
-            {[t.loop.small, t.loop.large].map((p, k) => (
-              <div key={p.title}>
-                <div className="flex flex-col gap-x-4 gap-y-1 sm:flex-row sm:items-baseline">
-                  <h3 className="text-xl font-semibold tracking-[-0.015em] text-aq-strong">{p.title}</h3>
-                  <p className="text-[0.9375rem] leading-relaxed text-aq-muted">{p.when}</p>
+          {/* Wide screens: the two paths side by side, one row per phase. */}
+          <table className="hidden w-full border-separate border-spacing-0 text-left md:table">
+            <colgroup>
+              <col className="w-[18%]" />
+              <col className="w-[38%]" />
+              <col className="w-[44%]" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th scope="col" className="pb-6 pr-6 align-bottom text-[0.875rem] font-normal text-aq-muted">
+                  <span className="sr-only">{t.loop.phaseLabel}</span>
+                </th>
+                {[t.loop.small, t.loop.large].map((p, k) => (
+                  <th
+                    key={p.title}
+                    scope="col"
+                    className={cn('px-6 pb-6 align-top font-normal', k === 1 && 'rounded-t-2xl bg-aq-tint pt-6')}
+                  >
+                    <span className={cn('block text-xl font-semibold tracking-[-0.015em] text-aq-strong', k === 0 && 'pt-6')}>
+                      {p.title}
+                    </span>
+                    <code className="mt-2 block font-mono text-[0.8125rem] text-aq-muted">{p.example}</code>
+                    <span className="mt-2 block max-w-[44ch] text-[0.9375rem] leading-relaxed text-aq-muted">{p.when}</span>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {t.loop.phases.map((ph) => (
+                <tr key={ph.name} className="transition-colors duration-200 hover:bg-aq-strong/3">
+                  <th
+                    scope="row"
+                    className="border-t border-aq-strong/8 py-5 pr-6 align-top text-[0.875rem] font-normal leading-6 text-aq-muted"
+                  >
+                    {ph.name}
+                  </th>
+                  <td className="border-t border-aq-strong/8 px-6 py-5 align-top text-[0.9375rem] leading-6 text-aq-body">
+                    {ph.small ? <Cell text={ph.small} /> : <Skipped label={t.loop.skipped} />}
+                  </td>
+                  <td className="border-t border-aq-strong/8 bg-aq-tint px-6 py-5 align-top text-[0.9375rem] leading-6 text-aq-body">
+                    <Cell text={ph.large} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td className="border-t border-aq-strong/8" />
+                <td className="border-t border-aq-strong/8 px-6 py-5 text-[0.875rem] text-aq-muted">{t.loop.small.summary}</td>
+                <td className="rounded-b-2xl border-t border-aq-strong/8 bg-aq-tint px-6 py-5 text-[0.875rem] text-aq-muted">
+                  {t.loop.large.summary}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+
+          {/* Narrow screens: the two paths first, then each phase with both answers under it. */}
+          <div className="md:hidden">
+            <dl className="grid gap-6">
+              {[t.loop.small, t.loop.large].map((p) => (
+                <div key={p.title}>
+                  <dt className="text-lg font-semibold tracking-[-0.015em] text-aq-strong">{p.title}</dt>
+                  <dd className="mt-1.5 font-mono text-[0.8125rem] text-aq-muted">{p.example}</dd>
+                  <dd className="mt-1.5 text-[0.9375rem] leading-relaxed text-aq-muted">{p.when}</dd>
+                  <dd className="mt-1.5 text-[0.875rem] text-aq-body">{p.summary}</dd>
                 </div>
-                <div className="mt-8">
-                  <Rail steps={p.steps} duration={k === 0 ? 0.9 : 2.6} />
-                </div>
-              </div>
-            ))}
-          </RunOnView>
-          <div className="mt-12 grid lg:grid-cols-7 lg:gap-x-6">
-            <div className="flex gap-3 lg:col-span-3 lg:col-start-5">
-              <Repeat className="mt-1 size-4 shrink-0 text-aq-muted" aria-hidden="true" />
-              <div>
-                <p className="max-w-[56ch] text-[0.9375rem] leading-relaxed text-aq-body">{t.loop.cadence}</p>
-                <Link
-                  href={localePath(lang, '/docs/concepts/feature-loop')}
-                  className="mt-2 inline-flex min-h-11 items-center text-[0.9375rem] font-medium text-aq-strong underline decoration-aq-line decoration-2 underline-offset-[6px] transition-colors hover:decoration-aq-strong"
-                >
-                  {t.loop.link}
-                </Link>
-              </div>
+              ))}
+            </dl>
+            <ol className="mt-8">
+              {t.loop.phases.map((ph) => (
+                <li key={ph.name} className="border-t border-aq-strong/8 py-5">
+                  <p className="text-[0.8125rem] font-medium text-aq-muted">{ph.name}</p>
+                  <dl className="mt-2 grid gap-2 text-[0.9375rem] leading-relaxed text-aq-body">
+                    <div>
+                      <dt className="inline font-medium text-aq-strong">{t.loop.small.title}: </dt>
+                      <dd className="inline">{ph.small ?? <Skipped label={t.loop.skipped} />}</dd>
+                    </div>
+                    <div>
+                      <dt className="inline font-medium text-aq-strong">{t.loop.large.title}: </dt>
+                      <dd className="inline">{ph.large}</dd>
+                    </div>
+                  </dl>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          <div className="mt-10 flex gap-3 border-t border-aq-strong/8 pt-6 md:mt-8 md:border-t-0 md:pt-0">
+            <Repeat className="mt-1 size-4 shrink-0 text-aq-muted" aria-hidden="true" />
+            <div>
+              <p className="max-w-[64ch] text-[0.9375rem] leading-relaxed text-aq-body">{t.loop.cadence}</p>
+              <Link
+                href={localePath(lang, '/docs/concepts/feature-loop')}
+                className="mt-1 inline-flex min-h-11 items-center text-[0.9375rem] font-medium text-aq-strong underline decoration-aq-line decoration-2 underline-offset-[6px] transition-colors hover:decoration-aq-strong"
+              >
+                {t.loop.link}
+              </Link>
             </div>
           </div>
         </Section>
