@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "aqua",
-      "description": "Staged project workflow: discover, deploy setup, init and cold start, toolkit, agents, then a Spec Kit + Ponytail + security feature loop.",
+      "description": "Staged project workflow for new or existing projects: adapt existing code, or discover, deploy setup, init and cold start; then toolkit, agents and a Spec Kit + Ponytail + security feature loop.",
       "source": "./",
       "category": "productivity"
     }

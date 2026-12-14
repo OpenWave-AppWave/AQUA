@@ -1,7 +1,7 @@
 ---
 name: aqua-tracker
 description: >
-  AQUA optional extension: sync an AQUA project with Jira or Trello through
+  AQUA optional extension. Syncs an AQUA project with Jira or Trello through
   their MCP servers. When enabled, every large feature gets issues created
   from its spec and tasks, and their status is kept up to date as work
   progresses. Use to enable, configure or disable tracker sync, or when

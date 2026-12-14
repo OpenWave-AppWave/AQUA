@@ -13,6 +13,12 @@ description: >
 First read `../aqua/references/protocol.md` and `../aqua/references/secrets.md`
 (relative to this skill's directory), then `.aqua/state.json`.
 
+**Adapted project** (`adapt` in the state). The deployment already exists
+and `deploy` records it. Ask only about what the user wants to change, with
+no minimum. If nothing changes, stop. If something does, there is no
+`aqua-init` to build it: add the change to the front of `features.queue` as
+a large feature, record the decisions, and stop.
+
 ## Does this stage apply?
 
 It applies when the project runs somewhere as a service or needs a

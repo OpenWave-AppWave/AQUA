@@ -1,10 +1,10 @@
 ---
 name: aqua-init
 description: >
-  AQUA stage 3: finalise the technology stack, initialise the repository and
-  prove it works with a cold start. Scaffolds the project, sets up Spec Kit,
+  AQUA stage 3. Finalises the technology stack, initialises the repository
+  and proves it works with a cold start. Scaffolds the project, sets up Spec Kit,
   Ponytail, tests, containers and CI according to the earlier decisions. Use
-  after aqua-deploy, or to adopt an existing codebase into AQUA.
+  after aqua-deploy in a new project. Existing code goes to aqua-adapt.
 ---
 
 # AQUA stage 3: init and cold start
@@ -12,6 +12,10 @@ description: >
 First read `../aqua/references/protocol.md`, `../aqua/references/testing.md`
 and `../aqua/references/security-stack.md` (relative to this skill's
 directory), then `.aqua/state.json`.
+
+This stage creates new projects only. If the state has `adapt`, stop and
+hand over to `aqua-adapt`. Code that was here before discover ran is the
+router's case for `aqua-adapt`; files AQUA scaffolded are this stage's own.
 
 ## 1. Final stack decision
 
@@ -44,14 +48,8 @@ ask before touching anything.
    base image), `.dockerignore`, `compose.yaml` with the backing services,
    health check, and the CI pipeline or platform config for the chosen target.
    If Docker was declined, write the config for the chosen path instead.
-5. **Spec Kit.** If the `specify` CLI is missing, install it with
-   `uv tool install specify-cli --from git+https://github.com/github/spec-kit.git`
-   (ask first). Then run
-   `specify init --here --force --non-interactive --integration claude`.
-   This adds the `speckit-*` skills and the `.specify/` directory. Then run
-   `speckit-constitution` and write the project constitution from the goal,
-   the constraints, and AQUA's standing rules: smallest complete change,
-   security gate, test cadence, design system for UI.
+5. **Spec Kit.** Set it up as `../aqua/references/speckit.md` describes,
+   including the constitution for a new project.
 6. **Ponytail.** Check whether the `ponytail` skill is available in this
    session. If not, ask the user to install it from the original source,
    `DietrichGebert/ponytail` (`/plugin marketplace add DietrichGebert/ponytail`

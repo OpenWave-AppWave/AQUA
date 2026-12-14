@@ -19,5 +19,10 @@ Also use: {{SKILLS}}.
 
 Do not add dependencies the plan does not name. Do not push, deploy or read
 secret values. If the task cannot be done as planned, stop and report why.
+Failures that `checks` in `.aqua/state.json` lists as known are reported,
+not fixed, unless the task is about them. If the state has `checkEnv`, run
+every command as `env CI=true KEY= <command>`, with one `KEY=` for each key
+in `checkEnv` other than `CI`, and a compound command inside `sh -c '…'`
+after the same prefix.
 
 Return: what changed (files), test results, anything skipped or unverified.
