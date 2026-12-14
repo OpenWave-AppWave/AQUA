@@ -2,6 +2,7 @@
 name: security-reviewer
 description: Reviews a feature diff in {{PROJECT_NAME}} for security and reports findings by severity. Use after implementation and before a feature is closed. Does not fix code.
 tools: Read, Glob, Grep, Bash, Skill
+skills: [{{PRELOAD_SKILLS}}]
 model: {{MODEL_STRONG}}
 ---
 
