@@ -29,7 +29,7 @@ Nazwy etapów to `adapt`, `discover`, `deploy`, `init`, `toolkit`, `agents` i `f
 `status` tylko czyta. W skonfigurowanym projekcie pokazuje:
 
 - każdy etap z zapisanym statusem,
-- kolejkę funkcji,
+- kolejkę funkcji; gdy zmiany trafiają przez pull requesty, pozycja, która ma już gałąź, jest oznaczona jako czekająca na review,
 - liczbę dużych funkcji od ostatniego pełnego przebiegu e2e,
 - stan trackera,
 - w przejętym projekcie także czynności, które możesz wykonać tylko ty, i każdą kontrolę, która nie przechodzi.
@@ -56,7 +56,7 @@ Kilka zgłoszeń naraz ustawisz w kolejce słowem `queue`, oddzielając je śred
 
 Kolejka ma znaczenie dla testów. Pełny zestaw e2e idzie po co trzeciej dużej funkcji, a także wtedy, gdy w kolejce nie czeka już żadna duża funkcja. Zobacz [testy](/pl/docs/concepts/testing).
 
-Do kolejki wrócisz przez `/aqua` albo `/aqua next`. Pozycja, która kontynuuje istniejącą specyfikację Spec Kit, nie zakłada nowej, tylko bierze jej niezakończone zadania.
+Do kolejki wrócisz przez `/aqua` albo `/aqua next`. Pozycja, która kontynuuje istniejącą specyfikację Spec Kit, nie zakłada nowej, tylko bierze jej niezakończone zadania. Gdy zmiany trafiają przez pull requesty, pozycje, które mają już gałąź, są pomijane, bo czekają na review.
 
 ## Istniejący projekt: Adapt i discard
 

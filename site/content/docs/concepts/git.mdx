@@ -21,10 +21,10 @@ AQUA follows your project's git rules, recorded under `git` in the [state file](
 
 <Tabs items={['Pull requests (pr)', 'Direct (direct)']}>
 <Tab value="Pull requests (pr)">
-Every change, small ones and setup stages too, starts on a new branch from the up-to-date default branch and closes as a pull request with the project's template filled in.
+Every change, small ones and setup stages too, starts on a new branch from the up-to-date default branch and closes as a pull request with the project's template filled in. A feature's branch is named after its size and id, such as `feat/password-reset`. See [the feature's branch](/docs/stages/feature#the-features-branch).
 </Tab>
 <Tab value="Direct (direct)">
-Changes reach the default branch directly, without a pull request.
+Changes reach the default branch directly, without a pull request. A project without a remote always lands this way.
 </Tab>
 </Tabs>
 
@@ -45,7 +45,7 @@ While adapting, if a commit hook fails on AQUA's own files, AQUA shows the outpu
 Creating a remote repository and pushing reach outside your machine, so they need your go-ahead. `git.autoPush` is a standing permission for pushing and nothing wider.
 
 - **New project.** After the first commit, [Init](/docs/stages/init) asks whether to create a remote and push: provider, visibility and name. It records the answer, including whether AQUA may push on its own later. After the first push it sets `origin/HEAD`, which `/security-review` needs.
-- **Feature close.** AQUA pushes or opens a pull request only if `git.autoPush` allows it or you say so.
+- **Feature close.** With pull requests, AQUA pushes the feature's branch and opens the pull request only if `git.autoPush` allows it or you say so. Otherwise it gives you the branch name and the commands. Landing directly, it pushes the default branch on the same terms.
 - **Project agents.** No subagent pushes. Pushing stays with the main session and you.
 
 ## The `aqua/adapt` branch

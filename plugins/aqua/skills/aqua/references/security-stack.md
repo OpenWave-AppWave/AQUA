@@ -35,16 +35,19 @@ when the toolkit stage runs, because the ecosystem moves.
   `origin` (`git diff origin/HEAD...`). It fails when the repository has no
   `origin/HEAD`. Its diff holds committed work only, so it is empty when
   nothing is committed yet or the feature's commits are already on that
-  branch. Before running it, commit the feature's work and check
+  branch. When `git.landing` is `direct`, it also covers earlier commits not
+  pushed yet: keep to the feature's own diff, from its `base`, when acting
+  on what it finds. Before running it, commit the feature's work and check
   `git rev-parse --verify -q origin/HEAD`. If the ref is missing and a remote
   exists, run `git remote set-head origin <default branch>`, then run the
   review. If there is no remote, the ref cannot be set, or the review reports
   no changes although the feature changed code, review the feature's own diff
   by hand instead and say in the summary that `/security-review` did not
-  cover the feature and why. For that diff use
-  `git diff <commit the feature started from>`. It shows changes to tracked
-  files only, so also read every new file that `git status --short` lists as
-  untracked.
+  cover the feature and why. For that diff use `git diff <base>`, with the
+  feature's `base` from the state file. It shows changes to tracked files
+  only, so also read every new file that `git status --short` lists as
+  untracked. Its report is one step of the feature, not the end of the
+  turn: after it, carry on with the feature's remaining steps.
 - Dynamic testing (Strix, OWASP runs) only ever targets the project's own
   local or staging environment, never production and never a third party.
   Confirm the target URL with the user before the first run.

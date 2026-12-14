@@ -31,18 +31,37 @@ whether it is safe to ship.
 
 ## 0. Intake and queue
 
+Get the repository ready first:
+
+1. Run `git status --short`. If it lists changes that are not part of this
+   request, show them and ask the user to commit or set them aside first.
+   Do not stash or discard them yourself.
+2. If the current branch is not the default branch, find out whether the
+   request continues the work on it, for example review feedback on its pull
+   request. Ask, unless the request makes it clear. If it does continue it,
+   stay on it: it is the feature's branch, and its `base` is
+   `git merge-base <default branch> HEAD`.
+3. Otherwise switch to the default branch. When there is a remote, pull with
+   `--ff-only`; if that fails, show why and ask the user. Then read
+   `.aqua/state.json` again.
+
+Then:
+
 - One request: work on it.
 - Several requests, or `queue ...`: size each one, write them to
   `features.queue` in order, show the queue, and work through it from the
   top. The queue is what allows the full e2e suite to be batched.
-- `next`: take the first item in the queue. An item with `spec` continues
+- `next`: take the first item in the queue. When `git.landing` is `pr`,
+  skip every item that already has a branch
+  (`git branch -a --list '*/<id>' '*-<id>'`): it is in review or was
+  started earlier. Name the items you skipped. An item with `spec` continues
   that existing spec: skip 3.1, 3.2 and 3.4 (3.3 still opens the tracker
   issue), run `speckit-analyze` on it, and implement its unchecked tasks.
 
 ## 1. Size it
 
-Classify before doing anything else, and tell the user the result with the
-reason in one line. They can overrule it.
+Classify before any other work on the request, and tell the user the
+result with the reason in one line. They can overrule it.
 
 **Large** if any of these is true:
 
@@ -59,6 +78,22 @@ contained refactor, a small addition inside an existing pattern.
 When in doubt between the two, ask one question that would settle it. If it
 is still unclear, treat it as large.
 
+### Start the feature
+
+Before the first edit, on both paths:
+
+1. When `git.landing` is `pr` and you are on the default branch, create the
+   feature's branch from it. Name it after the item's id, a short kebab-case
+   slug of its title: `feat/<id>` for a large feature, `fix/<id>` for a bug
+   fix, `chore/<id>` for any other small change. When `git.conventions`
+   names another pattern, follow it with the id as its description, so the
+   name still ends with the id. When `git.landing` is `direct`, work on the
+   default branch.
+2. Record the feature's `branch` and `base` in its queue item, adding the
+   request as the first item if it is not in the queue. `base` is the commit
+   the feature starts from (`git rev-parse HEAD`). The feature's diff is
+   `git diff <base>` plus the untracked files `git status --short` lists.
+
 ## 2. Small change: lean path
 
 No Spec Kit, no research phase, no minimum question count.
@@ -70,14 +105,16 @@ No Spec Kit, no research phase, no minimum question count.
    the change touches logic that can break.
 3. Security: if the change touches untrusted input, auth, secrets, file or
    network access, or dependencies, run the gate from section 3.7. Otherwise
-   run `/security-review` on the diff. The security stack reference says what
-   to do before running it and what to do when it cannot run.
+   run `/security-review` on the feature's diff. The security stack
+   reference says what to do before running it and what to do when it
+   cannot run.
 4. UI change: check it in the browser against `DESIGN.md`.
 5. Run lint, typecheck, unit and smoke. All must pass as `testing.md`
    defines.
-6. Commit with a message that says what changed and why. Add a line to
-   `features.history`. If a tracker is on and the change came from an issue,
-   update that issue. Do not create new issues for small changes.
+6. Commit with a message that says what changed and why, and close the
+   branch as 3.10 step 2 describes. Add a line to `features.history`. If a
+   tracker is on and the change came from an issue, update that issue. Do
+   not create new issues for small changes.
 
 If the change grows past the "small" criteria while you work, stop, say so,
 and restart it as large.
@@ -165,12 +202,13 @@ Then run `speckit-implement` with Ponytail on. Delegate to the project agents
 where they exist: implementer for tasks, designer for UI, in parallel only
 for tasks marked independent. Tests are written with the code, not after.
 Install a package only when the task that needs it is reached, and run the
-audit command when you do. Commit in logical steps on the feature branch.
+audit command when you do. Commit in logical steps on the branch the
+feature started on.
 Keep tracker issues moving as tasks complete.
 
 ### 3.7 Security gate
 
-On the feature's full diff:
+On the feature's full diff, from its `base`:
 
 1. `differential-review`
 2. a `semgrep` scan
@@ -211,10 +249,21 @@ Nothing is closed on a red run.
 
 1. Check the result against the spec's acceptance criteria and say which are
    met. Run `speckit-converge` if the code and the spec drifted apart.
-2. Final commit. Push or open a pull request only if `git.autoPush` allows it
-   or the user says so.
+2. Final commit, then close the branch the way the project lands changes:
+   - `pr`: push the branch and open a pull request with the project's
+     template filled in, if `git.autoPush` allows it or the user says so.
+     Otherwise give the user the branch name and the commands to push it and
+     open the pull request. When its pull request is already open, the push
+     updates it. The feature is in review until the pull request is merged.
+   - `direct`: the commits are already on the default branch. Push only if
+     `git.autoPush` allows it or the user says so.
+
+   Then switch back to the default branch, so the next item starts from it.
+   If the next item builds on a feature that is not merged yet, ask the user
+   whether to wait for the merge or to start from that feature's branch.
 3. Update the state file: remove the item from the queue, add the history
-   entry with spec path, tracker key and test results.
+   entry with spec path, branch, pull request link, tracker key and test
+   results.
 4. Tracker: move the issues to done or review and add the summary comment.
 5. If the feature introduced a convention, a command or a new part of the
    architecture, update the project's instructions through `aqua-finalize`.

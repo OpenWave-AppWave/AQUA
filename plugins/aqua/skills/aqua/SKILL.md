@@ -68,12 +68,13 @@ to the user, number stages along their own path; state keys are stage names.
      arguments.
 3. **State file exists.** If `stages.adapt` is set and not `done`, continue
    `aqua-adapt`. Otherwise pick by argument:
-   - `status`: print each stage with its status as stored, the feature queue, the count
-     of large features since the last full e2e run, and tracker status. In an
-     adapted project also print `adapt.forUser` and every check in `checks`
-     that is not `pass`. End with what `next` would run, by the rule below:
-     never `finalize`, which runs only when named or when a feature calls
-     for it.
+   - `status`: print each stage with its status as stored, the feature
+     queue (with `git.landing` `pr`, an item that already has a branch is
+     in review), the count of large features since the last full e2e run,
+     and tracker status. In an adapted project also print `adapt.forUser`
+     and every check in `checks` that is not `pass`. End with what `next`
+     would run, by the rule below: never `finalize`, which runs only when
+     named or when a feature calls for it.
    - a stage name: run that stage skill, even if it was done before (re-running
      a stage revises its decisions, it does not wipe later stages).
    - `next` or no argument: run the first of stages 1 to 5 whose status is

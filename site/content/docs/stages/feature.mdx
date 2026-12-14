@@ -25,13 +25,28 @@ If any stage from Discover through Agents is still pending, AQUA puts your reque
 
 With one request, AQUA works on it. With several requests, or `queue …`, it sizes each one, writes them to `features.queue` in [the state file](/docs/concepts/state) in order, shows you the queue, and works through it from the top. The queue is what lets AQUA batch the slow full e2e suite.
 
-`next` takes the first item in the queue. When that item points at an existing Spec Kit spec, AQUA continues it: it skips research (3.1), questions (3.2) and the specify flow (3.4), still opens the tracker issue (3.3), runs `speckit-analyze` on the spec, and implements the tasks that are not checked off yet.
+`next` takes the first item in the queue. When changes land through pull requests, it skips items that already have a branch: they are in review or were started earlier, and AQUA names them. When the item it takes points at an existing Spec Kit spec, AQUA continues it: it skips research (3.1), questions (3.2) and the specify flow (3.4), still opens the tracker issue (3.3), runs `speckit-analyze` on the spec, and implements the tasks that are not checked off yet.
 
-After a feature closes, AQUA continues with the next queued item.
+After a feature closes, AQUA switches back to the default branch and continues with the next queued item. If that item builds on a feature still in review, AQUA asks whether to wait for the merge or to start from that feature's branch.
+
+## The feature's branch
+
+Before AQUA picks up work, it checks `git status`. It shows you changes that are not part of your request and asks you to commit them or set them aside. It never stashes or discards them. If you are on a branch other than the default one, AQUA asks whether the request continues the work there, such as review feedback on its pull request, unless your request already makes that clear. Otherwise it switches to the default branch and pulls it.
+
+After [sizing](#1-sizing) and before the first edit, the work gets its place. That depends on how changes land in your project, `git.landing` in the [git rules](/docs/concepts/git):
+
+| `git.landing` | Where the work goes | How it closes |
+|---------------|---------------------|---------------|
+| `pr` | A new branch from the up-to-date default branch: `feat/<id>` for a large feature, `fix/<id>` for a bug fix, `chore/<id>` for any other small change. | AQUA pushes the branch and opens a pull request with your template filled in, if `git.autoPush` allows it or you say so. Otherwise it gives you the branch name and the commands to do it. |
+| `direct` | The default branch. | The commits are already there. AQUA pushes only if `git.autoPush` allows it or you say so. |
+
+The id is a short kebab-case slug of the item's title, such as `password-reset`. If your conventions name another branch pattern, AQUA follows it and ends the name with the id.
+
+AQUA records the branch and its `base`, the commit the work starts from, in the queue item. Every diff and review of the feature starts from `base`, the [security gate](#37-security-gate) included, so earlier commits that are not pushed yet are not treated as part of the feature.
 
 ## 1. Sizing
 
-AQUA classifies the work before doing anything else and tells you the result with a one-line reason. You can overrule it.
+AQUA classifies the work before any other work on the request and tells you the result with a one-line reason. You can overrule it.
 
 A change is **large** if any of these is true:
 
@@ -63,7 +78,7 @@ A small change gets no Spec Kit, no research phase and no minimum question count
 </Step>
 <Step>
 
-**Security.** If the change touches untrusted input, auth, secrets, file or network access, or dependencies, the full [security gate](#37-security-gate) runs. Otherwise `/security-review` runs on the diff.
+**Security.** If the change touches untrusted input, auth, secrets, file or network access, or dependencies, the full [security gate](#37-security-gate) runs. Otherwise `/security-review` runs on the feature's diff.
 
 </Step>
 <Step>
@@ -78,7 +93,7 @@ A small change gets no Spec Kit, no research phase and no minimum question count
 </Step>
 <Step>
 
-**Commit.** The commit message says what changed and why, and AQUA adds a line to `features.history`. If a tracker is on and the change came from an issue, AQUA updates that issue. It does not create new issues for small changes.
+**Commit.** The commit message says what changed and why. AQUA closes [the feature's branch](#the-features-branch) and adds a line to `features.history`. If a tracker is on and the change came from an issue, AQUA updates that issue. It does not create new issues for small changes.
 
 </Step>
 </Steps>
@@ -140,11 +155,11 @@ If a tracker is on, the tasks in `tasks.md` are synced as child issues.
 
 In an adapted project, AQUA first runs the [before-checks](#before-checks-in-an-adapted-project). Then it runs `speckit-implement` with Ponytail on and delegates to the project agents where they exist: the implementer for tasks, the designer for UI. Tasks run in parallel only when they are marked independent.
 
-Tests are written with the code, not after. A package is installed only when the task that needs it is reached, and the dependency audit runs when it is. AQUA commits in logical steps on the feature branch and moves the tracker issues as tasks complete.
+Tests are written with the code, not after. A package is installed only when the task that needs it is reached, and the dependency audit runs when it is. AQUA commits in logical steps on the feature's branch and moves the tracker issues as tasks complete.
 
 ### 3.7 Security gate
 
-On the feature's full diff, AQUA runs:
+On the feature's full diff, from its `base`, AQUA runs:
 
 1. `differential-review`
 2. a `semgrep` scan
@@ -174,8 +189,8 @@ Nothing is closed on a red run. AQUA fixes the cause and does not delete, skip o
 ### 3.10 Close
 
 1. AQUA checks the result against the spec's acceptance criteria and tells you which are met. If code and spec drifted apart, it runs `speckit-converge`.
-2. It makes the final commit. It pushes or opens a pull request only if `git.autoPush` allows it or you say so.
-3. It updates the state file: the item leaves the queue, and a history entry records the spec path, tracker key and test results.
+2. It makes the final commit and closes [the feature's branch](#the-features-branch). With a pull request, the feature is in review until the pull request is merged.
+3. It updates the state file: the item leaves the queue, and a history entry records the spec path, branch, pull request link, tracker key and test results.
 4. Tracker issues move to done or review, with a summary comment.
 5. If the feature introduced a convention, a command or a new part of the architecture, AQUA updates the project's instructions through [Finalize](/docs/stages/finalize).
 6. You get a summary: what was built, test results, security findings and their status, what was deferred, and what is next in the queue.

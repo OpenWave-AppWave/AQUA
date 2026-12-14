@@ -21,10 +21,10 @@ AQUA trzyma się zasad gita twojego projektu, zapisanych pod kluczem `git` w [pl
 
 <Tabs items={['Pull requesty (pr)', 'Bezpośrednio (direct)']}>
 <Tab value="Pull requesty (pr)">
-Każda zmiana, również mała, i każdy etap konfiguracji zaczynają się na nowej gałęzi od aktualnej gałęzi głównej i kończą pull requestem z wypełnionym szablonem projektu.
+Każda zmiana, również mała, i każdy etap konfiguracji zaczynają się na nowej gałęzi od aktualnej gałęzi głównej i kończą pull requestem z wypełnionym szablonem projektu. Nazwa gałęzi funkcji bierze się z jej rozmiaru i identyfikatora, na przykład `feat/password-reset`. Zobacz [gałąź funkcji](/pl/docs/stages/feature#gałąź-funkcji).
 </Tab>
 <Tab value="Bezpośrednio (direct)">
-Zmiany trafiają do gałęzi głównej bezpośrednio, bez pull requesta.
+Zmiany trafiają do gałęzi głównej bezpośrednio, bez pull requesta. Projekt bez remote’a zawsze działa w ten sposób.
 </Tab>
 </Tabs>
 
@@ -47,7 +47,7 @@ Jeśli przy przejmowaniu projektu hook commita odrzuci pliki AQUA, AQUA pokazuje
 Założenie repozytorium na remote i push wychodzą poza twój komputer, więc wymagają twojej zgody. `git.autoPush` to stała zgoda na push i na nic więcej.
 
 - **Nowy projekt.** Po pierwszym commicie [etap Init](/pl/docs/stages/init) pyta, czy założyć remote i zrobić push: u jakiego dostawcy, z jaką widocznością i pod jaką nazwą. Zapisuje odpowiedź, także to, czy AQUA może później robić push sama. Po pierwszym pushu ustawia `origin/HEAD`, którego potrzebuje `/security-review`.
-- **Zamknięcie funkcji.** AQUA robi push albo otwiera pull request tylko wtedy, gdy pozwala na to `git.autoPush` albo gdy o to poprosisz.
+- **Zamknięcie funkcji.** Przy pull requestach AQUA robi push gałęzi funkcji i otwiera pull request tylko wtedy, gdy pozwala na to `git.autoPush` albo gdy o to poprosisz. W przeciwnym razie podaje ci nazwę gałęzi i polecenia. Gdy zmiany trafiają bezpośrednio, push gałęzi głównej idzie na tych samych zasadach.
 - **Agenci projektu.** Żaden subagent nie robi pusha. To zostaje w głównej sesji i u ciebie.
 
 ## Gałąź `aqua/adapt`
