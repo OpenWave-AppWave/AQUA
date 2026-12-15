@@ -6,11 +6,11 @@ Only the latest release receives security fixes.
 
 ## Reporting a vulnerability
 
-Email office@appwave.dev. Do not open a public issue.
+Do not open a public issue. Report it privately on GitHub: [open a private report](https://github.com/OpenWave-AppWave/AQUA/security/advisories/new). Only you and the maintainers can see it.
+
+No GitHub account? Email office@appwave.dev instead.
 
 Include the AQUA version, the stage or script involved, and the steps that show the problem. Remove secrets and tokens from any output you paste.
-
-GitHub private vulnerability reporting is not enabled for this repository. Use the email address above.
 
 ## What is in scope
 
