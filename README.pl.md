@@ -247,8 +247,9 @@ projektu. Zasady są w [CONTRIBUTING.md](CONTRIBUTING.md) (po angielsku).
 
 ## Bezpieczeństwo
 
-Podatność zgłoś mailem na office@appwave.dev, nigdy w publicznym issue.
-Polityka bezpieczeństwa i opis tego, co AQUA robi na Twoim komputerze, są w
+Podatność zgłoś prywatnie przez
+[GitHuba](https://github.com/OpenWave-AppWave/AQUA/security/advisories/new) albo mailem na office@appwave.dev,
+nigdy w publicznym issue. Polityka bezpieczeństwa i opis tego, co AQUA robi na Twoim komputerze, są w
 [`.github/SECURITY.md`](.github/SECURITY.md) (po angielsku).
 
 ## Autorzy

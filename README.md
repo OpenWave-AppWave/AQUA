@@ -238,8 +238,9 @@ maintainers. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Security
 
-Report a vulnerability by email to office@appwave.dev, never in a public
-issue. The policy, and what AQUA does on your machine, are in
+Report a vulnerability privately through
+[GitHub](https://github.com/OpenWave-AppWave/AQUA/security/advisories/new), or by email to office@appwave.dev,
+never in a public issue. The policy, and what AQUA does on your machine, are in
 [`.github/SECURITY.md`](.github/SECURITY.md).
 
 ## Authors

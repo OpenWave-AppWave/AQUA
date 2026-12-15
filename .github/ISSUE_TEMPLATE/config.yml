@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
   - name: Security vulnerability
-    url: https://github.com/OpenWave-AppWave/AQUA/blob/main/.github/SECURITY.md
-    about: Report privately by email to office@appwave.dev. Never in a public issue.
+    url: https://github.com/OpenWave-AppWave/AQUA/security/advisories/new
+    about: Report it privately on GitHub, or by email to office@appwave.dev. Never in a public issue.
