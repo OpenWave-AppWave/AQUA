@@ -106,6 +106,7 @@ The local store is `<git folder>/aqua/local.json`, usually `.git/aqua/local.json
 | `forUser` | Actions only you can take, such as rotating a key or turning on branch protection. |
 | `securityDebt` | Security findings that are not fixed yet. See [where findings go](/docs/concepts/security). |
 | `trackerPrivate` | Whether you confirmed that the tracker is private. |
+| `technical` | Whether you write code. When you don't, AQUA asks only what you can answer and makes developer choices itself. Absent until AQUA has asked. |
 | `decisions` | The answers that stay on this machine. |
 | `trusted`, `visibility` | Written by AQUA itself: what this clone trusted, and the repository's visibility at the last check. |
 
@@ -274,6 +275,7 @@ In an adapted project, the state holds facts read from the code and your answers
   "forUser": ["Turn on branch protection for main"],
   "securityDebt": [],
   "trackerPrivate": false,
+  "technical": true,
   "decisions": [
     { "stage": "deploy", "question": "Where does it run?", "answer": "A Hetzner VPS with Docker Compose", "date": "2026-12-01" }
   ],

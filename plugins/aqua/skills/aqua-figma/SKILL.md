@@ -56,7 +56,7 @@ Every stage that works with the design follows these, not only this skill.
 - **Plain words.** Say "screen", "component", "colour", "spacing". Name a
   Figma menu or button exactly as Figma shows it. Ask technical users a
   short numbered list with your recommendation; with a user who is not
-  technical, apply the recommendation for anything only a developer would
+  technical (`local.technical` is `false`), apply the recommendation for anything only a developer would
   judge (merging near colours or sizes, snapping to the grid, deriving
   states), record it, say it in one line, and ask only what they can
   answer, one question at a time.

@@ -81,6 +81,11 @@ flowchart TD
 | + | + | `aqua-tracker` | Optional. Syncs large features with Jira or Trello. | as needed |
 | + | + | `aqua-figma` | Optional. Reads a Figma design, never writes to it, and builds and checks screens against it. Paste a Figma link into `/aqua` to start. | as needed |
 
+If you don't write code, say so. AQUA then asks only what you know from your
+own work and makes the developer choices itself, telling you each one in a
+sentence. Anything that costs money or installs someone else's code still
+waits for your yes.
+
 `/aqua` is the entry point. It reads `.aqua/state.json` in your project and
 runs whatever comes next.
 

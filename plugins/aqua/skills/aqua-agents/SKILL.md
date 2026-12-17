@@ -45,7 +45,12 @@ before writing into `.claude/agents/`, so say so in the bundle.
 
 ## 2. Questions (minimum 3)
 
-Ask at least 3 questions about the agents, for example:
+With a user who is not technical (`local.technical` is `false`), the minimum
+does not apply: build the recommended team, and say in plain words what it
+does and that a person approves every change before it goes live. Ask only
+whether a person reviews each change before merge, and who.
+
+Otherwise ask at least 3 questions about the agents, for example:
 
 - which of the proposed agents to create, and whether any project-specific
   one is missing

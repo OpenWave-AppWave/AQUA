@@ -81,6 +81,11 @@ flowchart TD
 | + | + | `aqua-tracker` | Opcjonalny. Synchronizuje duże funkcje z Jirą albo Trello. | wg potrzeb |
 | + | + | `aqua-figma` | Opcjonalny. Czyta projekt z Figmy, nigdy w nim nie zapisuje, a ekrany buduje i sprawdza według niego. Na start wklej link do Figmy w `/aqua`. | wg potrzeb |
 
+Jeśli nie programujesz, powiedz to. AQUA zapyta wtedy tylko o to, co znasz
+z własnej pracy, a decyzje programistyczne podejmie sama i każdą opisze
+w jednym zdaniu. Na wszystko, co kosztuje albo instaluje cudzy kod, nadal
+czeka na Twoje „tak”.
+
 Punktem wejścia jest `/aqua`. Czyta `.aqua/state.json` w Twoim projekcie
 i uruchamia kolejny etap.
 

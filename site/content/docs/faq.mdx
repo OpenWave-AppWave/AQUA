@@ -61,6 +61,11 @@ When it needs access to a hosting account, it first offers a CLI login that you 
 When adapting an existing project, AQUA reads env files only through a script that prints key names and hosts, never values. The checks run without your `.env` files, with every key that points at a remote database or service set to empty. The full rules are in [`secrets.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/secrets.md).
 
 </Accordion>
+<Accordion title="Do I need to know how to code?">
+
+No. AQUA works out once whether you write code and remembers it on your machine. If you don't, it asks only what you know from your own work: the goal, your customers, content, budget, deadlines and who approves. It makes the developer choices itself, such as the framework, hosting setup and packages, and tells you each one in a sentence. Anything that costs money, needs an account or installs someone else's code still waits for your yes. See [Stages overview](/docs/stages).
+
+</Accordion>
 <Accordion title="Can I skip a stage?">
 
 AQUA does not skip a stage silently. A stage that does not apply, such as Deploy for a library, is marked skipped with a one-line reason. In an adapted project you can put off the Toolkit and Agents stages and run them later with `/aqua toolkit` or `/aqua agents`.

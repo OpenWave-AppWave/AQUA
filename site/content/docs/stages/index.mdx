@@ -25,6 +25,8 @@ Discover through Agents run once, in order. Feature repeats for every feature. F
 
 A minimum question count is a floor, not a quota. Every question has to be a decision that changes what gets built. AQUA does not ask what it can read from the repository, the state file or an earlier answer, and it never pads with trivia to reach the number.
 
+AQUA works out once whether you write code, from how you talk or with one plain question, and remembers it on your machine. If you don't, every stage asks only what you can answer from your own work: the goal, users, content, money, deadlines and who approves. Developer choices, such as the framework, Docker or packages, follow AQUA's recommendation, and each is told to you in one line. Anything that costs money, needs an account or installs someone else's code still waits for your yes. Tell AQUA at any time if that changes, for example "I'm a developer" or "just pick for me".
+
 ## How `/aqua` picks the next stage
 
 `/aqua` looks for `.aqua/state.json` in the current folder, then in each folder above it up to the git root.

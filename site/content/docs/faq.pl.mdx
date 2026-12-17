@@ -61,6 +61,11 @@ Gdy potrzebuje dostępu do konta hostingowego, najpierw proponuje logowanie prze
 Przy przejmowaniu projektu AQUA czyta pliki env tylko przez skrypt, który wypisuje nazwy kluczy i hosty, nigdy wartości. Kontrole idą bez twoich plików `.env`, a każdy klucz wskazujący zdalną bazę albo usługę ma pustą wartość. Pełne zasady są w [`secrets.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/secrets.md).
 
 </Accordion>
+<Accordion title="Czy muszę umieć programować?">
+
+Nie. AQUA raz ustala, czy programujesz, i zapamiętuje to na twoim komputerze. Jeśli nie, pyta tylko o to, co znasz z własnej pracy: cel, klientów, treści, budżet, terminy i to, kto zatwierdza. Decyzje programistyczne, takie jak framework, hosting czy paczki, podejmuje sama i każdą opisuje ci w jednym zdaniu. Na wszystko, co kosztuje, wymaga konta albo instaluje cudzy kod, nadal czeka na twoje „tak”. Więcej w [przeglądzie etapów](/docs/stages).
+
+</Accordion>
 <Accordion title="Czy mogę pominąć etap?">
 
 AQUA nie pomija etapów po cichu. Etap, który nie ma zastosowania, na przykład Deploy w bibliotece, dostaje status pominiętego z jednozdaniowym powodem. W przejętym projekcie możesz odłożyć etapy Toolkit i Agents i uruchomić je później przez `/aqua toolkit` albo `/aqua agents`.

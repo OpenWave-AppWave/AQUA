@@ -62,7 +62,14 @@ feature that needs it arrives". Most packages belong in the second group.
 
 ## 3. Questions (minimum 5)
 
-Ask at least 5 questions about the toolkit. Ask about what is open for this
+With a user who is not technical (`local.technical` is `false`), the minimum
+does not apply. Take the recommendations, then ask in plain words only:
+whether to add the chosen tools (what each adds, that AQUA read each one
+first, and that they run with AQUA's own access), as one question; brand
+colours, fonts and logo for UI projects; and, when Strix is recommended,
+whether the code may go to its AI provider, named.
+
+Otherwise ask at least 5 questions about the toolkit. Ask about what is open for this
 project, for example:
 
 - which package to use where two candidates are close (one question per

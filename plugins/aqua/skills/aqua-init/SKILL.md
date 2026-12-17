@@ -26,8 +26,9 @@ Show the proposed stack from stage 1 next to the deployment decisions from
 stage 2. Re-check each layer against the deployment target and look up the
 current stable versions. Call out anything that should change and why, then
 ask the user to confirm or change the final stack: versions, package manager,
-repo layout (single app or monorepo), and anything still open. Set
-`stack.status` to `final`.
+repo layout (single app or monorepo), and anything still open. With a user
+who is not technical (`local.technical` is `false`), decide these yourself
+and say the result in one plain line instead. Set `stack.status` to `final`.
 
 ## 2. Initialise the repository
 

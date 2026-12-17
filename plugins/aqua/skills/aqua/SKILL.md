@@ -110,6 +110,9 @@ for a library) is marked `skipped` with a one-line reason.
 
 - The user decides. Research produces recommendations with reasons, and the
   user picks. Never lock in a technology, package, host or agent on your own.
+  A user who is not technical (`local.technical` is `false`) leaves
+  developer choices to AQUA: apply the recommendation and say it, as
+  `references/protocol.md` ("Who you are talking to") describes.
 - Meet the minimum question counts above with real decisions, never filler.
 - Ponytail governs all code: the smallest change that fully solves the task.
 - Security is part of the work, not a later phase. See
