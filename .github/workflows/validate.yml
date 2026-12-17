@@ -73,6 +73,8 @@ jobs:
         run: |
           python3 --version
           find plugins/aqua/skills -name '*.py' -print0 | xargs -0 -r python3 -m py_compile
+      - name: Script tests
+        run: python3 -m unittest discover -s tests/scripts -v
 
   dependencies:
     name: Plugin dependencies
