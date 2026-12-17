@@ -229,11 +229,13 @@ w zgłoszeniu trackera. Pełne zasady:
 .claude-plugin/        manifest marketplace
 plugins/aqua/          plugin: do cache pluginów trafia tylko ten folder
   .claude-plugin/      manifest pluginu
+  hooks/               hook strażnika commitów
   README.md, LICENSE
   skills/
     aqua/              router + wspólne pliki (protokół, stan, sekrety,
                        zestaw security, zestaw design, harmonogram testów,
-                       konfiguracja Spec Kit, kontrakt API)
+                       konfiguracja Spec Kit, kontrakt API) + skrypty stanu
+                       i strażnika
     aqua-adapt/        etap 1 dla istniejących projektów + skrypty
     aqua-discover/     etap 1
     aqua-deploy/       etap 2

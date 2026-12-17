@@ -101,6 +101,12 @@ AQUA proponuje trzy sposoby, w tej kolejności:
 - Wszystko, co tworzy płatne zasoby, zmienia DNS albo wdraża na produkcję, wymaga twojej zgody w danej chwili, chyba że dałeś stałą zgodę `autoDeploy`, zapisaną w [magazynie lokalnym](/pl/docs/concepts/state#magazyn-lokalny).
 - Żaden agent projektu nie dotyka sekretów. To zostaje w głównej sesji i u ciebie.
 
+### Strażnik commitów
+
+Wtyczka ma jeden hook. Przed każdym poleceniem w powłoce sprawdza, czy to `git commit` w projekcie AQUA. Jeśli tak, blokuje commit, który zabrałby znany token, plik env albo klucz, magazyn lokalny AQUA, plik stanu z zapisanymi zgodami albo wartość z magazynu lokalnego, na przykład host wdrożenia. Blokuje też Semgrep bez `--metrics=off`, gitleaks bez `--redact` oraz pushe i wysyłanie danych przez agentów security reviewer i test runner.
+
+Komunikat podaje plik, linię i rodzaj problemu. Wartości nie pokazuje nigdy. Zablokowane polecenie zawsze możesz uruchomić sam: w Claude Code zacznij je od `!`. Poza projektami AQUA hook nic nie robi, a jeśli sam z jakiegoś powodu zawiedzie, polecenie się wykona. Jeśli skopiowałeś skille ręcznie zamiast instalować wtyczkę, hooka nie ma i AQUA uruchamia tę samą kontrolę jako skrypt przed każdym commitem.
+
 W [istniejącym projekcie](/pl/docs/existing-project) AQUA czyta pliki env wyłącznie przez skrypt, który wypisuje nazwy kluczy i hostów, nigdy wartości. Jeśli znajdzie sekret zacommitowany do repozytorium, każe ci go wymienić. Historii gita AQUA nie przepisuje.
 
 Źródła tej strony to [`security-stack.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/security-stack.md) i [`secrets.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/secrets.md).

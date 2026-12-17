@@ -76,6 +76,14 @@ closes as a pull request with the template filled in. A project without a
 remote lands directly. Commit the state file in the same change that
 updated it.
 
+The plugin's guard (`hooks/hooks.json`) checks every `git commit` in an
+AQUA project and blocks one that would take in a token, an env or key
+file, the local store, or a value kept there; it names file, line and
+kind, never the value. Fix what it names; never work around it. The user
+can run a blocked command themselves. With the skills copied by hand there
+is no hook: run `"${CLAUDE_SKILL_DIR}/../aqua/scripts/commit-guard.py" check`
+(from the router, `scripts/commit-guard.py`) before each commit.
+
 ## Secrets
 
 Read `secrets.md` before asking for or touching any credential.

@@ -101,6 +101,12 @@ AQUA offers three ways, in this order:
 - Anything that creates billable resources, changes DNS or deploys to production needs your go-ahead at the time, unless you gave a standing `autoDeploy` permission, kept in the [local store](/docs/concepts/state#the-local-store).
 - No project agent touches a secret. That stays with the main session and you.
 
+### The commit guard
+
+The plugin ships one hook. Before each shell command, it checks whether the command is a `git commit` in an AQUA project. If so, it blocks a commit that would take in a known token, an env or key file, AQUA's local store, a state file with permissions in it, or a value kept in the local store, such as a deploy host. It also blocks Semgrep without `--metrics=off`, gitleaks without `--redact`, and pushes or uploads by the security reviewer and test runner agents.
+
+The message names the file, the line and the kind of problem, never the value. You can always run a blocked command yourself: in Claude Code, start it with `!`. Outside AQUA projects the hook does nothing, and if it fails for any reason, the command runs. If you copied the skills by hand instead of installing the plugin, there is no hook, and AQUA runs the same check as a script before each commit.
+
 In an [existing project](/docs/existing-project), AQUA reads env files only through a script that prints key names and host names, never values. If it finds a secret committed to the repository, it tells you to rotate it. AQUA does not rewrite git history.
 
 The sources for this page are [`security-stack.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/security-stack.md) and [`secrets.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/secrets.md).

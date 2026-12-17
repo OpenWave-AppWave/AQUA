@@ -366,6 +366,14 @@ Then, in the `aqua/adapt` copy:
    }
    ```
 
+   In the same question, offer deny rules so Claude Code itself refuses to
+   read the project's env files: `Read(./**/.env)`, `Read(./**/.env.*)`
+   and `Read(./<path>)` for each other env file env-scan listed. Add them
+   to any deny list already there with
+   `jq '.permissions.deny = ((.permissions.deny // []) + <rules> | unique)'`.
+   They stop Claude's file tools and commands like `cat`, not scripts the
+   project runs; env-scan still works.
+
    If writing it is refused, put the keys in `local.forUser`. If Ponytail is installed as a plugin (the user
    installed it with `/plugin install`, or says so when asked), add its
    marketplace and plugin the same way. Add to `local.forUser`: each teammate runs

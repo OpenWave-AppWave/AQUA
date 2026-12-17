@@ -1,0 +1,18 @@
+{
+  "description": "AQUA's guard: blocks a commit that would take in a secret or data kept in AQUA's local store, scanners run without their privacy flags, and pushes or uploads by AQUA's review and test agents. Acts only in AQUA projects.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/skills/aqua/scripts/commit-guard.py"],
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}
