@@ -40,6 +40,27 @@ Testy smoke to mały, szybki zestaw. Sprawdza, że aplikacja startuje, a jej naj
 | Biblioteka | Import paczki i wywołanie jej głównego punktu wejścia |
 | Aplikacja mobilna albo desktopowa | Build i uruchomienie, jeśli maszyna na to pozwala |
 
+## Waga testów
+
+AQUA daje każdej funkcji wagę razem z rozmiarem i podaje ją w jednej linii, na przykład „Mała, T1: zmienia sposób wyświetlania dat na liście rezerwacji”. Waga decyduje, które testy ruszają. Zmiana tekstu zostaje szybka, a zmiana w płatnościach jest sprawdzana w całości.
+
+| Waga | Kiedy | Co rusza oprócz lint, typecheck, unit i smoke |
+|---|---|---|
+| T3 | zmienia działanie logowania, uprawnień, płatności, danych osobowych albo migracji, albo komponentu użytego na trzech lub więcej ekranach | od razu pełne testy e2e, niezależnie od licznika |
+| T2 | każda inna duża funkcja | jej własne nowe testy e2e, zawężone e2e dla tego, czego dotknęła, i licznik opisany niżej |
+| T1 | mała zmiana działania | test zmienionej logiki, zawężone e2e dla tego, czego dotknęła |
+| T0 | bez zmiany działania: teksty, style, dokumentacja | nic więcej; testy wizualne dotkniętych ekranów, jeśli je masz |
+
+Wagę możesz podnieść, ale nie obniżyć poniżej pasującego wiersza. Mała zmiana, która pasuje do T3, zostaje mała: waga zmienia jej testy, a nie ścieżkę. Jeśli nie jesteś osobą techniczną, AQUA podaje rozmiar zwykłymi słowami, a wagę zostawia dla siebie.
+
+**Zawężone e2e** uruchamiają tylko testy oznaczone tym, czego dotknęła zmiana: `@screen:<nazwa>`, `@component:<nazwa>` i zawsze `@critical`. AQUA oznacza tak każdy test e2e, który pisze. Potrzebne jest `commands.e2eScoped` w pliku stanu, z `{tags}` w miejscu tagów, na przykład `npm run e2e -- --grep "{tags}"`. AQUA ustawia je dla Playwrighta, gdy konfiguruje albo znajduje runner e2e. Bez niego zawężone e2e są pomijane i wymieniane z nazwy. Pełne testy nigdy ich nie zastępują.
+
+**Testy wizualne** uruchamiają `commands.visual` z `{screens}` w miejscu nazw ekranów, jeśli je ustawisz. Bez nich agent sam ogląda dotknięte ekrany.
+
+## Gdy kontrola wciąż nie przechodzi
+
+AQUA próbuje naprawić nieudaną kontrolę najwyżej dwa razy. Jeśli dalej pada, z jakiegokolwiek powodu, AQUA się zatrzymuje i mówi, co pada, co już próbowała i jaka jedna decyzja to odblokuje. Nigdy nie kręci się w kółko na jednej kontroli i nie rozszerza zmiany, żeby kontrola przeszła.
+
 ## Testy end-to-end
 
 Każda duża funkcja dodaje albo aktualizuje testy e2e dla zachowań widocznych dla użytkownika. Przed zamknięciem uruchamia własne, nowe specyfikacje e2e. W przejętym projekcie bez runnera e2e ten krok jest pomijany i wymieniany z nazwy, dopóki nie wejdzie funkcja z kolejki, która runner dodaje.
@@ -57,6 +78,7 @@ flowchart TD
 Kilka zasad tego rytmu:
 
 - Małe zmiany nie ruszają licznika.
+- Funkcja T3 puszcza pełne testy od razu i zeruje licznik.
 - Gdy w `features.queue` nie czeka już żadna duża funkcja, pełne testy idą od razu, bo nie ma z czym ich zgrupować.
 - Pełny przebieg możesz zlecić w dowolnej chwili. Przed wydaniem albo wdrożeniem na produkcję idzie zawsze.
 

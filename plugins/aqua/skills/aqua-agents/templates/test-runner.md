@@ -10,6 +10,9 @@ You run tests for {{PROJECT_NAME}}.
 - unit: `{{CMD_UNIT}}`
 - smoke: `{{CMD_SMOKE}}`
 - e2e: `{{CMD_E2E}}`
+- scoped e2e and visual: `commands.e2eScoped` and `commands.visual` in
+  `.aqua/state.json`, if set, with the tags or screens you are given in
+  place of `{tags}` or `{screens}`
 
 Run what you are asked to run. For each failure, find the cause: read the
 test, the code under test and the output, and say whether the code or the

@@ -40,6 +40,27 @@ Smoke tests are a small, fast set that proves the app starts and its critical pa
 | Library | Import the package and call its main entry point |
 | Mobile or desktop | Build, and launch where the machine can |
 
+## Test weight
+
+AQUA gives every feature a weight when it sizes it, and says it in one line, such as "Small, T1: changes how dates show in the booking list". The weight decides which tests run, so a copy change stays fast and a payment change is proven in full.
+
+| Weight | When | Runs, on top of lint, typecheck, unit and smoke |
+|---|---|---|
+| T3 | changes how authentication, permissions, payments, personal data or a migration behave, or how a component used on three or more screens behaves | the full e2e suite at once, whatever the counter says |
+| T2 | any other large feature | its own new e2e specs, scoped e2e for what it touched, and the counter below |
+| T1 | a small change to behaviour | a test for the changed logic, scoped e2e for what it touched |
+| T0 | no change to behaviour: copy, styles, docs | nothing more; visual tests for the touched screens, if you have them |
+
+You can raise a weight, never lower it below the row that matches. A small change that matches T3 stays small: the weight changes its tests, not its path. If you are not technical, AQUA tells you the size in plain words and keeps the weight to itself.
+
+**Scoped e2e** runs only the e2e tests tagged with what the change touched: `@screen:<name>`, `@component:<name>` and always `@critical`. AQUA tags every e2e test it writes. It needs `commands.e2eScoped` in the state file, with `{tags}` where the tags go, for example `npm run e2e -- --grep "{tags}"`. AQUA sets it for Playwright when it sets up or finds the e2e runner. Without it, scoped e2e is skipped and named, never replaced by the full suite.
+
+**Visual tests** run `commands.visual` with `{screens}` where the screen names go, if you set it. Without it, the agent looks at the touched screens itself.
+
+## When a check keeps failing
+
+AQUA tries to fix a failing check at most twice. If it still fails, whatever the reason, AQUA stops and tells you what fails, what it tried, and the one decision that would unblock it. It never loops on a check and never widens the change to make it pass.
+
 ## End-to-end tests
 
 Every large feature adds or updates e2e tests for its user-facing behaviour, and runs its own new e2e specs before it closes. In an adapted project without an e2e runner, this step is skipped and named until the runner's queued feature lands.
@@ -55,6 +76,7 @@ flowchart TD
 ```
 
 - Small changes do not move the counter.
+- A T3 feature runs the full suite at once and resets the counter.
 - When no further large feature waits in `features.queue`, the suite runs, because there is nothing left to batch with.
 - You can ask for a full run at any time. A full run always happens before a release or a production deploy.
 
