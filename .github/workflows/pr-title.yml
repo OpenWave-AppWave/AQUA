@@ -9,11 +9,19 @@ name: pr-title
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
+  # release.yml starts this check on the pull requests it opens with
+  # GITHUB_TOKEN, which trigger no workflow on their own, and passes the title.
+  workflow_dispatch:
+    inputs:
+      title:
+        description: Pull request title to check
+        required: true
+        type: string
 
 permissions: {}
 
 concurrency:
-  group: pr-title-${{ github.event.pull_request.number }}
+  group: pr-title-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -26,7 +34,7 @@ jobs:
         # The title goes in through an environment variable, never into the
         # script text, so a crafted title cannot inject shell code.
         env:
-          TITLE: ${{ github.event.pull_request.title }}
+          TITLE: ${{ github.event.pull_request.title || inputs.title }}
         run: |
           types='feat|fix|docs|test|ci|chore|refactor'
           scopes='router|adapt|discover|deploy|init|toolkit|agents|feature|finalize|tracker|protocol|plugin|evals|readme|site|deps|deps-dev'
