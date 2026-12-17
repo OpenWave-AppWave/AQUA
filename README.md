@@ -223,11 +223,13 @@ file or a tracker issue. The full rules are in
 .claude-plugin/        marketplace manifest
 plugins/aqua/          the plugin: only this folder goes into the plugin cache
   .claude-plugin/      plugin manifest
+  hooks/               the commit guard hook
   README.md, LICENSE
   skills/
     aqua/              router + shared references (protocol, state, secrets,
                        security stack, design stack, testing cadence,
-                       Spec Kit setup, API contract)
+                       Spec Kit setup, API contract) + state and guard
+                       scripts
     aqua-adapt/        stage 1 for existing projects + scripts
     aqua-discover/     stage 1
     aqua-deploy/       stage 2
