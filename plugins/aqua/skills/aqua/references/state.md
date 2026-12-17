@@ -109,9 +109,11 @@ Notes:
 - `adapt` exists only in a project brought in by `aqua-adapt`. Its presence
   is how every stage knows the project was adapted. `forUser` lists actions
   only the user can take, such as rotating a committed key. `import` says
-  what a first import did (`git init`, a new or extended `.gitignore`), so
-  undo removes only what AQUA made. `stages.adapt` records the last finished
-  step, so an interrupted adapt can resume.
+  what a first import did (`git init`, a new or extended `.gitignore`, or
+  the copies of AQUA's skills removed when taking over a setup made by
+  hand), so undo removes only what AQUA made and restores what it
+  removed. `stages.adapt` records the last finished step, so an
+  interrupted adapt can resume.
 - A queue item's `id` is a short kebab-case slug of its title, and its
   branch name ends with it. `spec` is set when the item continues an
   existing Spec Kit spec folder instead of starting a new one. `branch` and
@@ -237,6 +239,9 @@ Lines that start with `ASK` or `ALERT` come before everything else:
 - `ALERT state`: the committed state file holds permissions or local data
   (named, never shown). Ignore them, tell the user, and remove them in a
   commit after a yes.
+- `ALERT copies`: `.claude/skills/` holds copies of AQUA's own skills, from
+  a setup made by hand. They can differ from the plugin. `aqua-adapt` takes
+  the project over and removes only these copies.
 
 For each `ASK trust` line, show the user the commands (old and new), the
 dropped keys or `git diff .aqua/AQUA.md`, and run no project command before
