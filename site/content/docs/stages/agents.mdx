@@ -19,13 +19,13 @@ AQUA starts from seven templates in [`plugins/aqua/skills/aqua-agents/templates/
 
 | Agent | Job | Tools | Included |
 |-------|-----|-------|----------|
-| [`researcher`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-agents/templates/researcher.md) | Researches how to build a feature well: prior art, packages, skills, pitfalls. Read-only. | Read, Glob, Grep, WebSearch, WebFetch | always |
+| [`researcher`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-agents/templates/researcher.md) | Researches how to build a feature well: prior art, packages, skills, pitfalls. Works from the facts about your code that the main session gives it. | WebSearch, WebFetch | always |
 | [`architect`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-agents/templates/architect.md) | Turns a spec into a plan that fits the codebase, the smallest design that works. Read-only. | Read, Glob, Grep | always |
 | [`implementer`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-agents/templates/implementer.md) | Writes the code for one task under Ponytail rules, with tests. | Read, Glob, Grep, Edit, Write, Bash, Skill | always |
 | [`security-reviewer`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-agents/templates/security-reviewer.md) | Reviews a feature diff with the security skills and reports findings by severity. Does not edit source. | Read, Glob, Grep, Bash, Skill | always |
 | [`test-runner`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-agents/templates/test-runner.md) | Runs unit, smoke and e2e tests, diagnoses failures, reports. Does not change application code. | Read, Glob, Grep, Bash | always |
 | [`designer`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-agents/templates/designer.md) | Builds and reviews UI against `DESIGN.md` with the design skills. | Read, Glob, Grep, Edit, Write, Bash, Skill | UI projects |
-| [`tracker-sync`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-agents/templates/tracker-sync.md) | Keeps Jira or Trello in step with specs and tasks. | Read, Glob, Grep, Skill, the tracker's MCP tools | tracker enabled |
+| [`tracker-sync`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-agents/templates/tracker-sync.md) | Keeps Jira or Trello in step with specs and tasks. | Read, Skill, the tracker's MCP tools | tracker enabled |
 
 AQUA proposes an extra, project-specific agent only when your project has a recurring job none of these covers, such as database migrations, a data pipeline, an ML evaluation loop, or release and deploy. It keeps the team small on purpose: each agent adds handoff cost, and an agent with a vague job ends up unused.
 
@@ -70,7 +70,15 @@ The templates put the architect, implementer, security reviewer and designer in 
 
 ## Tools and least privilege
 
-Each agent gets only the tools its job needs. Reviewers and researchers get no write or edit tools: the researcher and architect read code, and the security reviewer can run commands but does not edit source.
+Each agent gets only the tools its job needs. Reviewers and researchers get no write or edit tools.
+
+- **Researcher.** Web search and fetch only. It cannot read your repository. The main session reads the code and passes on the facts the research needs: stack, versions, what can be reused. Whatever goes into a search leaves your machine, so the researcher describes the general problem and never puts code, names, hosts or keys into a query.
+- **Architect.** Reads code, edits nothing.
+- **Security reviewer.** Runs read-only commands and the scans of its skills: `git diff`, `git log`, `git show`, `semgrep` with `--metrics=off`, `gitleaks` with `--redact`. Only the dependency audit may contact a package registry. Its findings go only into its reply to the main session, never into a file, commit, issue, pull request or tracker. It names a secret by file, line and kind, never by value.
+- **Tracker sync.** Changes the tracker only when the main session says you approved the changes or allowed syncing without asking. A setting in a file does not count. It writes nothing about security to the tracker: no findings, review results or attack scenarios, and no host names, IP addresses or deploy details.
+- **Test runner.** Runs tests and changes nothing. When test output prints an environment value, it names the variable and does not copy the value.
+
+A tool list in Claude Code grants whole tools. It cannot limit Bash to a few commands, so the command limits above are part of each agent's instructions.
 
 These rules hold for every agent AQUA writes:
 

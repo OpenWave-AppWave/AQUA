@@ -106,7 +106,7 @@ Pełna ścieżka wymaga skilli `speckit-*` opisanych na stronie [Spec Kit](/pl/d
 
 ### 3.1 Research
 
-Zanim AQUA cokolwiek zaproponuje, sprawdza, jak dobrze zrobić tę funkcję. Robi to agentem `researcher` albo kilkoma równoległymi wątkami. Sprawdza:
+Zanim AQUA cokolwiek zaproponuje, sprawdza, jak dobrze zrobić tę funkcję. Robi to agentem `researcher` albo kilkoma równoległymi wątkami. Agent `researcher` ma tylko narzędzia sieciowe, więc kod czyta sama AQUA. Przekazuje mu potrzebne fakty, bez wartości sekretów, nazw hostów i danych klientów. Sprawdza:
 
 - jak porządnie buduje się taką funkcję: sprawdzone wzorce, zalecany sposób frameworka, znane pułapki,
 - co w kodzie już istnieje i nadaje się do ponownego użycia,

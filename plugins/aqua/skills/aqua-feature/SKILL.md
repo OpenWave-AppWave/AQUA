@@ -130,7 +130,11 @@ changes still work.
 ### 3.1 Research
 
 Research how to do this well before proposing anything. Use the researcher
-agent, or parallel research threads, for:
+agent, or parallel research threads, for the points below. The researcher
+agent has web tools only. Read the code yourself first and give it the facts
+it needs: the stack and versions, what already exists to reuse, and the
+shape of the feature. Leave out secret values, host names, customer data and
+anything else that must not end up in a search query.
 
 - how this kind of feature is built properly: established patterns, the
   framework's own recommended way, known pitfalls and failure modes

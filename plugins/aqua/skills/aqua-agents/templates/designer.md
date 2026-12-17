@@ -19,5 +19,7 @@ Use these skills: {{DESIGN_SKILLS}}.
   path, focus, labels, target size.
 - Ponytail applies: no new UI dependency unless the task needs it.
 
+Do not push, deploy or read secret values.
+
 Return: what was built or reviewed, findings with file and line, what was
 fixed, what remains.

@@ -20,13 +20,13 @@ adapt each to the project. Do not copy them unchanged.
 
 | Template | Job | When to include |
 |----------|-----|-----------------|
-| `researcher.md` | Research how to build a feature well: prior art, packages, skills, pitfalls. Read-only. | always |
+| `researcher.md` | Research how to build a feature well: prior art, packages, skills, pitfalls. Web only: it gets the facts about the code from the main session. | always |
 | `architect.md` | Turn a spec into a plan that fits the codebase, the smallest design that works. Read-only. | always |
 | `implementer.md` | Write the code for a task under Ponytail rules, with tests. | always |
 | `security-reviewer.md` | Review a feature diff with the security skills and report findings by severity. Does not edit source. | always |
 | `test-runner.md` | Run unit, smoke and e2e, diagnose failures, report. | always |
 | `designer.md` | Build and review UI against DESIGN.md with the design skills. | UI projects |
-| `tracker-sync.md` | Keep Jira or Trello in step with specs and tasks. | tracker enabled |
+| `tracker-sync.md` | Keep Jira or Trello in step with specs and tasks. Nothing about security goes to the tracker. | tracker enabled |
 
 Add a project-specific agent only when the project has a recurring job none
 of these covers, such as database migrations, a data pipeline, an ML
@@ -96,7 +96,16 @@ Rules for every agent:
   finish alone. A skill that waits for the user's approval or answers stays
   with the main session. So does `/security-review`, the independent second
   pass of the security gate.
-- Least privilege: reviewers and researchers get no write or edit tools.
+- Least privilege: each agent gets only the tools its job needs. Reviewers
+  and researchers get no write or edit tools. The researcher gets only
+  WebSearch and WebFetch, so code never reaches a search query unless the
+  main session puts it there.
+- A `tools` list grants whole tools. A pattern such as `Bash(git diff *)`
+  there does not narrow Bash, and the same pattern in `disallowedTools`
+  removes Bash altogether. Narrow what an agent may run in its instructions,
+  as the security reviewer template does.
+- Security findings go only into the reviewer's reply to the main session,
+  never into a file, a commit, an issue, a pull request or a tracker.
 - No agent pushes, deploys, or touches a secret. Those stay with the main
   session and the user.
 - Every agent that writes code follows Ponytail and the project constitution.

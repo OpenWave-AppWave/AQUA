@@ -57,7 +57,7 @@ Jeśli projekt ma agenta `security-reviewer`, utworzonego w [etapie Agents](/pl/
 - Skill `semgrep` od Trail of Bits prosi cię o zatwierdzenie planu skanu, a subagent nie może cię o nic zapytać.
 - `/security-review` to niezależne drugie przejście, więc nie działa w agencie, który zrobił pierwsze.
 
-Security reviewer nie edytuje plików źródłowych. Każde znalezisko opisuje wagą, plikiem i linią, sposobem wykorzystania i poprawką. Kończy werdyktem: pass albo blocked z listą znalezisk high i critical.
+Security reviewer nie edytuje plików źródłowych. Każde znalezisko opisuje wagą, plikiem i linią, sposobem wykorzystania i poprawką. Kończy werdyktem: pass albo blocked z listą znalezisk high i critical. Znaleziska trafiają tylko do jego odpowiedzi dla głównej sesji. Nie ma ich w żadnym pliku, zgłoszeniu, pull requeście ani trackerze.
 
 ### Gdy `/security-review` nie może ruszyć
 
