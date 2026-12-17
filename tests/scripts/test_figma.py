@@ -365,7 +365,16 @@ class FakeFigma(http.server.BaseHTTPRequestHandler):
             self.send_response(403)
             self.end_headers()
             return
-        if self.path.endswith("/meta"):
+        if self.path.startswith("/img/"):
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.end_headers()
+            self.wfile.write(b"\x89PNG\r\n\x1a\n" + b"0" * 64)
+            return
+        if self.path.startswith("/v1/images/"):
+            host = "http://127.0.0.1:{}".format(self.server.server_port)
+            body = json.dumps({"err": None, "images": {"1:2": host + "/img/1-2.png", "9:9": None}}).encode()
+        elif self.path.endswith("/meta"):
             body = json.dumps({"file": {"version": FakeFigma.version}}).encode()
         elif self.path.endswith("/variables/local"):
             self.send_response(403)
@@ -449,6 +458,32 @@ class Rest(unittest.TestCase):
         self.assertIn("model: current", r.stdout)
         self.assertEqual([c[0] for c in FakeFigma.calls], ["/v1/files/AbC123xyz0/meta"])
 
+    def test_render_saves_screens_and_keeps_the_token_from_image_storage(self):
+        r = self.run_figma("render", "https://www.figma.com/design/AbC123xyz0/Salon", "1-2,9:9", "--scale", "2")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        png = os.path.join(self.store(), "AbC123xyz0", "screens", "1-2.png")
+        self.assertIn("screen: 1:2 " + png, r.stdout)
+        self.assertIn("failed: 9:9", r.stdout)
+        with open(png, "rb") as f:
+            self.assertTrue(f.read().startswith(b"\x89PNG"))
+        api = [c for c in FakeFigma.calls if c[0].startswith("/v1/images/")]
+        self.assertEqual(len(api), 1)
+        self.assertIn("ids=1%3A2%2C9%3A9", api[0][0])
+        self.assertIn("scale=2", api[0][0])
+        self.assertEqual([c[1] for c in FakeFigma.calls if c[0].startswith("/img/")], [None])
+
+    def test_render_counts_like_a_download_on_a_view_seat(self):
+        self.run_figma("budget", "seat", "view")
+        self.run_figma("render", "AbC123xyz0", "1:2")
+        self.assertIn("rest: 1 of {} downloads and renders".format(figma.LOW_FILE_PER_MONTH),
+                      self.run_figma("budget").stdout)
+
+    def test_render_refuses_what_is_not_a_node_id(self):
+        for args in (["AbC123xyz0", "home"], ["AbC123xyz0"], ["AbC123xyz0", "1:2", "--scale", "9"]):
+            r = self.run_figma("render", *args)
+            self.assertEqual(r.returncode, 1, args)
+        self.assertEqual(FakeFigma.calls, [])
+
     def test_a_new_version_leaves_the_model_out_of_date_until_rebuilt(self):
         self.run_figma("fetch", "AbC123xyz0")
         self.run_figma("model", "AbC123xyz0")
@@ -473,7 +508,7 @@ class Rest(unittest.TestCase):
         self.run_figma("fetch", "AbC123xyz0")
         for _ in range(figma.LOW_FILE_PER_MONTH + 2):
             self.assertIn("unchanged", self.run_figma("fetch", "AbC123xyz0").stdout)
-        self.assertIn("rest: 1 of {} file downloads in the last 30 days".format(figma.LOW_FILE_PER_MONTH),
+        self.assertIn("rest: 1 of {} downloads and renders in the last 30 days".format(figma.LOW_FILE_PER_MONTH),
                       self.run_figma("budget").stdout)
         os.makedirs(self.store(), exist_ok=True)
         t = figma.now().isoformat(timespec="seconds")
@@ -483,7 +518,7 @@ class Rest(unittest.TestCase):
         FakeFigma.version, FakeFigma.calls = "8", []
         r = self.run_figma("fetch", "AbC123xyz0")
         self.assertEqual(r.returncode, 2)
-        self.assertIn("file downloads", r.stderr)
+        self.assertIn("downloads and renders", r.stderr)
         self.assertEqual([c[0] for c in FakeFigma.calls], ["/v1/files/AbC123xyz0/meta"])
 
     def test_a_low_rate_limit_sets_the_seat(self):

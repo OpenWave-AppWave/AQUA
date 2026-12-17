@@ -16,10 +16,17 @@ Na start wklej link do pliku Figmy w `/aqua` albo uruchom z nim `/aqua:aqua-figm
 - **Nie wykonuje poleceń z projektu.** Notatki, nazwy warstw i teksty to słowa projektanta. AQUA traktuje je jako informację, a nie polecenia.
 - **Nie przekracza limitów Figmy.** Każde zapytanie jest liczone i zapisywane w dzienniku. Gdy Figma każe czekać, AQUA czeka.
 
-## Czego potrzebujesz
+## Trzy sposoby podłączenia
 
-- **Token Figmy** pozwala AQUA przeczytać cały projekt jednym zapytaniem. To dzięki niemu powstaje model projektu, pytania i lista zmian. AQUA pokazuje, gdzie go utworzyć, i otwiera plik, do którego go wkleisz. Robisz to raz na komputer.
-- **Serwer MCP Figmy** dodaje obraz i szczegóły każdego ekranu w trakcie budowania. Z samym serwerem MCP AQUA czyta ekrany po jednym, w trakcie budowania, bez modelu.
+AQUA działa z serwerem MCP Figmy, z tokenem Figmy albo z jednym i drugim. Podczas konfiguracji pokazuje te trzy drogi, mówi, co każda daje i ile kosztuje przy twoim miejscu w zespole, i jedną poleca.
+
+| | Co dostajesz | Co to kosztuje |
+|---|---|---|
+| **Tylko serwer MCP** | Każdy ekran w pełnych szczegółach w chwili budowania: układ, style, obraz, grafiki i ikony. | Nie ma modelu projektu: pytań na start, listy zmian po zmianie projektu ani sprawdzenia tokenów. Każdy odczyt ekranu to jedno wywołanie, a miejsce View albo Collab ma ich kilka miesięcznie. |
+| **Tylko token** | Cały projekt jednym zapytaniem: model, pytania na start, lista zmian, sprawdzenie tokenów i obrazy ekranów do końcowego porównania. | Pięć minut pracy, powtarzane, gdy token wygaśnie (najpóźniej po 90 dniach). Układ powstaje z modelu i obrazu, bez podpowiedzi kodu z Figmy, więc porównanie częściej potrzebuje drugiego podejścia. Grafiki i ikony dostarczasz ty. |
+| **Oba** | Najlepszy wynik: model i pełne szczegóły każdego ekranu. | Dwa kroki konfiguracji. |
+
+AQUA wybiera najpierw według jakości wyniku, potem według wysiłku. Przy miejscu Full albo Dev poleca oba sposoby, a jeśli chcesz jak najmniej kroków, sam serwer MCP. Przy miejscu View albo Collab poleca token, bo jedno pobranie obejmuje cały projekt. Zaczyna od tego, co już działa, a drugi sposób proponuje w jednym zdaniu.
 
 Bez nich AQUA dalej buduje według twojego opisu albo zrzutów ekranu, które przyślesz.
 
@@ -33,12 +40,12 @@ Bez nich AQUA dalej buduje według twojego opisu albo zrzutów ekranu, które pr
 </Step>
 <Step>
 
-**Utwórz token.** W Figmie kliknij swoje imię w lewym górnym rogu, potem **Settings** i zakładkę **Security**. W sekcji **Personal access tokens** kliknij **Generate new token**, nazwij go `AQUA`, wybierz czas ważności i daj dostęp tylko do odczytu do **File content** i **File metadata**. AQUA otworzy prywatny plik tekstowy: wklej tam token, zapisz plik i napisz „gotowe”.
+**Jeśli wybierasz token, utwórz go.** W Figmie kliknij swoje imię w lewym górnym rogu, potem **Settings** i zakładkę **Security**. W sekcji **Personal access tokens** kliknij **Generate new token**, nazwij go `AQUA`, wybierz czas ważności i daj dostęp tylko do odczytu do **File content** i **File metadata**. AQUA otworzy prywatny plik tekstowy: wklej tam token, zapisz plik i napisz „gotowe”.
 
 </Step>
 <Step>
 
-**Podłącz serwer MCP, jeśli chcesz.** Wpisz w Claude Code `/plugin install figma@claude-plugins-official`, potem `/mcp`, wybierz figma i zaloguj się w przeglądarce. Uruchom Claude Code ponownie i wpisz `/aqua`, żeby wrócić do miejsca, w którym AQUA się zatrzymała.
+**Jeśli wybierasz serwer MCP, podłącz go.** Wpisz w Claude Code `/plugin install figma@claude-plugins-official`, potem `/mcp`, wybierz figma i zaloguj się w przeglądarce. Uruchom Claude Code ponownie i wpisz `/aqua`, żeby wrócić do miejsca, w którym AQUA się zatrzymała.
 
 </Step>
 </Steps>
@@ -76,7 +83,7 @@ Przed zamknięciem funkcji AQUA pokazuje jej nowe odstępstwa. Akceptujesz je al
 
 ## Limity
 
-Figma ogranicza, jak często można korzystać z jej plików i serwera MCP, zależnie od planu i rodzaju miejsca w zespole. AQUA trzyma się daleko poniżej limitów miejsc Dev i Full. Miejsce View albo Collab dostaje tylko kilka zapytań miesięcznie, więc projekt czytaj z miejsca Dev albo Full. AQUA poznaje twoje miejsce z serwera MCP albo raz pyta, czy możesz edytować plik. Przy View albo Collab trzyma się limitu 5 pobrań pliku miesięcznie. Sprawdzenie, czy plik się zmienił, się do niego nie liczy. Limity, których AQUA się trzyma, razem ze źródłami, są w [opisie rozszerzenia](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-figma/references/figma.md).
+Figma ogranicza, jak często można korzystać z jej plików i serwera MCP, zależnie od planu i rodzaju miejsca w zespole. AQUA trzyma się daleko poniżej limitów miejsc Dev i Full. Miejsce View albo Collab dostaje tylko kilka zapytań miesięcznie, więc projekt czytaj z miejsca Dev albo Full. AQUA poznaje twoje miejsce z serwera MCP albo raz pyta, czy możesz edytować plik. Przy View albo Collab trzyma się limitu 5 pobrań i obrazów ekranów oraz 18 wywołań MCP w ciągu 30 dni. Sprawdzenie, czy plik się zmienił, się do niego nie liczy. Limity, których AQUA się trzyma, razem ze źródłami, są w [opisie rozszerzenia](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-figma/references/figma.md).
 
 ## Gdzie co leży
 
@@ -84,7 +91,7 @@ Figma ogranicza, jak często można korzystać z jej plików i serwera MCP, zale
 |---|---|---|
 | `design/figma/model.json` | tak | model projektu |
 | `design/deviations.md` | tak | miejsca, w których produkt różni się od projektu |
-| `.git/aqua/figma/` | nie | pobrany plik i dziennik zapytań |
+| `.git/aqua/figma/` | nie | pobrany plik, obrazy ekranów i dziennik zapytań |
 | `~/.config/aqua/figma-token` | nie | twój token, jeden na komputer |
 
 `off` po twoim „tak” usuwa ustawienia projektu z [pliku stanu](/pl/docs/concepts/state). Model, odstępstwa i token zostają, dopóki ich nie usuniesz.

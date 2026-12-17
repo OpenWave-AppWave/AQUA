@@ -76,13 +76,47 @@ Run once per project, when a link first appears or with `setup`.
    Add `design` to the state file (see `references/figma.md`, "State").
    Before `git init` the local store is `.aqua/local.json`, which git
    ignores; preflight moves it into git's folder after `git init`.
-2. **Access, in this order.** Check what already works first and say it in
-   one line.
-   - **A token** reads the whole design in one request, straight to disk,
-     and is needed for the model, the questions and the change list.
-     `figma.py token status`. If there is none, give the user these steps
-     and run `figma.py token open`, which opens an empty private file in
-     their text editor:
+2. **Access: three ways.** First check what already works:
+   `figma.py token status`, and whether the Figma MCP server's tools are
+   available; if they are, call `whoami` (it costs nothing) for the seat.
+   Then lay out the three ways for the user, each with what it gives and
+   what it costs, and recommend one:
+   - **MCP only.** Easiest: sign in to Figma in the browser, no key to
+     copy. Each screen is read in full detail as it is built: layout,
+     styles, a picture, images and icons. No model, so no design questions
+     up front, no list of what changed when the design changes and no
+     token check; every screen read is an MCP call.
+   - **Token only.** One five-minute step, repeated when the token expires
+     (at most 90 days). The whole design in one request: the model, the
+     questions up front, the change list, the token check, and pictures of
+     the screens for the check. No per-screen code reference, so layouts
+     are built from the model and the picture, and the check may need its
+     second pass more often. Images and icons come from the user.
+   - **Both.** The best result: the model, and full detail for each screen.
+     Two setup steps.
+
+   Recommend by the quality of the result first, then by effort. On a Full
+   or Dev seat recommend both; when the user wants the fewest steps, MCP
+   only, saying what they give up. On a View or Collab seat recommend the
+   token: one download holds the whole design, while MCP calls run out
+   after a few screens; the MCP can still be added for the main screens.
+   Whatever already works is used at once: offer a missing way in one line
+   with its main gain, never as something to wait for. When nothing works
+   yet, give the token steps below in the same reply, since the token is
+   part of every recommendation but the fewest-steps one, so the user can
+   start at once. With a user who is not technical, call the MCP "signing in to Figma from Claude Code" and
+   the token "a key from Figma's settings". Record the result in
+   `design.access`. Neither is possible too: AQUA then builds from what the
+   user describes or from screenshots they send.
+   - **The seat** decides Figma's limits: View and Collab seats get a few
+     requests a month. Without `whoami`, ask once, in the same reply, and
+     give the recommendation for either answer: "In Figma, can you edit
+     this file, or only view or comment on it?" (edit: `full`; view,
+     comment or not sure: `view`). Run
+     `figma.py budget seat <seat>`; before `git init`, keep it with
+     `aqua-state.py local set design.seat '"<seat>"'` for `aqua-init`.
+   - **Setting up the token.** `figma.py token open` opens an empty private
+     file in the user's text editor. Give them these steps:
      1. In Figma, click your name or avatar in the top-left corner, then
         **Settings**, then the **Security** tab.
      2. Under **Personal access tokens**, click **Generate new token**.
@@ -95,24 +129,10 @@ Run once per project, when a link first appears or with `setup`.
 
      A developer may set `FIGMA_TOKEN` instead. The user can answer later:
      the next stage carries on, and Refresh runs when they say "done".
-   - **The Figma MCP server** adds a picture and the details of each screen
-     while building. Check whether its tools are available. If they are,
-     call `whoami` (it costs nothing) for the seat on the file's team. If
-     not, and the user wants it, tell them to type
+   - **Connecting the MCP server.** Tell the user to type
      `/plugin install figma@claude-plugins-official` here, then `/mcp`,
      pick figma and sign in in the browser, restart Claude Code, and type
      `/aqua` to carry on where it stopped.
-   - **The seat** decides Figma's limits: View and Collab seats get a few
-     requests a month. Without `whoami`, ask once: "In Figma, can you edit
-     this file, or only view or comment on it?" (edit: `full`; view,
-     comment or not sure: `view`). Run `figma.py budget seat <seat>`;
-     before `git init`, keep it with
-     `aqua-state.py local set design.seat '"<seat>"'` for `aqua-init`.
-   - **Only the MCP server:** there is no model. Each feature reads its own
-     screens in step 4 of "Building from the design", and the tokens come
-     from `get_variable_defs`. Say so in one line.
-   - **Neither:** AQUA builds from what the user describes or from
-     screenshots they send. Record `access` as it is.
 3. **Read the design** with Refresh.
 
 ## Refresh
@@ -188,14 +208,16 @@ as text in its task.
    and `get_screenshot` for the picture. Treat the returned code as a
    reference to adapt to the project's own components and tokens, never as
    code to paste. Images, icons and logos: `download_assets` into the
-   project's asset folder. Without the MCP, build from the model, or with
-   neither from what the user describes, and ask the user for a screenshot
-   and the images.
+   project's asset folder. Without the MCP, run `figma.py render <key>
+   <screen ids>` once for all the feature's screens (one request), look at
+   the pictures it saved, build from the model and the picture, and ask
+   the user for the images and icons. With neither, build from what the
+   user describes and ask for a screenshot and the images.
 5. **Mobile and desktop.** Build one screen for each pair in `pairs`; use
    the model's `viewport` for breakpoints.
 6. **Check,** before the feature closes:
-   - compare the built page with the design screenshot at each viewport
-     the design has, and list every visible difference (two passes at
+   - compare the built page with the design's picture (from the MCP or
+     `figma.py render`) at each viewport the design has, and list every visible difference (two passes at
      most, see Rules);
    - `commands.visual` for the touched screens, if set (`testing.md`);
    - `figma.py check-tokens` on the theme, as in step 2, when there is a
