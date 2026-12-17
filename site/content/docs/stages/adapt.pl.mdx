@@ -273,7 +273,7 @@ Szczegóły są w [`references/hand-over.md`](https://github.com/OpenWave-AppWav
 
 ## Wznowienie, odświeżenie i odrzucenie
 
-Każde uruchomienie zaczyna od sprzątania po przerwanym. Worktree w folderze tymczasowym `aqua-adapt.` znikają. Worktree na `aqua/adapt` w innym miejscu należy do ciebie i AQUA o niego pyta. Potem decyduje pierwsza pasująca sytuacja:
+Każde uruchomienie zaczyna od sprzątania po przerwanym. Worktree w folderze tymczasowym `aqua-adapt.` znikają. Worktree na `aqua/adapt` w innym miejscu należy do ciebie i AQUA o niego pyta. Wcześniejsze uruchomienia mogły też zostawić foldery `aqua-adapt.` poza scratchpadem bieżącej sesji, a w nich logi kontroli albo skopiowane pliki env. AQUA wypisuje je z datami i usuwa dopiero po twojej zgodzie. Folder zmieniony w ciągu ostatniej godziny może należeć do uruchomienia w innej sesji, więc AQUA go nie rusza, chyba że masz pewność. Potem decyduje pierwsza pasująca sytuacja:
 
 | Sytuacja | Co się dzieje |
 |----------|---------------|
@@ -333,4 +333,4 @@ join-repos.sh build <folder> <part> ...   # buduje połączone repozytorium w <f
 join-repos.sh swap  <folder> <part> ...   # przenosi oryginały do <folder>-before-aqua/
 ```
 
-Potrzebuje gita i uv i nigdy nie modyfikuje oryginalnych repozytoriów. `JOIN_BRANCH` ustala nazwę połączonej gałęzi (domyślnie `main`). AQUA uruchamia każdy tryb dopiero po odpowiednim kroku w rozmowie. Co blokuje połączenie i co się zmienia po nim, opisuje [strona o kontrakcie API](/pl/docs/concepts/api-contract#połącz-w-jedno-repozytorium).
+Potrzebuje gita i uv i nigdy nie modyfikuje oryginalnych repozytoriów. Tryb `check` odczytuje też widoczność każdej części przez `gh` i skanuje jej historię przez `gitleaks`, jeśli są zainstalowane. `JOIN_BRANCH` ustala nazwę połączonej gałęzi (domyślnie `main`). AQUA uruchamia każdy tryb dopiero po odpowiednim kroku w rozmowie. Co blokuje połączenie i co się zmienia po nim, opisuje [strona o kontrakcie API](/pl/docs/concepts/api-contract#połącz-w-jedno-repozytorium).

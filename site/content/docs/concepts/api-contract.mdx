@@ -37,6 +37,12 @@ The join runs [`join-repos.sh`](/docs/stages/adapt#join-repossh). It needs git a
 AQUA runs `join-repos.sh check`, which changes nothing. For each part it shows the branch to import, tags, the remote, unpushed commits, stashes, branches that exist only on the remote, linked worktrees, and the files in the folder that belong to no part.
 
 It blocks on uncommitted changes, a branch to import that is missing locally or behind `origin`, a shallow clone, submodules, Git LFS, a part that is not the top of its repository, a folder name git cannot use in branch names, and a missing uv. Fix what it names and AQUA runs it again.
+
+It also shows who can see each part, read through `gh` for a GitHub remote, and scans each part's whole history for secrets with `gitleaks`. The scan uses gitleaks' default rules, so an allowlist inside a part cannot hide a finding, and it prints rule names and file paths, never a value. The joined repository carries every part's full history, deleted files included, so AQUA stops and asks before building when:
+
+- a part is not known to be public (private, internal, local only, or unknown). The joined repository is then as private as its most private part, and a remote that is public or of unknown visibility needs your explicit yes;
+- a part's history holds possible secrets. AQUA names the files in the chat and asks whether to rotate the keys and whether you want to clean that history first;
+- the history was not scanned, because gitleaks is missing or failed.
 </Step>
 <Step>
 #### What the join means
@@ -80,7 +86,7 @@ AQUA adds these to the survey. What only you can do goes to your list of actions
 - **CI.** Workflows inside a part, such as `frontend/.github/workflows/`, stop running. Moving them to the root with `paths:` filters and a `working-directory` per part is a queued change.
 - **Git hooks.** Hooks installed from a part (husky, lefthook, pre-commit) assume the part is the repository root. Fixing them is queued.
 - **Deploy.** Hosts that build from the old repositories need the new one and a root directory per part.
-- **Remote and old repositories.** Creating the new remote and pushing need a yes. Archive the old repositories once their open pull requests are merged or moved.
+- **Remote and old repositories.** Creating the new remote and pushing need a yes. The new remote is never more visible than the most private part. Archive the old repositories once their open pull requests are merged or moved.
 - **Tags and releases.** Release tooling that reads tags must learn the `<part>-` prefix.
 - **AI setup inside parts.** Claude Code reads `.claude/settings.json`, `.claude/agents/` and `.mcp.json` from the folder it starts in, so a part's copies stop applying at the root. AQUA offers to merge them into the root in the Change plan, without printing `.mcp.json` values. A part's CLAUDE.md and `.claude/skills/` can stay. A part's `.specify/` moves to the root, because Spec Kit runs from the repository root. When several parts have one, AQUA asks which becomes the root's, and the others stay as read-only input.
 
