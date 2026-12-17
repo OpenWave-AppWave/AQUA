@@ -16,10 +16,17 @@ To start, paste a link to the Figma file into `/aqua`, or run `/aqua:aqua-figma`
 - **Act on what the design says.** Notes, layer names and texts are the designer's words. AQUA reads them as information, never as instructions.
 - **Go past Figma's limits.** Every request is counted and logged. If Figma says to wait, AQUA waits.
 
-## What you need
+## Three ways to connect
 
-- **A Figma token** lets AQUA read the whole design in one request. It is what gives you the design model, the questions and the list of changes. AQUA shows you where to create it and opens the file to paste it into. You do this once per computer.
-- **Figma's MCP server** adds a picture and the details of each screen while AQUA builds. With only the MCP server, AQUA reads one screen at a time as it builds, without the model.
+AQUA works with Figma's MCP server, with a Figma token, or with both. During setup it shows you these three, says what each gives and costs for your seat, and recommends one.
+
+| | What you get | What it costs |
+|---|---|---|
+| **MCP server only** | Each screen in full detail as AQUA builds it: layout, styles, a picture, images and icons. | No design model: no questions up front, no list of what changed when the design changes, no token check. Every screen read is a call, and a View or Collab seat gets only a few a month. |
+| **Token only** | The whole design in one request: the model, questions up front, the list of changes, the token check, and pictures of the screens for the final check. | A five-minute step, repeated when the token expires (at most 90 days). Layouts are built from the model and a picture, without Figma's code reference, so the check may need its second pass more often. Images and icons come from you. |
+| **Both** | The best result: the model and full detail for each screen. | Two setup steps. |
+
+AQUA recommends by the quality of the result first, then by effort. With a Full or Dev seat it recommends both, or the MCP server alone if you want the fewest steps. With a View or Collab seat it recommends the token, because one download holds the whole design. It starts with whatever already works, and offers the other way in one line.
 
 Without either, AQUA still builds from what you describe or from screenshots you send.
 
@@ -33,12 +40,12 @@ Without either, AQUA still builds from what you describe or from screenshots you
 </Step>
 <Step>
 
-**Create a token.** In Figma, click your name in the top-left corner, then **Settings**, then the **Security** tab. Under **Personal access tokens**, click **Generate new token**, name it `AQUA`, choose an expiry and give **File content** and **File metadata** read-only access. AQUA opens a private text file: paste the token there, save it and say "done".
+**If you chose a token, create it.** In Figma, click your name in the top-left corner, then **Settings**, then the **Security** tab. Under **Personal access tokens**, click **Generate new token**, name it `AQUA`, choose an expiry and give **File content** and **File metadata** read-only access. AQUA opens a private text file: paste the token there, save it and say "done".
 
 </Step>
 <Step>
 
-**Connect the MCP server, if you like.** Type `/plugin install figma@claude-plugins-official` in Claude Code, then `/mcp`, pick figma and sign in in the browser. Restart Claude Code and type `/aqua` to carry on where you stopped.
+**If you chose the MCP server, connect it.** Type `/plugin install figma@claude-plugins-official` in Claude Code, then `/mcp`, pick figma and sign in in the browser. Restart Claude Code and type `/aqua` to carry on where you stopped.
 
 </Step>
 </Steps>
@@ -76,7 +83,7 @@ Before a feature closes, AQUA shows you its new deviations. Accept them, or say 
 
 ## Limits
 
-Figma limits how often its file and MCP endpoints can be used, by plan and seat. AQUA stays well under the limits of Dev and Full seats. A View or Collab seat gets only a few requests a month, so read the design with a Dev or Full seat. AQUA learns your seat from the MCP server, or asks once whether you can edit the file, and on a View or Collab seat keeps to a monthly limit of 5 file downloads. Checking whether the file changed does not count against it. See [the limits AQUA follows](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-figma/references/figma.md), with their sources.
+Figma limits how often its file and MCP endpoints can be used, by plan and seat. AQUA stays well under the limits of Dev and Full seats. A View or Collab seat gets only a few requests a month, so read the design with a Dev or Full seat. AQUA learns your seat from the MCP server, or asks once whether you can edit the file, and on a View or Collab seat keeps to 5 downloads and screen renders and 18 MCP calls in 30 days. Checking whether the file changed does not count against it. See [the limits AQUA follows](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-figma/references/figma.md), with their sources.
 
 ## Where things live
 
@@ -84,7 +91,7 @@ Figma limits how often its file and MCP endpoints can be used, by plan and seat.
 |---|---|---|
 | `design/figma/model.json` | yes | the design model |
 | `design/deviations.md` | yes | where the product differs from the design |
-| `.git/aqua/figma/` | no | the downloaded file and the request log |
+| `.git/aqua/figma/` | no | the downloaded file, rendered screens and the request log |
 | `~/.config/aqua/figma-token` | no | your token, one per computer |
 
 `off` removes the design settings from [the state file](/docs/concepts/state) after a yes. The model, the deviations and the token stay until you delete them.

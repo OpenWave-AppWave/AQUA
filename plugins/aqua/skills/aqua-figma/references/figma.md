@@ -27,6 +27,7 @@ https://developers.figma.com/docs/rest-api/variables-endpoints/):
 |---|---|---|---|
 | `GET /v1/files/:key/meta` | 3 | `file_metadata:read` | every refresh, to skip an unchanged file |
 | `GET /v1/files/:key` | 1 | `file_content:read` | when the version changed |
+| `GET /v1/images/:key` | 1 | `file_content:read` | `figma.py render`, without the MCP: all of a feature's screens in one request; Figma keeps the rendered images for 30 days |
 | `GET /v1/files/:file_key/variables/local` | 2 | `file_variables:read` | first read, or after a new token with this scope; Enterprise plans only |
 
 The same page gives lower numbers for View and Collab seats in its
@@ -42,8 +43,8 @@ endpoints.
 `figma.py` caps itself at 20 REST requests and 60 MCP calls a day per
 clone, well under the Dev and Full limits. With a View or Collab seat
 (`figma.py budget seat view` or `collab`, or set on its own by a 429 that
-says `low`) it allows 5 file downloads and 18 MCP calls over 30 days; the
-version check and the variables request are per-minute tiers and are not
+says `low`) it allows 5 file downloads and renders together and 18 MCP calls over
+30 days; the version check and the variables request are per-minute tiers and are not
 counted there. It stops on any 429 until the wait has passed. `whoami` is
 not counted.
 
@@ -110,6 +111,7 @@ update for the feature that built it.
 | Path | Committed | What |
 |---|---|---|
 | `.git/aqua/figma/<key>/file.json` | no | the raw REST download |
+| `.git/aqua/figma/<key>/screens/` | no | screens rendered by `figma.py render` |
 | `.git/aqua/figma/requests.jsonl` | no | one line per request and its answer, never the token |
 | `design/figma/model.json` | yes | the compact model `figma.py model` writes |
 | `design/deviations.md` | yes | differences between design and product |

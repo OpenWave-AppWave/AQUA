@@ -28,6 +28,12 @@ Usage: python3 figma.py [--root DIR] <command> [args]
                          with the values in the given code files. --except
                          names design values a recorded merge or deviation
                          replaced, so they do not count as missing.
+  render URL|KEY NODE[,NODE...] [--scale N]
+                         Render screens to PNG through Figma's REST API, all
+                         in one request, into .git/aqua/figma/<key>/screens/,
+                         to compare a built page with the design without the
+                         MCP. Counts like a file download. N is 0.01 to 4,
+                         default 1.
   budget                 Print the requests counted and the limits.
   budget seat KIND       Set the Figma seat: view, collab, dev or full. View
                          and Collab seats get monthly limits: file downloads
@@ -76,14 +82,16 @@ if re.match(r"^http://(127\.0\.0\.1|localhost):\d+$", _override):
 # per-minute limits: https://developers.figma.com/docs/rest-api/rate-limits/
 REST_PER_DAY = 20
 MCP_PER_DAY = 60
-# View and Collab seats. Downloading a file (Tier 1) is limited per month:
+# View and Collab seats. Downloading a file and rendering images (both Tier 1)
+# are limited per month:
 # Figma's table says up to 20, its own examples say 6 and "may be lower".
 # The version check (Tier 3) and variables (Tier 2) are per minute and do
 # not count here. MCP: up to 20 a month,
 # https://developers.figma.com/docs/figma-mcp-server/rate-limits-access/
 LOW_FILE_PER_MONTH = 5
 LOW_MCP_PER_MONTH = 18
-MONTHLY_ENDPOINTS = {"files"}
+MONTHLY_ENDPOINTS = {"files", "images"}
+MAX_IMAGE_BYTES = 40 * 1000 * 1000
 FREE_TOOLS = {"whoami"}
 TIMEOUT = 120
 MODEL_SCHEMA = 1  # raise when build_model changes what it writes, so old models count as out of date
@@ -250,7 +258,7 @@ def limits(d):
 
 
 def rest_unit(window):
-    return "file downloads" if window == "month" else "requests"
+    return "downloads and renders" if window == "month" else "requests"
 
 
 def span(window):
@@ -491,6 +499,72 @@ def cmd_fetch(root, args):
         else:
             print("variables: " + explain(code, headers))
     print(model_state(root, key, str(data.get("version", ""))))
+
+
+def cmd_render(root, args):
+    rest, scale, it = [], "1", iter(args)
+    for a in it:
+        if a == "--scale":
+            scale = next(it, "")
+        elif a.startswith("--"):
+            rest = []
+            break
+        else:
+            rest.append(a)
+    if len(rest) != 2:
+        fail("Usage: figma.py render URL|KEY NODE[,NODE...] [--scale N]")
+    try:
+        if not 0.01 <= float(scale) <= 4:
+            raise ValueError
+    except ValueError:
+        fail("--scale takes a number from 0.01 to 4.")
+    ref = parse_url(rest[0])
+    key = ref["branchKey"] or ref["fileKey"]
+    nodes = [n.strip().replace("-", ":") for n in rest[1].split(",") if n.strip()]
+    if not nodes or not all(re.match(r"^I?\d+:\d+(;\d+:\d+)*$", n) for n in nodes):
+        fail("Node ids look like 12:34 (or 12-34, as in a link), separated by commas.")
+    token = read_token()
+    problem = token_problem(token)
+    if problem:
+        fail("No Figma token: {}. Run `figma.py token open`.".format(problem), 2)
+    base = store_dir(root)
+    out = os.path.join(base, key, "screens")
+    os.makedirs(out, mode=0o700, exist_ok=True)
+    query = urllib.parse.urlencode({"ids": ",".join(nodes), "format": "png", "scale": scale})
+    code, body, headers = request(base, token, "/v1/images/{}?{}".format(key, query), "images")
+    if code != 200:
+        fail(explain(code, headers), 2)
+    try:
+        images = json.loads(body).get("images") or {}
+    except ValueError:
+        fail("Figma sent something that is not JSON.", 2)
+    saved = 0
+    for node in nodes:
+        url = images.get(node)
+        if not url:
+            print("failed: {} (Figma could not render it: no such node, or nothing visible)".format(node))
+            continue
+        # The picture comes from Figma's image storage, never with the token.
+        if not (url.startswith("https://") or (API != "https://api.figma.com" and url.startswith(API + "/"))):
+            print("failed: {} (unexpected address)".format(node))
+            continue
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "aqua-figma"})
+            with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+                data = r.read(MAX_IMAGE_BYTES + 1)
+        except (urllib.error.URLError, OSError, http.client.HTTPException) as e:
+            print("failed: {} (download broke off: {})".format(node, type(e).__name__))
+            continue
+        if len(data) > MAX_IMAGE_BYTES or not data.startswith(b"\x89PNG"):
+            print("failed: {} (not a PNG image)".format(node))
+            continue
+        path = os.path.join(out, node.replace(":", "-").replace(";", "_") + ".png")
+        with open(path, "wb") as f:
+            f.write(data)
+        saved += 1
+        print("screen: {} {}".format(node, path))
+    if not saved:
+        sys.exit(2)
 
 
 def key_hash(key):
@@ -1321,6 +1395,8 @@ def main(argv):
         cmd_budget(find_root(root), args)
     elif cmd == "fetch":
         cmd_fetch(find_root(root), args)
+    elif cmd == "render":
+        cmd_render(find_root(root), args)
     elif cmd == "model":
         cmd_model(find_root(root), args)
     elif cmd == "summary":
