@@ -145,6 +145,12 @@ Then the first case that applies:
 
 Run sections 1 to 6 as usual, with these differences:
 
+- **First, say what is happening,** before any survey, in the user's
+  language and plain words, with the names preflight gave: "This project
+  runs copies of AQUA's skills made by hand (aqua, aqua-feature). AQUA will
+  take it over: it keeps your decisions, features and settings, and after
+  your yes removes only those copies, on a separate branch. Your own skills
+  stay." Then start the survey.
 - **Survey.** Read the state file the copies left, as preflight migrated
   it. For each copy, say in one line how it differs from the plugin's skill
   of the same name (`diff -rq`): the copies are replaced, not merged.
