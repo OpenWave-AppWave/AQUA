@@ -84,8 +84,9 @@ Nazwy zmiennych trafiają do `deploy.secretNames` w pliku stanu. Commitowany pli
 
 ## Co zapisuje
 
-- `deploy` w pliku stanu: czy aplikacja działa w kontenerze, cel wdrożenia, środowiska, szczegóły, plik z sekretami i `secretNames`. Nigdy wartości.
-- Twoje odpowiedzi w `decisions`.
+- `deploy` w pliku stanu: czy aplikacja działa w kontenerze, rodzaj hostingu (np. `vps` albo `fly`), środowiska, plik z sekretami i `secretNames`. Nigdy wartości.
+- Wszystko bardziej szczegółowe, czyli konto u dostawcy, region, nazwy hostów, adresy IP, domeny, rejestr, budżet i dostęp, w `deploy.details` w [magazynie lokalnym](/pl/docs/concepts/state#magazyn-lokalny) na twoim komputerze.
+- Twoje odpowiedzi, też w magazynie lokalnym, bo opisują, gdzie i jak działa projekt.
 - `stages.deploy` ze statusem `done` albo `skipped` z powodem.
 - Plik env ignorowany przez git, tylko jeśli przekazujesz przez niego dane dostępowe albo wklejasz klucz na czacie.
 
@@ -94,7 +95,7 @@ Nazwy zmiennych trafiają do `deploy.secretNames` w pliku stanu. Commitowany pli
 Deploy nie generuje Dockerfile’a, pliku Compose ani plików pipeline’u, bo repozytorium jeszcze nie istnieje. Tworzy je [Init](/pl/docs/stages/init) na podstawie tych decyzji.
 
 <Callout type="warn" title="Działania płatne wymagają twojej zgody">
-  Wszystko, co tworzy płatne zasoby, zmienia DNS albo wdraża na produkcję, wymaga twojej zgody w chwili, gdy ma się wydarzyć. Jedyny wyjątek: `deploy.autoDeploy` ma w pliku stanu wartość `true`.
+  Wszystko, co tworzy płatne zasoby, zmienia DNS albo wdraża na produkcję, wymaga twojej zgody w chwili, gdy ma się wydarzyć. Jedyny wyjątek to stała zgoda `autoDeploy`, którą dałeś i która leży w [magazynie lokalnym](/pl/docs/concepts/state#magazyn-lokalny).
 </Callout>
 
 ## Następny etap

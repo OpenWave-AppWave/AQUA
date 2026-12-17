@@ -1,13 +1,16 @@
 ---
-title: State file
-seoTitle: "State file: how .aqua/state.json tracks progress"
-description: .aqua/state.json records your project's decisions and progress. It is committed to git, never holds secrets, and lets /aqua resume where it stopped.
+title: State file and local store
+seoTitle: "State file and local store: what AQUA keeps where"
+description: .aqua/state.json holds the decisions and progress your team shares and is committed to git. Hosts, access details, open security findings and permissions stay in a local store on your machine.
 icon: FileBraces
 ---
 
-Every AQUA project has one state file, `.aqua/state.json`, at the repository root. Each stage reads it when it starts and writes it when it ends, so the next session, a teammate or a project agent works from the same decisions you made.
+AQUA keeps what it knows about your project in two places:
 
-The file is committed to git, in the same change that updated it. It holds decisions and progress. It never holds secrets, only the names of the environment variables that carry them.
+- **`.aqua/state.json`**, committed to git. It holds what the whole team shares: decisions and progress. Each stage reads it when it starts and writes it when it ends, so the next session, a teammate or a project agent works from the same decisions you made.
+- **The local store**, a file in git's own folder on your machine. It holds what should not travel with the repository: hosts and access details, constraints, actions only you can take, security findings that are not fixed yet, and the permissions you gave AQUA.
+
+The split follows one rule. Anyone who can read the repository can read the state file, and anyone who can push can change it. So the state file never holds secrets, hosts, access details, open findings or permissions, and nothing written in it can widen what AQUA does without asking.
 
 ## What lives in `.aqua/`
 
@@ -23,26 +26,30 @@ The file is committed to git, in the same change that updated it. It holds decis
 - `AQUA.md` exists only in an [adapted project](/docs/existing-project). It holds AQUA's instructions for that project, filled in from the state file, and is imported by one line in CLAUDE.md (whole team) or in your own CLAUDE.local.md (just you). Where it and the team's own rules disagree, the team's rules win.
 - `ponytail.md` exists only in an adapted project where Ponytail is not installed as a skill. It is a copy of Ponytail's `AGENTS.md`, imported from `AQUA.md`.
 
+The local store is not in `.aqua/`. It lives in git's folder, so git never sees it (see [The local store](#the-local-store)).
+
 ## What the state file records
+
+The state file is at version 2.
 
 | Key | What it holds |
 |-----|---------------|
 | `version`, `language` | The schema version, and the language AQUA talks to you in. |
-| `project` | Name, goal, problem, users, type (`web`, `api`, `cli`, `mobile`, `desktop`, `library`, `data` or `other`) and constraints. |
+| `project` | Name, goal, problem, users and type (`web`, `api`, `cli`, `mobile`, `desktop`, `library`, `data` or `other`). |
 | `stack` | The chosen stack, whether it is `proposed` or `final`, and why. |
-| `deploy` | Whether the app runs in containers, the hosting target, environments, the secrets file, the names of secret variables, and `autoDeploy`. |
-| `git` | The remote's name, the default branch, `autoPush`, `landing` and the commit conventions. See [Git and pull requests](/docs/concepts/git). |
+| `deploy` | Whether the app runs in containers, the kind of host (such as `vps` or `fly`), environments, the secrets file and the names of secret variables. |
+| `git` | The remote's name, the default branch, `landing` and the commit conventions. See [Git and pull requests](/docs/concepts/git). |
 | `commands` | One exact command each for install, dev, build, lint, typecheck, unit, smoke, e2e, audit and contract. |
 | `parts` | Only when the project has several parts, such as a frontend and a backend: each part's path and role. |
 | `checks` | Adapted projects only: how each command behaved when AQUA first ran it. See [Testing](/docs/concepts/testing). |
-| `checkEnv` | Adapted projects only: the environment every project command runs with. |
+| `checkEnv` | Adapted projects only: the keys every project command runs with blanked. |
 | `contract` | The API contract between parts. See [API contract](/docs/concepts/api-contract). |
 | `adapt` | Only in a project brought in by [Adapt](/docs/stages/adapt). |
 | `toolkit` | Packages, skills, plugins and MCP servers chosen in the [Toolkit stage](/docs/stages/toolkit), including the ones deferred until a feature needs them. |
 | `agents` | The project subagents: name, file, role and skills. |
-| `tracker` | `none`, `jira` or `trello`, the tracker project, `autoSync`, and a map from feature and task ids to issue keys. |
+| `tracker` | `none`, `jira` or `trello`, the tracker project, and a map from feature and task ids to issue keys. |
 | `stages` | The status of each stage. |
-| `decisions` | Every answer you gave, with the stage, the question and the date. |
+| `decisions` | The answers the team shares, with the stage, the question and the date. |
 | `features` | The feature queue, the history, and the counter for the full e2e suite. |
 
 ### Commands
@@ -50,6 +57,8 @@ The file is committed to git, in the same change that updated it. It holds decis
 `commands` is the single source for how to run things in your project. Init or Adapt fills it, and every later stage and every agent reads it.
 
 Each entry is one command that ends by itself, except `dev`. A project with several parts uses its own runner, such as a workspace tool or a Makefile target, never a list of commands joined with `&`. An empty command means the project does not have it.
+
+Your clone runs these commands only after you have seen them. See [Trust](#trust).
 
 ### Stages
 
@@ -61,6 +70,8 @@ An adapted project has `init` set to `"skipped: adapted"`, and the Toolkit and A
 
 `decisions` is append-only. When you revise a decision, AQUA adds a new entry instead of editing the old one, so you can see how it changed. [Finalize](/docs/stages/finalize) writes the project's decision record from `decisions` and `features.history`.
 
+Answers of the [Deploy stage](/docs/stages/deploy), and any answer that names a host, an account, access, a secret or a security weakness, go to the local store instead.
+
 ### Features
 
 `features.queue` lists the work still to do, in order: an id, a title, a size (`small` or `large`), and `spec` when the item continues an existing Spec Kit spec folder. The id is a short kebab-case slug of the title, and the item's branch name ends with it. When the work starts, the item also gets its `branch` and its `base`, the commit it started from. Every diff and review of the feature starts from `base`. See [the feature's branch](/docs/stages/feature#the-features-branch).
@@ -68,10 +79,6 @@ An adapted project has `init` set to `"skipped: adapted"`, and the Toolkit and A
 `features.history` keeps one entry per finished feature with its spec path, branch, pull request link when there is one, tracker key, test results and date.
 
 `features.largeSinceE2E` and `features.lastE2E` drive the full e2e suite cadence described in [Testing](/docs/concepts/testing).
-
-### Standing permissions
-
-Three flags let AQUA act without asking each time: `git.autoPush`, `tracker.autoSync` and `deploy.autoDeploy`. Each one is a go-ahead for the action it names and nothing wider. In the schema all three start as `false`.
 
 ## No secrets, ever
 
@@ -83,15 +90,99 @@ AQUA writes no secret value to the state file. Where a credential is involved, i
 
 The full rules are in [Security](/docs/concepts/security#secrets).
 
+## The local store
+
+The local store is `<git folder>/aqua/local.json`, usually `.git/aqua/local.json`. Git does not track its own folder, so the file is never committed, pushed or shown in a pull request. Only your user account can read it.
+
+- **One per clone.** Every worktree of the clone shares it, so a feature built in a separate worktree sees the same permissions and findings.
+- **A teammate's clone has its own.** When a teammate runs AQUA, it asks them for what it needs, such as access to the host, instead of reading yours.
+- **Before `git init`.** In a brand-new folder the store is `.aqua/local.json`, ignored by `.aqua/.gitignore`. AQUA moves it into git's folder once the repository exists.
+
+| Key | What it holds |
+|-----|---------------|
+| `permissions` | The standing permissions: `autoPush`, `autoSync` and `autoDeploy`. All start as `false`. |
+| `deploy.details` | What the Deploy stage learned: provider account, region, host names, IPs, domains, registry, budget, access. |
+| `constraints` | The project's limits: deadline, budget, team, compliance, systems it must fit into. |
+| `forUser` | Actions only you can take, such as rotating a key or turning on branch protection. |
+| `securityDebt` | Security findings that are not fixed yet. See [where findings go](/docs/concepts/security). |
+| `trackerPrivate` | Whether you confirmed that the tracker is private. |
+| `decisions` | The answers that stay on this machine. |
+| `trusted`, `visibility` | Written by AQUA itself: what this clone trusted, and the repository's visibility at the last check. |
+
+AQUA reads and writes the store through one script, `aqua-state.py`, and never copies a value from it into a tracked file, a commit, a pull request, an issue, a tracker or `docs/aqua.md`. You see its contents in the chat, for example in `/aqua status`.
+
+### Standing permissions
+
+Three permissions let AQUA act without asking each time:
+
+- `autoPush`: push commits.
+- `autoSync`: create and update tracker issues.
+- `autoDeploy`: deploy and change hosting resources.
+
+Each one is a go-ahead for the action it names and nothing wider. AQUA sets one only after your yes in a session, and only in the local store. A permission written anywhere else, in the state file, in `.aqua/AQUA.md` or in any other file, grants nothing.
+
+## Preflight
+
+Every run of `/aqua` starts with a short check, before any stage and before any project command. It prints one line per fact:
+
+```text title="Preflight output (example)"
+state: v2
+visibility: private
+checkEnv: DATABASE_URL STRIPE_SECRET_KEY
+permissions: autoPush
+ok
+```
+
+- **`state`**: the state file's version.
+- **`visibility`**: `public`, `private`, `internal`, `local remote`, `no remote` or `unknown`. AQUA treats `unknown` as public.
+- **`checkEnv`**: the keys every project command runs with blanked. It joins the committed `checkEnv`, the keys this clone trusted and the keys an env scan finds pointing at a remote host. It can be longer than the committed list, never shorter.
+- **`permissions`**: the standing permissions that are on.
+
+When something needs your answer, a line starts with `ASK` or `ALERT`, and AQUA settles it with you before it goes on:
+
+| Line | What it means | What AQUA does |
+|------|---------------|----------------|
+| `ASK trust new` | This clone has not run the project's commands yet. | Shows you the commands and `.aqua/AQUA.md`, and waits for your yes. |
+| `ASK trust commands changed` | A command in `commands` is not the one this clone trusted. | Shows the old and the new command and runs none of them before your yes. |
+| `ASK trust checkEnv dropped` | Keys were removed from `checkEnv`. | Keeps them blank until you agree. |
+| `ASK trust .aqua/AQUA.md changed` | AQUA's instructions changed since this clone trusted them. | Shows you the diff before following them. |
+| `ASK permission` | A permission was found in an old state file. | Asks whether to turn it on. |
+| `ALERT state` | The committed state file holds permissions or local data. | Names the fields, ignores them and offers to remove them. |
+| `ALERT visibility` | The repository was private and is now public or unknown. | Lists the commits that hold data from before version 2. |
+
+With `/aqua status`, AQUA only reports these lines.
+
+### Trust
+
+Your clone keeps a record of the commands, the `checkEnv` keys and the `.aqua/AQUA.md` you have seen. When AQUA writes them itself from your answers, in Init, Adapt or Finalize, it records them right away, because you have just seen them. When they come from somewhere else, such as a teammate's commit, a merged branch or a fresh clone, AQUA shows them to you first.
+
+## Moving from AQUA 0.1.0
+
+AQUA 0.1.0 wrote version 1 of the state file, which also held the data that now lives in the local store. The first run of a newer AQUA migrates it on its own:
+
+1. It moves `deploy.details`, `project.constraints`, `adapt.forUser` and the private decisions to the local store, and rewrites `.aqua/state.json` as version 2.
+2. It does not carry over `autoPush`, `autoSync` or `autoDeploy`. For each one that was on, it asks you whether to turn it on again.
+3. It asks you to commit the migrated state file on its own: `chore: move local AQUA data out of the state file`.
+
+The old values are still in the earlier commits of the state file. AQUA lists those commits by field name, never by value:
+
+```bash
+python3 <plugin>/skills/aqua/scripts/aqua-state.py history
+```
+
+If a moved field named a key, a password or access that should not be public, rotate it. AQUA adds that step to your `forUser` list.
+
+Everyone on the team updates AQUA. An older version reads version 2 but would write its own fields back into the committed file.
+
 ## How `/aqua` resumes
 
-`/aqua` looks for `.aqua/state.json` in the current folder, then in each folder above it up to the git root. What it runs next depends on what it finds:
+After [preflight](#preflight), `/aqua` looks for `.aqua/state.json` in the current folder, then in each folder above it up to the git root. What it runs next depends on what it finds:
 
 - **No state file.** If the branch `aqua/adapt` exists, AQUA's setup of an existing project is waiting there, and AQUA resumes it or offers it for review. If the folder holds code, AQUA runs [Adapt](/docs/stages/adapt). Otherwise it starts [Discover](/docs/stages/discover).
 - **Adapt not finished.** If `stages.adapt` is set and not `done`, AQUA continues Adapt. It commits every state change on `aqua/adapt` before the next question, so a stopped run resumes from a clean branch.
 - **No argument, or `next`.** AQUA runs the first stage from Discover through Agents that is still `pending`. When none is pending, it goes to the [feature loop](/docs/concepts/feature-loop).
 - **A stage name.** AQUA runs that stage again. A re-run revises its decisions and does not wipe later stages.
-- **`status`.** AQUA prints each stage with its status, the feature queue, the count of large features since the last full e2e run and the tracker status. When changes land through pull requests, a queue item that already has a branch is shown as in review. In an adapted project it also prints the actions only you can take and every check that is not `pass`. It ends with what `next` would run.
+- **`status`.** AQUA prints each stage with its status, the feature queue, the count of large features since the last full e2e run and the tracker status. When changes land through pull requests, a queue item that already has a branch is shown as in review. It also prints the actions only you can take, the open security findings by id, severity and place, the standing permissions that are on, and in an adapted project every check that is not `pass`. It ends with what `next` would run.
 - **Anything else.** AQUA treats it as a feature request. If a stage from Discover through Agents is still pending, the request goes first in the queue and that stage runs first.
 
 ```text
@@ -106,18 +197,17 @@ In an adapted project, the state holds facts read from the code and your answers
 ## Example
 
 <Callout title="Example only">
-  This is a trimmed, made-up state file for an existing API project after Adapt. Your file has more keys, with values from your project. The full schema is in [`state.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/state.md).
+  This is a trimmed, made-up state file for an existing API project after Adapt, and the local store of one clone. Your files have more keys, with values from your project. The full schema is in [`state.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/state.md).
 </Callout>
 
-```json title=".aqua/state.json (example)"
+```json title=".aqua/state.json (example, committed)"
 {
-  "version": 1,
+  "version": 2,
   "language": "en",
   "project": {
     "name": "shop-api",
     "goal": "Let customers order from the catalogue online",
-    "type": "api",
-    "constraints": []
+    "type": "api"
   },
   "stack": {
     "status": "final",
@@ -125,12 +215,12 @@ In an adapted project, the state holds facts read from the code and your answers
   },
   "deploy": {
     "containerized": true,
+    "target": "vps",
     "secretsFile": ".env",
-    "secretNames": ["DATABASE_URL", "STRIPE_SECRET_KEY"],
-    "autoDeploy": false
+    "secretNames": ["DATABASE_URL", "STRIPE_SECRET_KEY"]
   },
   "git": {
-    "remote": "origin", "defaultBranch": "main", "autoPush": false,
+    "remote": "origin", "defaultBranch": "main",
     "landing": "pr",
     "conventions": "Conventional Commits, PR template"
   },
@@ -150,8 +240,7 @@ In an adapted project, the state holds facts read from the code and your answers
     "date": "2026-12-01",
     "branch": "aqua/adapt",
     "who": "team",
-    "import": "",
-    "forUser": ["Rotate the key committed in config/legacy.env"]
+    "import": ""
   },
   "stages": {
     "adapt": "done",
@@ -173,5 +262,22 @@ In an adapted project, the state holds facts read from the code and your answers
     ],
     "history": []
   }
+}
+```
+
+```json title=".git/aqua/local.json (example, never committed)"
+{
+  "version": 1,
+  "permissions": { "autoPush": false, "autoSync": false, "autoDeploy": false },
+  "deploy": { "details": { "provider": "Hetzner", "region": "fsn1", "domain": "api.shop.example" } },
+  "constraints": ["Launch before the spring sale"],
+  "forUser": ["Turn on branch protection for main"],
+  "securityDebt": [],
+  "trackerPrivate": false,
+  "decisions": [
+    { "stage": "deploy", "question": "Where does it run?", "answer": "A Hetzner VPS with Docker Compose", "date": "2026-12-01" }
+  ],
+  "trusted": { "commands": { "install": "npm ci", "unit": "npm test" }, "checkEnv": ["DATABASE_URL", "STRIPE_SECRET_KEY"], "aquaMd": "…", "date": "2026-12-01" },
+  "visibility": { "value": "private", "checked": "2026-12-17" }
 }
 ```

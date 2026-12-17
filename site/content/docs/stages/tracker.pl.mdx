@@ -76,7 +76,7 @@ AQUA używa tylko tych typów zgłoszeń i list, które twój projekt naprawdę 
 
 ## autoSync
 
-Ustawienie `tracker.autoSync` decyduje, czy AQUA pyta przed zapisem do trackera.
+Zgoda `autoSync` decyduje, czy AQUA pyta przed zapisem do trackera. AQUA pyta o nią przy konfiguracji, a twoje „tak” zapisuje w [magazynie lokalnym](/pl/docs/concepts/state#magazyn-lokalny) na twoim komputerze. Do tego czasu jest wyłączona. Ustawienie wpisane w commitowanym pliku jej nie włącza.
 
 - **Włączone:** AQUA zakłada i aktualizuje zgłoszenia w miarę postępu funkcji, bez pytania.
 - **Wyłączone:** przed każdą synchronizacją AQUA pokazuje planowane zmiany i najpierw pyta. Agent `tracker-sync`, jeśli go masz, w tym trybie sam niczego nie zmienia. Zwraca planowane zmiany, żeby główna sesja mogła cię zapytać.

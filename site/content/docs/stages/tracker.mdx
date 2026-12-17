@@ -76,7 +76,7 @@ AQUA uses the issue types and lists your project really has.
 
 ## autoSync
 
-The `tracker.autoSync` setting decides whether AQUA asks before it writes to the tracker.
+The `autoSync` permission decides whether AQUA asks before it writes to the tracker. AQUA asks you about it during setup and keeps a yes in the [local store](/docs/concepts/state#the-local-store) on your machine. It is off until you say yes, and a setting written in a committed file does not turn it on.
 
 - **On:** AQUA creates and updates issues as the feature moves, without asking.
 - **Off:** before each sync, AQUA shows the planned changes and asks you first. The `tracker-sync` agent, if you have one, changes nothing on its own in this mode. It returns the planned changes so the main session can ask you.

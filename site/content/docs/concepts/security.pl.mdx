@@ -98,7 +98,7 @@ AQUA proponuje trzy sposoby, w tej kolejności:
 - Prosi tylko o usługi, z których projekt będzie korzystać, zgodnie z decyzją z [etapu Deploy](/pl/docs/stages/deploy). Robi to w jednej prośbie, z nazwą zmiennej przy każdej usłudze. Każdą możesz pominąć. Dla pominiętej usługi AQUA przygotowuje konfigurację i przekazuje ci pozostałe ręczne kroki.
 - Nazwy zmiennych trafiają do `deploy.secretNames`, a bez wartości do commitowanego `.env.example`.
 - Zanim AQUA zacznie polegać na dostępie, sprawdza go wywołaniem tylko do odczytu, na przykład `whoami` albo listą projektów. Podłączone konta zgłasza wyłącznie nazwą usługi.
-- Wszystko, co tworzy płatne zasoby, zmienia DNS albo wdraża na produkcję, wymaga twojej zgody w danej chwili, chyba że `deploy.autoDeploy` ma wartość true.
+- Wszystko, co tworzy płatne zasoby, zmienia DNS albo wdraża na produkcję, wymaga twojej zgody w danej chwili, chyba że dałeś stałą zgodę `autoDeploy`, zapisaną w [magazynie lokalnym](/pl/docs/concepts/state#magazyn-lokalny).
 - Żaden agent projektu nie dotyka sekretów. To zostaje w głównej sesji i u ciebie.
 
 W [istniejącym projekcie](/pl/docs/existing-project) AQUA czyta pliki env wyłącznie przez skrypt, który wypisuje nazwy kluczy i hostów, nigdy wartości. Jeśli znajdzie sekret zacommitowany do repozytorium, każe ci go wymienić. Historii gita AQUA nie przepisuje.

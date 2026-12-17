@@ -49,7 +49,7 @@ If the Spec Kit skills are missing in a project, large features are blocked unti
 
 No. Anything that reaches outside your machine needs your go-ahead: creating a remote repository, pushing, deploying, creating tracker issues, or spending money on a host. Creating billable resources, changing DNS or deploying to production needs it at the time, unless you allowed automatic deploys.
 
-You can give a standing permission for one action, such as letting AQUA push on its own. It counts for that action and nothing wider. If your project lands changes through pull requests, every change starts on a new branch and closes as a pull request. The project subagents never push or deploy. See [Git](/docs/concepts/git).
+You can give a standing permission for one action, such as letting AQUA push on its own. It counts for that action and nothing wider, and it lives in the [local store](/docs/concepts/state#the-local-store) on your machine, never in a committed file. A permission written into the repository grants nothing. If your project lands changes through pull requests, every change starts on a new branch and closes as a pull request. The project subagents never push or deploy. See [Git](/docs/concepts/git).
 
 </Accordion>
 <Accordion title="Does AQUA read my .env files or secrets?">

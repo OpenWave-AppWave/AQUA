@@ -84,8 +84,9 @@ The variable names go into `deploy.secretNames` in the state file. The committed
 
 ## What it writes
 
-- `deploy` in the state file: whether the app is containerized, the target, the environments, details, the secrets file and `secretNames`. Never the values.
-- Your answers in `decisions`.
+- `deploy` in the state file: whether the app is containerized, the kind of host (such as `vps` or `fly`), the environments, the secrets file and `secretNames`. Never the values.
+- Everything more specific, such as the provider account, region, host names, IPs, domains, registry, budget and access, in `deploy.details` in the [local store](/docs/concepts/state#the-local-store) on your machine.
+- Your answers, also in the local store, because they describe where and how the project runs.
 - `stages.deploy` set to `done`, or to `skipped` with a reason.
 - A gitignored env file, only if you hand over a credential through it or paste one in the chat.
 
@@ -94,7 +95,7 @@ The variable names go into `deploy.secretNames` in the state file. The committed
 Deploy does not generate a Dockerfile, a Compose file or pipeline files, because the repository does not exist yet. [Init](/docs/stages/init) creates them from these decisions.
 
 <Callout type="warn" title="Billable actions need your go-ahead">
-  Anything that creates billable resources, changes DNS or deploys to production needs your go-ahead at the time it happens. The only exception is when `deploy.autoDeploy` is `true` in the state file.
+  Anything that creates billable resources, changes DNS or deploys to production needs your go-ahead at the time it happens. The only exception is a standing `autoDeploy` permission you gave, kept in the [local store](/docs/concepts/state#the-local-store).
 </Callout>
 
 ## Next stage

@@ -83,6 +83,13 @@ flowchart TD
 Punktem wejścia jest `/aqua`. Czyta `.aqua/state.json` w Twoim projekcie
 i uruchamia kolejny etap.
 
+`.aqua/state.json` trafia do commita i trzyma to, co dzieli zespół: decyzje
+i postęp. Hosty, dane dostępowe, otwarte znaleziska bezpieczeństwa i zgody,
+które dajesz AQUA, np. na samodzielny push, zostają w magazynie lokalnym
+w folderze gita na Twoim komputerze. Zgoda wpisana do commitowanego pliku
+nie daje niczego. Zobacz
+[Plik stanu i magazyn lokalny](https://aqua.appwave.dev/pl/docs/concepts/state).
+
 ## Pętla budowania funkcji
 
 Zanim AQUA cokolwiek zrobi, ocenia rozmiar zgłoszenia.

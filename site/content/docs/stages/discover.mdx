@@ -57,7 +57,8 @@ Research uses current sources, not memory, because versions and maintenance stat
 
 At the end of the stage AQUA creates `.aqua/` and the state file if they do not exist yet. Discover writes:
 
-- `project`: name, goal, problem, users, type and constraints.
+- `project`: name, goal, problem, users and type.
+- Your constraints, in the [local store](/docs/concepts/state#the-local-store) on your machine, because they often name clients, budgets or systems the team keeps private.
 - `language`: the language you write in, which AQUA keeps using to talk to you.
 - `stack`, with `status: "proposed"` and the reasons for each choice.
 - `stages.discover` set to `done`.

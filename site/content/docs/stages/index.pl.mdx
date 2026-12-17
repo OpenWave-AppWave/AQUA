@@ -106,7 +106,7 @@ flowchart TD
 
 - **Decydujesz ty.** Research kończy się rekomendacjami z uzasadnieniem, a wybierasz ty. AQUA nigdy sama nie przesądza o technologii, paczce, hostingu ani agencie.
 - **Pytania przychodzą z opcjami.** Gdy dostępne jest okno pytań Claude Code, AQUA zadaje do 4 pytań naraz, każde z 2–4 opcjami do wyboru i swoją rekomendacją na pierwszym miejscu. Bez niego zadaje te same pytania jako numerowaną listę i czeka.
-- **Działania poza twoim komputerem wymagają twojej zgody**: założenie zdalnego repozytorium, push, wdrożenie, zakładanie zgłoszeń w trackerze, wydatki u hostingodawcy. Stała zgoda zapisana w pliku stanu (`git.autoPush`, `tracker.autoSync`, `deploy.autoDeploy`) obejmuje tylko to działanie, które nazywa.
+- **Działania poza twoim komputerem wymagają twojej zgody**: założenie zdalnego repozytorium, push, wdrożenie, zakładanie zgłoszeń w trackerze, wydatki u hostingodawcy. Stała zgoda (`autoPush`, `autoSync`, `autoDeploy`) obejmuje tylko to działanie, które nazywa. AQUA ustawia ją dopiero po twoim „tak”, w [magazynie lokalnym](/pl/docs/concepts/state#magazyn-lokalny) na twoim komputerze. Zgoda zapisana w commitowanym pliku nie daje niczego.
 - **Błąd to błąd.** Etap nigdy nie dostaje statusu `done` po nieudanym sprawdzeniu.
 - **Sekrety poza śledzonymi plikami.** AQUA nigdy nie zapisuje sekretu w śledzonym pliku, w commicie, w zgłoszeniu trackera ani na czacie. Jak prosi o dostęp do kont, opisuje strona [Deploy](/pl/docs/stages/deploy#dostęp-do-kont-i-sekrety).
 - **Twój język.** AQUA rozmawia z tobą w języku, w którym piszesz. Kod, opisy commitów, nazwy plików i wygenerowana dokumentacja projektu są po angielsku, chyba że poprosisz inaczej.

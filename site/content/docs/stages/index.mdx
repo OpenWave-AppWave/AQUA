@@ -106,7 +106,7 @@ flowchart TD
 
 - **You decide.** Research ends in recommendations with reasons, and you pick. AQUA never locks in a technology, package, host or agent on its own.
 - **Questions come with options.** When Claude Code's question dialog is available, AQUA asks up to 4 questions at a time, each with 2 to 4 concrete options and its recommendation first. Otherwise it asks the same questions as a numbered list and waits.
-- **Actions outside your machine need your go-ahead**: creating a remote repository, pushing, deploying, creating tracker issues, spending money on a host. A standing permission in the state file (`git.autoPush`, `tracker.autoSync`, `deploy.autoDeploy`) covers the action it names and nothing wider.
+- **Actions outside your machine need your go-ahead**: creating a remote repository, pushing, deploying, creating tracker issues, spending money on a host. A standing permission (`autoPush`, `autoSync`, `autoDeploy`) covers the action it names and nothing wider. AQUA sets one only after your yes, in the [local store](/docs/concepts/state#the-local-store) on your machine. A permission written in a committed file grants nothing.
 - **Failures are reported as failures.** A stage is never marked `done` on a failed check.
 - **No secrets in tracked files.** AQUA never writes a secret to a tracked file, a commit, a tracker issue or the chat. See [Deploy](/docs/stages/deploy#account-access-and-secrets) for how it asks for access.
 - **Your language.** AQUA talks to you in the language you write in. Code, commit messages, file names and generated project docs are in English unless you ask otherwise.

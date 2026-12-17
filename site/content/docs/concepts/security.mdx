@@ -98,7 +98,7 @@ AQUA offers three ways, in this order:
 - It asks only for the services the project will use, as decided in [Deploy](/docs/stages/deploy), in one request with the variable name for each. You can skip any of them. For a skipped service, AQUA prepares the config and hands you the remaining manual steps.
 - Variable names go into `deploy.secretNames` and, without values, into a committed `.env.example`.
 - AQUA checks access with a read-only call, such as `whoami` or listing projects, before relying on it, and reports connected accounts by service name only.
-- Anything that creates billable resources, changes DNS or deploys to production needs your go-ahead at the time, unless `deploy.autoDeploy` is true.
+- Anything that creates billable resources, changes DNS or deploys to production needs your go-ahead at the time, unless you gave a standing `autoDeploy` permission, kept in the [local store](/docs/concepts/state#the-local-store).
 - No project agent touches a secret. That stays with the main session and you.
 
 In an [existing project](/docs/existing-project), AQUA reads env files only through a script that prints key names and host names, never values. If it finds a secret committed to the repository, it tells you to rotate it. AQUA does not rewrite git history.

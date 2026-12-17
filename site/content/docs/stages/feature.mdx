@@ -37,8 +37,8 @@ After [sizing](#1-sizing) and before the first edit, the work gets its place. Th
 
 | `git.landing` | Where the work goes | How it closes |
 |---------------|---------------------|---------------|
-| `pr` | A new branch from the up-to-date default branch: `feat/<id>` for a large feature, `fix/<id>` for a bug fix, `chore/<id>` for any other small change. | AQUA pushes the branch and opens a pull request with your template filled in, if `git.autoPush` allows it or you say so. Otherwise it gives you the branch name and the commands to do it. |
-| `direct` | The default branch. | The commits are already there. AQUA pushes only if `git.autoPush` allows it or you say so. |
+| `pr` | A new branch from the up-to-date default branch: `feat/<id>` for a large feature, `fix/<id>` for a bug fix, `chore/<id>` for any other small change. | AQUA pushes the branch and opens a pull request with your template filled in, if a standing `autoPush` permission allows it or you say so. Otherwise it gives you the branch name and the commands to do it. |
+| `direct` | The default branch. | The commits are already there. AQUA pushes only if a standing `autoPush` permission allows it or you say so. |
 
 The id is a short kebab-case slug of the item's title, such as `password-reset`. If your conventions name another branch pattern, AQUA follows it and ends the name with the id.
 
