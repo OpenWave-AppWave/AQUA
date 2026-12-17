@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.3.0](https://github.com/OpenWave-AppWave/AQUA/compare/v0.2.0...v0.3.0) (2026-12-17)
+
+
+### Features
+
+* **adapt:** take over a project set up by hand from copies of AQUA's skills ([#93](https://github.com/OpenWave-AppWave/AQUA/issues/93)) ([96daa03](https://github.com/OpenWave-AppWave/AQUA/commit/96daa039ee5b617b2c3b3818bcd279e55c42ba47))
+* **feature:** weigh tests by risk and stop after two failed fixes ([#96](https://github.com/OpenWave-AppWave/AQUA/issues/96)) ([7becc19](https://github.com/OpenWave-AppWave/AQUA/commit/7becc1990d49dae2b1fc486d7a9c6c7ba05c7f06))
+* **figma:** let the user choose MCP only, token only, or both ([#104](https://github.com/OpenWave-AppWave/AQUA/issues/104)) ([cd54f38](https://github.com/OpenWave-AppWave/AQUA/commit/cd54f38f5cd1556d8f878d8e094386cd1c773fa7))
+* **figma:** read a Figma design and build screens against it ([#97](https://github.com/OpenWave-AppWave/AQUA/issues/97)) ([5cb78a4](https://github.com/OpenWave-AppWave/AQUA/commit/5cb78a4f18104cb74e4067651f6cae38f39aabbf))
+* **protocol:** settle once whether the user writes code ([#99](https://github.com/OpenWave-AppWave/AQUA/issues/99)) ([c301ee5](https://github.com/OpenWave-AppWave/AQUA/commit/c301ee5480e9a6b71612b5af0176f00c29d7f7da))
+* **site:** show Figma wherever the stages are listed ([#103](https://github.com/OpenWave-AppWave/AQUA/issues/103)) ([e26113c](https://github.com/OpenWave-AppWave/AQUA/commit/e26113c0af0525f974fd0f1f291127d8944c4818))
+
+
+### Bug Fixes
+
+* **plugin:** let lookups of semgrep and gitleaks through the commit guard ([#91](https://github.com/OpenWave-AppWave/AQUA/issues/91)) ([d986bb5](https://github.com/OpenWave-AppWave/AQUA/commit/d986bb5bac9742dbe79bfa0c1d8b5297922332f3))
+
 ## [0.2.0](https://github.com/OpenWave-AppWave/AQUA/compare/v0.1.0...v0.2.0) (2026-12-17)
 
 
