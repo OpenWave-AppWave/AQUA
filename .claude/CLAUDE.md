@@ -43,4 +43,4 @@ CI runs the same two checks on every pull request (`validate.yml`). A pull reque
 
 ## Releases
 
-release-please opens the release PR. AQUA follows Semantic Versioning, and while the version is below 1.0.0 a breaking change raises the minor version. Never edit the version in `plugins/aqua/.claude-plugin/plugin.json`, or the changelog, by hand.
+release-please opens the release PR. A pull request opened with `GITHUB_TOKEN` triggers no workflow, so `release.yml` starts `validate.yml` and `pr-title.yml` on it with `workflow_dispatch`. Actions are pinned to full commit SHAs with the release in a comment; Dependabot updates both. AQUA follows Semantic Versioning, and while the version is below 1.0.0 a breaking change raises the minor version. Never edit the version in `plugins/aqua/.claude-plugin/plugin.json`, or the changelog, by hand.
