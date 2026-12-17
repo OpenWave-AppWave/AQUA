@@ -90,7 +90,7 @@ Only large features are synced. A small change updates an issue only when it cam
 | 3.3 the feature starts | Creates the parent issue with the title, the problem and goal from the brief, acceptance criteria, and a link or path to the spec. Moves it to in progress. |
 | 3.5 the tasks exist | Creates one child per task in `tasks.md`, in order, with dependencies noted. Parallel markers become a label. |
 | 3.6 implementation | Moves each child as it starts and completes. |
-| 3.7 security gate | Comments the outcome: findings by severity and what was done. Opens a separate issue for each deferred finding. |
+| 3.7 security gate | Comments that the gate ran and whether it passed, without the findings. A deferred finding gets its own issue only if you confirmed the tracker is private and said yes for that finding. Otherwise it stays in the [local store](/docs/concepts/security#where-findings-are-recorded). |
 | 3.9 tests | Comments the results, including "full e2e deferred, N of 3" when it applies. |
 | 3.10 close | Moves the parent to review or done, with a summary: what shipped, the commit or PR reference, what was left out. |
 | A deferred full e2e run fails later | Reopens or comments on the feature that caused it, or creates a bug linked to it. |

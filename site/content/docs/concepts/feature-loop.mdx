@@ -62,7 +62,7 @@ Each step has a job:
 
 1. **Research.** AQUA looks at how this kind of feature is built properly, what the codebase already has, which packages and skills could help, and what an attacker would try. You get a short brief.
 2. **Questions.** At least 3, grounded in the research: scope, edge cases, approach, each proposed package, acceptance, rollout.
-3. **Spec.** Spec Kit writes the spec from your answers, security requirements and abuse cases are added to it, and the open questions go back to you.
+3. **Spec.** Spec Kit writes the spec from your answers, security requirements are added to it, with abuse cases written as requirements, and the open questions go back to you.
 4. **Plan and tasks.** The plan uses the smallest design that meets every requirement. Each user-facing behaviour gets a test task. `speckit-analyze` checks spec, plan and tasks against each other before any code is written, and you see the plan and task list first.
 5. **Implement.** `speckit-implement` runs under Ponytail and hands the tasks to the [project agents](/docs/stages/agents) where they exist. Code and tests are written together.
 6. **Security gate.** `differential-review`, a Semgrep scan, `/security-review`, and a dependency audit when packages were added. High and critical findings are fixed before close. See [Security](/docs/concepts/security).

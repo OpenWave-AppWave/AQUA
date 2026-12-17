@@ -250,8 +250,12 @@ happens only on this machine while CI on the default branch is green is
 failure is a known failure. Add the failing names of each known-failures
 check to `decisions`, so a later session has them without rerunning.
 Starting the app and the secret scan are reported in the summary, not in
-`checks`, unless they are the `smoke` command; record their results in
-`decisions` too, so a resumed run still has them. Command sources go in the summary and in `.aqua/AQUA.md`.
+`checks`, unless they are the `smoke` command. Record the app start result
+in `decisions` too, so a resumed run still has it. For the secret scan,
+`decisions` gets only which scanner ran; each secret it found is an entry
+in the local store's `securityDebt` (`kind` "committed secret", `where` the
+file), never a line in a tracked file, as "Where findings go" in
+`../aqua/references/security-stack.md` says. Command sources go in the summary and in `.aqua/AQUA.md`.
 
 Then make the second copy, for AQUA's files, in the same temp folder:
 `git worktree add <temp folder>/adapt -b aqua/adapt <default branch>`.

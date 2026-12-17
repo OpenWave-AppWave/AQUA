@@ -34,7 +34,8 @@ critical paths respond. Target under a minute. Stage 3 creates the first one
 from the cold start. What they cover depends on the project type:
 
 - server or web app: boot, health endpoint, one read and one write through
-  the main flow, login if there is auth
+  the main flow, login if there is auth, with a test account from the
+  seeds, fixtures or a test env variable, never the user's own
 - CLI: `--help` and one real command
 - library: import the package and call its main entry point
 - mobile or desktop: build, and launch where this machine can

@@ -30,7 +30,25 @@ Mała zmiana przechodzi pełną bramkę tylko wtedy, gdy dotyka danych z niezauf
 
 ### Co blokuje funkcję
 
-Każde znalezisko o wadze high albo critical AQUA naprawia przed zamknięciem funkcji i ponownie uruchamia kontrolę, która je wykryła. Znaleziska medium i low trafiają do notatek funkcji z decyzją przy każdym: naprawić teraz, założyć zgłoszenie albo zaakceptować z podanym powodem. Podsumowanie funkcji wymienia znaleziska i ich status.
+Każde znalezisko o wadze high albo critical AQUA naprawia przed zamknięciem funkcji i ponownie uruchamia kontrolę, która je wykryła. O każdym znalezisku medium i low decydujesz ty: naprawić teraz, odłożyć albo zaakceptować z podanym powodem. Podsumowanie funkcji wymienia każde znalezisko, jego status i miejsce, w którym je zapisano.
+
+### Gdzie trafiają znaleziska
+
+Nienaprawione znalezisko podpowiada każdemu, kto je przeczyta, jak zaatakować projekt. Repozytorium, jego pull requesty i zgłoszenia mogą być publiczne teraz albo kiedyś. Dlatego AQUA nie zapisuje nienaprawionych znalezisk nigdzie, gdzie widzi je git albo remote. Nie ma ich w specyfikacji, `tasks.md`, `.aqua/state.json`, `docs/aqua.md`, komentarzach w kodzie, nazwach testów, commitach, gałęziach, pull requestach ani zgłoszeniach w trackerze.
+
+- **Lokalny magazyn.** Każde odłożone albo zaakceptowane znalezisko trafia do pliku w `.git/`, którego git nigdy nie commituje. Zapisuje datę, miejsce w kodzie, rodzaj, wagę, planowane działanie i status. Każde podsumowanie funkcji wymienia otwarte wpisy, dopóki ich nie naprawisz albo nie zaakceptujesz. Magazyn opisuje strona [Plik stanu](/pl/docs/concepts/state).
+- **Szkic advisory bezpieczeństwa**, tylko za twoją zgodą. AQUA proponuje go przy znalezisku w kodzie, który jest już wydany albo wdrożony. Szkic widzą wyłącznie maintainerzy repozytorium. Treść najpierw pokazuje tobie.
+- **Prywatny tracker**, tylko gdy potwierdzisz, że widzi go wyłącznie twój zespół, i tylko za twoją zgodą przy danym znalezisku.
+
+Poprawki opisuje tym, co kod robi teraz, a nie tym, co dało się zrobić wcześniej. Commit mówi „Tokeny resetu wygasają po godzinie”, a nie jak wykorzystać stary token. Tak samo wyglądają scenariusze nadużyć w specyfikacji: jako wymagania, które funkcja spełnia.
+
+### Narzędzia, które wysyłają kod na zewnątrz
+
+Semgrep działa z `--metrics=off` i nazwanymi zestawami reguł, np. `p/default`, bo `--config auto` wymaga metryk. Reguły pobiera z rejestru Semgrepa. Twój kod nigdzie nie wychodzi.
+
+Narzędzie, które wysyła kod, diff albo znaleziska do zewnętrznej usługi, rusza dopiero po twojej zgodzie na to konkretne narzędzie. AQUA pyta przed pierwszym uruchomieniem, podaje nazwę usługi i zapisuje odpowiedź w `decisions`. Tak działa Strix, który korzysta z dostawcy LLM ustawionego przez ciebie. Bez zgody AQUA robi tę samą kontrolę ręcznie, płycej, i mówi o tym.
+
+Testy smoke i testy dynamiczne, które się logują, używają konta testowego z seedów albo fixture’ów projektu, albo danych z testowej zmiennej env, którą sam uzupełniasz. AQUA nigdy nie prosi o twoje własne konto.
 
 ### Gdzie działa każdy krok
 
@@ -61,7 +79,7 @@ AQUA najpierw korzysta z tego, co masz zainstalowane w sesji, a resztę proponuj
 | Po implementacji | `semgrep` | [trailofbits/skills](https://github.com/trailofbits/skills), wtyczka `static-analysis` | Skan analizy statycznej z wynikiem w SARIF. Alternatywą jest [semgrep/skills](https://github.com/semgrep/skills) od samego Semgrepa. |
 | Po implementacji | `/security-review` | Wbudowany w Claude Code | Drugie, niezależne przejście po oczekujących zmianach. |
 | Nowa zależność | Audyt menedżera paczek | Narzędzia natywne | Znane podatności i kontrola łańcucha dostaw, zanim paczka trafi do projektu. |
-| Każdy pełny cykl e2e, przed wydaniem | `owasp-top-10-testing`, `penetration-testing-with-strix` | [usestrix/strix](https://github.com/usestrix/strix) | Testy dynamiczne według OWASP Top 10. |
+| Każdy pełny cykl e2e, przed wydaniem, tylko za twoją zgodą | `owasp-top-10-testing`, `penetration-testing-with-strix` | [usestrix/strix](https://github.com/usestrix/strix) | Testy dynamiczne według OWASP Top 10. Działa na dostawcy LLM, którego ustawiasz, więc kod i znaleziska opuszczają twój komputer. |
 | Przed zewnętrznym audytem | `audit-prep-assistant` | [trailofbits/skills](https://github.com/trailofbits/skills), wtyczka `building-secure-contracts` | Przygotowuje kod do przeglądu. Jego przykłady opierają się na narzędziach do smart kontraktów. |
 
 Jeśli skilla brakuje, a ty nie chcesz go instalować, AQUA robi tę samą kontrolę ręcznie, płycej, i mówi, że zrobiła ją ręcznie.

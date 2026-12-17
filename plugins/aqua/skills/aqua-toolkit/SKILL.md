@@ -72,7 +72,9 @@ project, for example:
 - which of the proposed third-party skills and plugins to install, and at
   which scope (project, so the team shares them, or user)
 - security depth: which parts of the security stack run on every feature and
-  which only before release, and whether dynamic testing with Strix is wanted
+  which only before release, and whether dynamic testing with Strix is
+  wanted. Strix runs on an LLM provider, so the question names the provider
+  and says that code and findings go to it
 - design direction for UI projects: which design skills to use and whether
   there are brand constraints (colours, fonts, an existing design system)
 - which MCP servers to connect (docs, database, browser, tracker)

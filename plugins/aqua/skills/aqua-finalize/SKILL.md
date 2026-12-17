@@ -76,13 +76,17 @@ A record of the decisions: the goal and problem, the final stack with the
 reason for each layer, the deployment setup, the toolkit and why each item is
 there, the agent team, the tracker mapping, and the feature history with spec
 links. Generated from `decisions` and `features.history` in the state file.
+It never holds a security finding, a deploy detail or anything else from the
+local store, because the file is committed.
 
 ## Check
 
 1. Run every command written into the docs and confirm it works, as
    `../aqua/references/testing.md` defines. Skip checks marked `declined`, `not run` or
    `mutating`, and name them.
-2. Confirm no secret, token or private URL appears in any of the files.
+2. Confirm no secret, token, private URL or open security finding appears
+   in any of the files, as "Where findings go" in
+   `../aqua/references/security-stack.md` says.
 3. Confirm the files agree with each other and with the state file.
 4. Set `stages.finalize` to `done` and commit.
 
