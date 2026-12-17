@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.2.0](https://github.com/OpenWave-AppWave/AQUA/compare/v0.1.0...v0.2.0) (2026-12-17)
+
+
+### Features
+
+* **plugin:** guard commits and scanners in AQUA projects ([#82](https://github.com/OpenWave-AppWave/AQUA/issues/82)) ([64803a1](https://github.com/OpenWave-AppWave/AQUA/commit/64803a1139f277310a5abd619496fe64e095080a))
+* **protocol:** keep local data and permissions out of the committed state ([#81](https://github.com/OpenWave-AppWave/AQUA/issues/81)) ([7bd58d0](https://github.com/OpenWave-AppWave/AQUA/commit/7bd58d023df66b79dc39dad8c8da183ea11ddb23))
+
+
+### Bug Fixes
+
+* **adapt:** check visibility and history before joining repositories ([#85](https://github.com/OpenWave-AppWave/AQUA/issues/85)) ([0097c23](https://github.com/OpenWave-AppWave/AQUA/commit/0097c23b9e04ad2a36630d675242460e4f88c2ba))
+* **adapt:** print only what reads as a host in env-scan ([#80](https://github.com/OpenWave-AppWave/AQUA/issues/80)) ([0b713d6](https://github.com/OpenWave-AppWave/AQUA/commit/0b713d6c4890d5cd33bb9c2398ccdec86f698eda))
+* **agents:** give each agent only what its job needs ([#84](https://github.com/OpenWave-AppWave/AQUA/issues/84)) ([5aab93b](https://github.com/OpenWave-AppWave/AQUA/commit/5aab93bc42f35bbffe52463395173e0a2f054fd6))
+* **feature:** keep unfixed security findings out of tracked files ([#83](https://github.com/OpenWave-AppWave/AQUA/issues/83)) ([38a605d](https://github.com/OpenWave-AppWave/AQUA/commit/38a605dc1e1144cb9f60fc5eb55e8b21791feb58))
+* **plugin:** install AQUA from a pinned release ([#75](https://github.com/OpenWave-AppWave/AQUA/issues/75)) ([3c39e62](https://github.com/OpenWave-AppWave/AQUA/commit/3c39e628a3da9c6744e63342cbea027505ffdb08))
+* run third-party tools at pinned releases ([#86](https://github.com/OpenWave-AppWave/AQUA/issues/86)) ([31c0bb0](https://github.com/OpenWave-AppWave/AQUA/commit/31c0bb074b8d5283b3b265ebecdf98f594305caf))
+
 ## 0.1.0 (2026-12-14)
 
 
