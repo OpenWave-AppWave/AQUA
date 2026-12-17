@@ -162,7 +162,7 @@ The first commit, after the Run plan, records what the run established. Answers 
 | `git` | `defaultBranch`, `remote` (a name such as `origin`, never a URL), `landing`, `conventions` |
 | `adapt` | `date`, `branch`, `who` (`me` or `team`), `import` |
 | `features.queue` | The queued fixes, tooling and first piece of work |
-| `decisions` | Every answer, failing check names, and the results of the secret scan and app start |
+| `decisions` | Every answer, failing check names, which secret scan ran (what it found goes to the [local store](/docs/concepts/state#the-local-store)), and the app start |
 | `stages` | `adapt` moves through `ran`, `set up` and `done` |
 
 An example of the Adapt-specific part, with made-up values:
