@@ -34,13 +34,19 @@ jobs:
           manifest-file: .release-please-manifest.json
       - name: Run the required checks on the release pull request
         if: steps.release.outputs.pr != ''
-        # Branch and title go in through the environment, never into the
-        # script text.
+        # The pull request goes in through the environment, never into the
+        # script text, and is read with jq: fromJSON fails the step when the
+        # output is empty.
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          BRANCH: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
-          TITLE: ${{ fromJSON(steps.release.outputs.pr).title }}
+          PR: ${{ steps.release.outputs.pr }}
         run: |
-          gh workflow run validate.yml --ref "$BRANCH"
-          gh workflow run pr-title.yml --ref "$BRANCH" -f title="$TITLE"
+          branch=$(jq -r '.headBranchName // empty' <<< "$PR")
+          title=$(jq -r '.title // empty' <<< "$PR")
+          if [ -z "$branch" ] || [ -z "$title" ]; then
+            echo "::error::release-please returned a pull request without a branch or title"
+            exit 1
+          fi
+          gh workflow run validate.yml --ref "$branch"
+          gh workflow run pr-title.yml --ref "$branch" -f title="$title"
