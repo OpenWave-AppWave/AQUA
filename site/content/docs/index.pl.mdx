@@ -42,9 +42,11 @@ flowchart TD
     more -- "tak, następna pozycja" --> s6
     more -. "nie, gdy poprosisz" .-> s7["Finalize<br/>CLAUDE.md, AGENTS.md, README"]
     large -. "zakłada i aktualizuje zgłoszenia" .-> tracker["Tracker, opcjonalnie<br/>Jira albo Trello"]
+    figma["Figma, opcjonalnie<br/>czyta projekt, nic w nim nie zmienia"] -. "ekrany, tokeny, porównanie" .-> large
+    figma -. "ekrany, tokeny, porównanie" .-> small
 ```
 
-Etapy od Discover do Agents idą raz, po kolei. Etap Feature, czyli [pętla funkcji](/pl/docs/concepts/feature-loop), powtarza się przy każdej zmianie. Etap Finalize spisuje instrukcje i dokumentację projektu na podstawie tego, co powstało. Rusza, gdy wpiszesz `/aqua finalize` albo gdy wymaga tego funkcja. Istniejący projekt zaczyna od etapu Adapt zamiast etapów Discover, Deploy i Init. Każdy etap opisuje [przegląd etapów](/pl/docs/stages).
+Etapy od Discover do Agents idą raz, po kolei. Etap Feature, czyli [pętla funkcji](/pl/docs/concepts/feature-loop), powtarza się przy każdej zmianie. Etap Finalize spisuje instrukcje i dokumentację projektu na podstawie tego, co powstało. Rusza, gdy wpiszesz `/aqua finalize` albo gdy wymaga tego funkcja. [Figma](/pl/docs/stages/figma) i [Tracker](/pl/docs/stages/tracker) są opcjonalne i możesz je włączyć w dowolnym momencie. Figma buduje i sprawdza ekrany według twojego projektu, a Tracker trzyma Jirę albo Trello w zgodzie z pracą. Istniejący projekt zaczyna od etapu Adapt zamiast etapów Discover, Deploy i Init. Każdy etap opisuje [przegląd etapów](/pl/docs/stages).
 
 ## Na czym opiera się AQUA
 

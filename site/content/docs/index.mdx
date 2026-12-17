@@ -42,9 +42,11 @@ flowchart TD
     more -- "yes, next item" --> s6
     more -. "no, when you ask" .-> s7["Finalize<br/>CLAUDE.md, AGENTS.md, README"]
     large -. "opens and updates issues" .-> tracker["Tracker, optional<br/>Jira or Trello"]
+    figma["Figma, optional<br/>reads a design, never writes"] -. "screens, tokens, checks" .-> large
+    figma -. "screens, tokens, checks" .-> small
 ```
 
-Discover through Agents run once, in order. Feature, the [feature loop](/docs/concepts/feature-loop), repeats for every change. Finalize writes the project's instructions and docs from what was built, when you run `/aqua finalize` or a feature calls for it. An existing project starts with Adapt instead of Discover, Deploy and Init. The [stages overview](/docs/stages) describes each one.
+Discover through Agents run once, in order. Feature, the [feature loop](/docs/concepts/feature-loop), repeats for every change. Finalize writes the project's instructions and docs from what was built, when you run `/aqua finalize` or a feature calls for it. [Figma](/docs/stages/figma) and [Tracker](/docs/stages/tracker) are optional, and you can switch them on at any point: Figma builds and checks screens against your design, Tracker keeps Jira or Trello in step. An existing project starts with Adapt instead of Discover, Deploy and Init. The [stages overview](/docs/stages) describes each one.
 
 ## What AQUA builds on
 

@@ -64,6 +64,8 @@ flowchart TD
 
     questions -. "zakłada zgłoszenie" .-> tracker["Tracker, opcjonalnie<br/>Jira albo Trello"]
     close -. "aktualizuje zgłoszenie" .-> tracker
+    figma["Figma, opcjonalnie<br/>czyta projekt, nic w nim nie zmienia"] -. "ekrany i tokeny" .-> impl
+    review -. "porównanie z projektem" .-> figma
 ```
 
 ## Etapy

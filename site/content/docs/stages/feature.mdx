@@ -153,7 +153,7 @@ If a tracker is on, the tasks in `tasks.md` are synced as child issues.
 
 ### 3.6 Implement
 
-In an adapted project, AQUA first runs the [before-checks](#before-checks-in-an-adapted-project). Then it runs `speckit-implement` with Ponytail on and delegates to the project agents where they exist: the implementer for tasks, the designer for UI. Tasks run in parallel only when they are marked independent.
+In an adapted project, AQUA first runs the [before-checks](#before-checks-in-an-adapted-project). Then it runs `speckit-implement` with Ponytail on and delegates to the project agents where they exist: the implementer for tasks, the designer for UI. With a Figma design, UI tasks are built from it as [Figma](/docs/stages/figma) describes, and checked against it before the feature closes. Tasks run in parallel only when they are marked independent.
 
 Tests are written with the code, not after. A package is installed only when the task that needs it is reached, and the dependency audit runs when it is. AQUA commits in logical steps on the feature's branch and moves the tracker issues as tasks complete.
 

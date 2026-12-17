@@ -20,6 +20,7 @@ AQUA obsługujesz jedną komendą slash, `/aqua`, z opcjonalnym argumentem. AQUA
 | `/aqua <etap>` | Uruchamia ten etap jeszcze raz, nawet jeśli był już zrobiony. Ponowne uruchomienie zmienia jego decyzje i nie kasuje późniejszych etapów. |
 | `/aqua finalize` | Zapisuje CLAUDE.md, AGENTS.md, README i rejestr decyzji. W przejętym projekcie aktualizuje tylko `.aqua/AQUA.md`, chyba że poprosisz o więcej. Samo `/aqua` bez argumentu nigdy nie wybiera tego etapu. Rusza on wtedy, gdy wywołasz go po nazwie albo gdy wymaga tego funkcja. |
 | `/aqua adapt` | W przejętym projekcie: ponownie ustala polecenia projektu i uruchamia jego kontrole na nowej gałęzi do przeglądu. |
+| `/aqua figma` albo `/aqua <link do Figmy>` | Uruchamia [rozszerzenie Figma](/pl/docs/stages/figma) z tym plikiem, w dowolnym momencie. |
 | `/aqua discard` | Usuwa gałąź `aqua/adapt` z konfiguracją, która nie została scalona. |
 
 Nazwy etapów to `adapt`, `discover`, `deploy`, `init`, `toolkit`, `agents` i `finalize`. Każdy z nich opisuje [przegląd etapów](/pl/docs/stages).
@@ -32,6 +33,7 @@ Nazwy etapów to `adapt`, `discover`, `deploy`, `init`, `toolkit`, `agents` i `f
 - kolejkę funkcji; gdy zmiany trafiają przez pull requesty, pozycja, która ma już gałąź, jest oznaczona jako czekająca na review,
 - liczbę dużych funkcji od ostatniego pełnego przebiegu e2e,
 - stan trackera,
+- przy projekcie z Figmy jego wersję i datę oraz różnice między projektem a produktem według statusu,
 - w przejętym projekcie także czynności, które możesz wykonać tylko ty, i każdą kontrolę, która nie przechodzi.
 
 Na końcu podaje, co uruchomiłoby `/aqua`. Nigdy nie jest to `finalize`, który rusza tylko wtedy, gdy wywołasz go po nazwie albo gdy wymaga tego funkcja.
@@ -73,6 +75,10 @@ Konfiguracja trafia na gałąź `aqua/adapt`. Dopóki ta gałąź istnieje i nie
 ```
 
 `discard` usuwa tymczasowe kopie, które zostały po przejęciu, i kasuje gałąź `aqua/adapt`. Jeśli takiej gałęzi nie ma, AQUA mówi, że nie ma czego odrzucać. Ta komenda nigdy nie jest zgłoszeniem funkcji. Szczegóły: [istniejący projekt](/pl/docs/existing-project) i [Adapt](/pl/docs/stages/adapt).
+
+## Rozszerzenie Figma
+
+Budowanie według projektu z Figmy to opcjonalny skill `aqua-figma` z własnymi argumentami: `setup`, `refresh`, `status`, `accept <#> [by <imię>]` i `off`. `refresh` czyta projekt od nowa i wypisuje, co się zmieniło. `accept` zapisuje, że różnicę między projektem a produktem zatwierdzono, i przez kogo. `off` wyłącza korzystanie z projektu, a model i odstępstwa zostawia. Więcej w opisie [Figmy](/pl/docs/stages/figma).
 
 ## Rozszerzenie o tracker
 

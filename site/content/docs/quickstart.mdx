@@ -158,7 +158,7 @@ To see where things stand without running anything, use:
 /aqua status
 ```
 
-It prints each stage with its status, the feature queue, how many large features have passed since the last full e2e run, and the tracker status, and ends with what `/aqua` would run next.
+It prints each stage with its status, the feature queue, how many large features have passed since the last full e2e run, the tracker status, and with a Figma design its version and the differences from it, and ends with what `/aqua` would run next.
 
 <Callout type="info">
 AQUA does not skip a stage silently. A stage that does not apply, such as Deploy for a library, is marked skipped with a one-line reason. To revisit a decision later, run the stage again by name, for example `/aqua toolkit`.

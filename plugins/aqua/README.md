@@ -25,6 +25,7 @@ Then run `/aqua` in your project.
 - `aqua-feature` (stage 6): the feature loop, repeated for every feature
 - `aqua-finalize` (stage 7): CLAUDE.md, AGENTS.md and project docs
 - `aqua-tracker` (extension): optional Jira or Trello sync
+- `aqua-figma` (extension): optional, reads a Figma design and builds and checks screens against it, never writes to it
 
 ## More
 

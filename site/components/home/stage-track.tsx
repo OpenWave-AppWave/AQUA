@@ -19,13 +19,19 @@ const PATHS: Record<Path, number[]> = {
 };
 const LOOP_STAGE = 6;
 const LAST_STAGE = 7;
-/** Tab order: the new-project lane, Adapt as its alternative, then the shared stages. */
-const DISPLAY_ORDER = [1, 2, 3, 0, 4, 5, 6, 7];
+/** Figma is on neither path: it can be switched on at any point, and it feeds the screens Feature builds. */
+const FIGMA = 8;
+const OFF_PATH = (n: number) => n === 0 || n === FIGMA;
+/** Tab order: the new-project lane, Adapt as its alternative, the shared stages, with Figma before Feature. */
+const DISPLAY_ORDER = [1, 2, 3, 0, 4, 5, FIGMA, 6, 7];
+/** Phones list every stage once, Figma just before Feature. */
+const MOBILE_ORDER = [0, 1, 2, 3, 4, 5, FIGMA, 6, 7];
 
 /*
  * Track geometry, in the SVG's own units. Seven columns of 200; the new-project lane and the
  * shared stages sit on the upper line, Adapt on a lower lane that runs beside Discover, Deploy
  * and Init. Both lanes leave one start point and meet again at Toolkit, on smooth curves.
+ * Figma hangs below, between Agents and Feature, on a dashed loop: optional, at any point.
  * The SVG stretches to the width only (preserveAspectRatio none, non-scaling strokes), so the
  * y values are pixels and the HTML nodes can sit on them exactly.
  */
@@ -33,11 +39,14 @@ const VW = 1400;
 const UY = 60;
 const LY = 116;
 const COL = (c: number) => 100 + c * 200;
-const X: Record<number, number> = { 0: COL(1), 1: COL(0), 2: COL(1), 3: COL(2), 4: COL(3), 5: COL(4), 6: COL(5), 7: COL(6) };
+const X: Record<number, number> = {
+  0: COL(1), 1: COL(0), 2: COL(1), 3: COL(2), 4: COL(3), 5: COL(4), 6: COL(5), 7: COL(6), [FIGMA]: COL(4) + 100,
+};
 const JOIN = COL(3);
 const LANE_NEW = `M 0 ${UY} L ${JOIN} ${UY}`;
 const LANE_EXISTING = `M 0 ${UY} C 50 ${UY} 50 ${LY} 100 ${LY} L ${COL(2)} ${LY} C ${COL(2) + 100} ${LY} ${COL(2) + 100} ${UY} ${JOIN} ${UY}`;
 const SHARED = `M ${JOIN} ${UY} L ${COL(6)} ${UY}`;
+const FIGMA_LOOP = `M ${COL(4)} ${UY} C ${COL(4) + 50} ${UY} ${COL(4) + 50} ${LY} ${COL(4) + 100} ${LY} C ${COL(4) + 150} ${LY} ${COL(4) + 150} ${UY} ${COL(5)} ${UY}`;
 const pct = (x: number) => `${(x / VW) * 100}%`;
 
 
@@ -52,8 +61,9 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
 
   const order = PATHS[path];
   const step = (n: number) => (order.includes(n) ? order.indexOf(n) + 1 : null);
-  const nextOnPath = order.find((n) => n > active);
-  const prevOnPath = [...order].reverse().find((n) => n < active);
+  // Figma sits between Agents and Feature on either path.
+  const nextOnPath = active === FIGMA ? LOOP_STAGE : order.find((n) => n > active);
+  const prevOnPath = active === FIGMA ? 5 : [...order].reverse().find((n) => n < active);
 
   /** Picking a stage on one of the two opening lanes also picks that lane's path. */
   function select(n: number) {
@@ -67,16 +77,19 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
     setActive(PATHS[p][0]);
   }
 
-  /** Left and right follow the chosen path; up and down cross between Adapt and the new-project lane. */
+  /**
+   * Left and right follow the chosen path, through Figma between Agents and Feature; up and down
+   * cross to the lower lane below (Adapt beside Discover to Init, Figma beside Agents and Feature).
+   */
   function onKey(e: KeyboardEvent, list: (HTMLButtonElement | null)[]) {
     const i = order.indexOf(active);
-    const fwd = order[(i + 1) % order.length];
-    const back = order[(i - 1 + order.length) % order.length];
+    const fwd = active === FIGMA ? LOOP_STAGE : active === 5 ? FIGMA : order[(i + 1) % order.length];
+    const back = active === FIGMA ? 5 : active === LOOP_STAGE ? FIGMA : order[(i - 1 + order.length) % order.length];
     let next: number | null = null;
     if (e.key === 'ArrowRight') next = fwd;
     if (e.key === 'ArrowLeft') next = back;
-    if (e.key === 'ArrowDown') next = active >= 1 && active <= 3 ? 0 : fwd;
-    if (e.key === 'ArrowUp') next = active === 0 ? 1 : back;
+    if (e.key === 'ArrowDown') next = active >= 1 && active <= 3 ? 0 : active === 5 || active === LOOP_STAGE ? FIGMA : fwd;
+    if (e.key === 'ArrowUp') next = active === 0 ? 1 : active === FIGMA ? LOOP_STAGE : back;
     if (e.key === 'Home') next = order[0];
     if (e.key === 'End') next = order[order.length - 1];
     if (next === null) return;
@@ -97,7 +110,9 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
   const tabId = (n: number, m = '') => `${base}-tab${m}-${n}`;
   const panelId = (n: number) => `${base}-panel-${n}`;
 
-  const done = (n: number) => order.includes(n) && order.indexOf(n) < order.indexOf(active);
+  // Figma counts as standing just before Feature, so the stages up to Agents read as done.
+  const done = (n: number) =>
+    order.includes(n) && order.indexOf(n) < order.indexOf(active === FIGMA ? LOOP_STAGE : active);
 
   const pathSwitch = (
     <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-end lg:gap-4">
@@ -162,6 +177,13 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
           <path d={LANE_NEW} stroke="var(--aq-line)" vectorEffect="non-scaling-stroke" />
           <path d={LANE_EXISTING} stroke="var(--aq-line)" vectorEffect="non-scaling-stroke" />
           <path d={SHARED} stroke="var(--aq-line)" vectorEffect="non-scaling-stroke" />
+          <path
+            d={FIGMA_LOOP}
+            stroke={active === FIGMA ? 'var(--aq-strong)' : 'var(--aq-line)'}
+            strokeDasharray="4 6"
+            vectorEffect="non-scaling-stroke"
+            className="transition-[stroke] duration-300"
+          />
         </svg>
         {/* The chosen route redraws from the start each time the path changes. */}
         <svg
@@ -187,8 +209,8 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
           {DISPLAY_ORDER.map((n, k) => {
             const s = stages[n];
             const on = n === active;
-            const inPath = order.includes(n);
-            const lower = n === 0;
+            const inPath = order.includes(n) || n === FIGMA;
+            const lower = OFF_PATH(n);
             const label = (
               <span className="flex flex-col items-center">
                 {/* Off the chosen path a stage keeps the number's line empty, so the names stay level. */}
@@ -209,7 +231,9 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
                   {n === LOOP_STAGE ? <Repeat className="size-3.5" role="img" aria-label={t.repeats} /> : null}
                 </span>
                 {lower ? (
-                  <span className="mt-0.5 text-xs whitespace-nowrap text-aq-muted">{t.replaces}</span>
+                  <span className="mt-0.5 text-xs whitespace-nowrap text-aq-muted">
+                    {n === FIGMA ? t.optional : t.replaces}
+                  </span>
                 ) : null}
               </span>
             );
@@ -276,10 +300,10 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
       */}
       <p className="mt-3 text-[0.875rem] leading-relaxed text-aq-muted md:hidden">{t.pathNote[path]}</p>
       <div role="tablist" aria-label={t.tablistLabel} aria-orientation="vertical" className="mt-6 md:hidden">
-        {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => {
+        {MOBILE_ORDER.map((n) => {
           const s = stages[n];
           const on = n === active;
-          const shown = order.includes(n);
+          const shown = order.includes(n) || n === FIGMA;
           const num = step(n);
           return (
             <div
@@ -334,6 +358,7 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
                   >
                     {s.name}
                     {n === LOOP_STAGE ? <Repeat className="size-4 shrink-0" role="img" aria-label={t.repeats} /> : null}
+                    {n === FIGMA ? <span className="text-[0.8125rem] font-normal text-aq-muted">{t.optional}</span> : null}
                   </span>
                 </button>
               </div>
@@ -352,7 +377,7 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
           const isActive = n === active;
           const num = step(n);
           // What runs after a stage does not depend on the path picked above.
-          const after = (n === 0 ? PATHS.existing : PATHS.new).find((m) => m > n);
+          const after = n === FIGMA ? LOOP_STAGE : (n === 0 ? PATHS.existing : PATHS.new).find((m) => m > n);
           const nextLine = n === LOOP_STAGE ? t.repeats : n === LAST_STAGE || after === undefined ? null : stages[after].name;
 
           return (
@@ -375,6 +400,11 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
                   <p className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-aq-overlay px-3 py-1 text-[0.8125rem] font-medium text-aq-strong">
                     <Repeat className="size-3.5" aria-hidden="true" />
                     {t.repeats}
+                  </p>
+                ) : null}
+                {n === FIGMA ? (
+                  <p className="mt-3 inline-flex w-fit items-center rounded-full bg-aq-overlay px-3 py-1 text-[0.8125rem] font-medium text-aq-strong">
+                    {t.optional}
                   </p>
                 ) : null}
                 <p className="mt-3 max-w-[44ch] text-[1.0625rem] leading-relaxed text-aq-body">{stage.summary}</p>
@@ -431,7 +461,12 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
                   </div>
                 </div>
                 <p className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-1 font-mono text-[0.8125rem] text-aq-muted">
-                  {n !== LOOP_STAGE ? (
+                  {n === FIGMA ? (
+                    <span>
+                      <span aria-hidden="true" className="text-aq-pass">✓ </span>
+                      .aqua/state.json <span className="text-aq-body">design.source: figma</span>
+                    </span>
+                  ) : n !== LOOP_STAGE ? (
                     <span>
                       <span aria-hidden="true" className="text-aq-pass">✓ </span>
                       .aqua/state.json <span className="text-aq-body">stages.{stage.skill.replace('aqua-', '')}: done</span>
