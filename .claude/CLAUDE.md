@@ -9,6 +9,7 @@ AQUA is a Claude Code plugin. The repository root holds the marketplace (`.claud
 - Stage skills read shared files from `plugins/aqua/skills/aqua/references/`. Keep those references one level deep.
 - Keep each SKILL.md under 500 lines and each description under 1024 characters.
 - Every third-party skill named in a reference file has its source repository next to it.
+- The plugin's hook (`plugins/aqua/hooks/hooks.json`) runs before every Bash call in every project of every user. Keep it fast, acting only in AQUA projects, and failing open on its own errors. Plugin scripts use Python 3's standard library only and leave no `__pycache__` behind.
 - README.md and README.pl.md change together.
 
 ## Branches and pull requests
