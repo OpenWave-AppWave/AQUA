@@ -125,6 +125,10 @@ review. AQUA writes a `DESIGN.md`, and every UI feature is built against it.
 /plugin install aqua@aqua
 ```
 
+The plugin comes from the latest release, pinned to its commit, not from
+`main`. `claude plugin marketplace update aqua` and then
+`claude plugin update aqua@aqua` get a new one.
+
 You can also copy the directories under `plugins/aqua/skills/` into
 `~/.claude/skills/`. Copy all of them: the stage skills read shared files
 from `aqua/references/` next to them.

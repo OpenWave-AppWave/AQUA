@@ -25,6 +25,10 @@ jobs:
   release-please:
     name: Release pull request
     runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+      sha: ${{ steps.release.outputs.sha }}
     timeout-minutes: 10
     steps:
       - uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
@@ -48,5 +52,38 @@ jobs:
             echo "::error::release-please returned a pull request without a branch or title"
             exit 1
           fi
+          gh workflow run validate.yml --ref "$branch"
+          gh workflow run pr-title.yml --ref "$branch" -f title="$title"
+
+  pin-marketplace:
+    name: Point the marketplace at the new release
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Users install the plugin from the tag and commit the marketplace names.
+      # Merging this pull request is what publishes a release to them.
+      - name: Open the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+          SHA: ${{ needs.release-please.outputs.sha }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::unexpected tag or sha"; exit 1; }
+          branch="chore/pin-marketplace-$TAG"
+          title="chore(plugin): install AQUA from $TAG"
+          jq --arg ref "$TAG" --arg sha "$SHA" \
+            '(.plugins[] | select(.name == "aqua") | .source) |= (.ref = $ref | .sha = $sha)' \
+            .claude-plugin/marketplace.json > marketplace.tmp
+          mv marketplace.tmp .claude-plugin/marketplace.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -am "$title"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" --title "$title" --body "Points the marketplace at $TAG ($SHA). Users get the release once this pull request is merged."
           gh workflow run validate.yml --ref "$branch"
           gh workflow run pr-title.yml --ref "$branch" -f title="$title"

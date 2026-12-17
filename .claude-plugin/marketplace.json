@@ -10,7 +10,13 @@
     {
       "name": "aqua",
       "description": "Staged project workflow for new or existing projects: adapt existing code, or discover, deploy setup, init and cold start; then toolkit, agents and a Spec Kit + Ponytail + security feature loop.",
-      "source": "./plugins/aqua",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/OpenWave-AppWave/AQUA.git",
+        "path": "plugins/aqua",
+        "ref": "v0.1.0",
+        "sha": "731c660f218127aecc7e47b4e022074c986e5776"
+      },
       "category": "productivity"
     }
   ]

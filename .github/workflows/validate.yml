@@ -37,6 +37,23 @@ jobs:
         run: claude plugin validate plugins/aqua --strict
       - name: Validate the marketplace
         run: claude plugin validate . --strict
+      # Users install the plugin from the release the marketplace names, not
+      # from this branch. The pin must name a release tag, its exact commit,
+      # and the plugin folder at that tag.
+      - name: Check the marketplace pin
+        run: |
+          src=$(jq -c '.plugins[] | select(.name == "aqua") | .source' .claude-plugin/marketplace.json)
+          [ "$(jq -r '.source' <<<"$src")" = "git-subdir" ] || { echo "::error::aqua must install through a git-subdir source"; exit 1; }
+          [ "$(jq -r '.url' <<<"$src")" = "https://github.com/OpenWave-AppWave/AQUA.git" ] || { echo "::error::unexpected repository URL"; exit 1; }
+          [ "$(jq -r '.path' <<<"$src")" = "plugins/aqua" ] || { echo "::error::path must be plugins/aqua"; exit 1; }
+          ref=$(jq -r '.ref' <<<"$src"); sha=$(jq -r '.sha' <<<"$src")
+          [[ "$ref" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::ref must be a release tag, got $ref"; exit 1; }
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha must be a full commit SHA"; exit 1; }
+          git fetch --quiet --no-tags origin "refs/tags/$ref:refs/tags/$ref"
+          [ "$(git rev-parse "$ref^{commit}")" = "$sha" ] || { echo "::error::$ref does not point at $sha"; exit 1; }
+          version=$(git show "$sha:plugins/aqua/.claude-plugin/plugin.json" | jq -r '.version')
+          [ "v$version" = "$ref" ] || { echo "::error::plugin.json at $ref says $version"; exit 1; }
+          echo "Marketplace installs aqua $ref ($sha)"
 
   scripts:
     name: Skill scripts
