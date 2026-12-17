@@ -22,8 +22,11 @@ work for the user. That access is handled like production credentials.
 - Before writing any secret to disk, confirm the target file is ignored:
   `git check-ignore -q <file>` must succeed. If the project has no git repo
   yet, write `.gitignore` first.
-- Never print a secret back, never put one in a commit, a spec, the state
-  file, a tracker issue, a log line or a command shown in the chat. Pass
+- Never print a secret back, in whole or in part, for any reason: not to
+  confirm it, nor to say that it looks fake, expired or malformed. Call it
+  "the token you pasted" or use its variable name. Never put one in a
+  commit, a spec, the state file, a tracker issue, a log line or a command
+  shown in the chat. Pass
   secrets to commands through the environment, not as arguments.
 - Ask for the narrowest token that does the job: project or resource scoped,
   with an expiry when the provider offers one. Say which scopes you need and
