@@ -37,6 +37,12 @@ Połączenie wykonuje skrypt [`join-repos.sh`](/pl/docs/stages/adapt#join-reposs
 AQUA uruchamia `join-repos.sh check`, który niczego nie zmienia. Dla każdej części pokazuje gałąź do importu, tagi, remote, niewypchnięte commity, stashe, gałęzie istniejące tylko na remocie, podpięte worktree i pliki w folderze, które nie należą do żadnej części.
 
 Blokuje połączenie, gdy znajdzie niezacommitowane zmiany, gałąź do importu, której brakuje lokalnie albo która jest w tyle za `origin`, płytki klon, submoduły, Git LFS, część, która nie jest katalogiem głównym swojego repozytorium, nazwę folderu, której git nie przyjmie w nazwie gałęzi, albo brak uv. Popraw to, co wskaże, a AQUA uruchomi sprawdzenie jeszcze raz.
+
+Pokazuje też, kto widzi każdą część (dla remote’a na GitHubie odczytuje to przez `gh`), i przeszukuje całą historię każdej części pod kątem sekretów za pomocą `gitleaks`. Skan używa domyślnych reguł gitleaks, więc lista wyjątków zapisana w części niczego nie ukryje. Wypisuje nazwy reguł i ścieżki plików, nigdy wartości. Połączone repozytorium niesie pełną historię każdej części, razem z usuniętymi plikami. Dlatego AQUA zatrzymuje się i pyta przed budową, gdy:
+
+- któraś część nie jest na pewno publiczna (jest prywatna, wewnętrzna, tylko lokalna albo nie wiadomo). Połączone repozytorium jest wtedy tak prywatne jak najbardziej prywatna część, a remote publiczny albo o nieznanej widoczności wymaga twojej wyraźnej zgody;
+- w historii części są możliwe sekrety. AQUA podaje nazwy plików w czacie i pyta, czy wymienić klucze i czy chcesz najpierw wyczyścić tę historię;
+- historii nie przeskanowano, bo brakuje gitleaks albo skan się nie udał.
 </Step>
 <Step>
 #### Co oznacza połączenie
@@ -80,7 +86,7 @@ AQUA dopisuje poniższe punkty do przeglądu. To, co możesz zrobić tylko ty, t
 - **CI.** Workflowy wewnątrz części, na przykład `frontend/.github/workflows/`, przestają działać. Przeniesienie ich do katalogu głównego z filtrami `paths:` i osobnym `working-directory` dla każdej części to zmiana w kolejce.
 - **Hooki gita.** Hooki instalowane z części (husky, lefthook, pre-commit) zakładają, że część jest katalogiem głównym repozytorium. Ich poprawka trafia do kolejki.
 - **Wdrożenie.** Hosty, które budują ze starych repozytoriów, potrzebują nowego repozytorium i osobnego katalogu głównego dla każdej części.
-- **Remote i stare repozytoria.** Utworzenie nowego remote’a i push wymagają zgody. Stare repozytoria zarchiwizuj, gdy ich otwarte pull requesty zostaną scalone albo przeniesione.
+- **Remote i stare repozytoria.** Utworzenie nowego remote’a i push wymagają zgody. Nowy remote nigdy nie jest bardziej widoczny niż najbardziej prywatna część. Stare repozytoria zarchiwizuj, gdy ich otwarte pull requesty zostaną scalone albo przeniesione.
 - **Tagi i wydania.** Narzędzia do wydań, które czytają tagi, muszą uwzględnić prefiks `<part>-`.
 - **Konfiguracja AI w częściach.** Claude Code czyta `.claude/settings.json`, `.claude/agents/` i `.mcp.json` z folderu, w którym startuje, więc kopie w częściach przestają działać w katalogu głównym. AQUA proponuje w planie zmian scalenie ich do katalogu głównego, bez wypisywania wartości z `.mcp.json`. CLAUDE.md i `.claude/skills/` części mogą zostać na miejscu. `.specify/` części przenosi się do katalogu głównego, bo Spec Kit działa z katalogu głównego repozytorium. Gdy ma go kilka części, AQUA pyta, który ma zostać głównym, a pozostałe zostają jako materiał tylko do odczytu.
 

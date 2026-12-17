@@ -267,7 +267,7 @@ The details are in [`references/hand-over.md`](https://github.com/OpenWave-AppWa
 
 ## Resume, refresh and discard
 
-Every run starts by clearing what an interrupted run left: worktrees under an `aqua-adapt.` temporary folder are removed. A worktree on `aqua/adapt` anywhere else is yours, and AQUA asks about it. Then the first case that applies:
+Every run starts by clearing what an interrupted run left: worktrees under an `aqua-adapt.` temporary folder are removed. A worktree on `aqua/adapt` anywhere else is yours, and AQUA asks about it. Earlier runs may also have left `aqua-adapt.` folders outside this session's scratchpad, with check logs or copied env files in them. AQUA lists them with their dates and removes them only after your yes. It leaves alone a folder changed in the last hour, which may belong to a run in another session, unless you are sure. Then the first case that applies:
 
 | Situation | What happens |
 |-----------|--------------|
@@ -327,4 +327,4 @@ join-repos.sh build <folder> <part> ...   # builds the joined repository in <fol
 join-repos.sh swap  <folder> <part> ...   # moves the originals to <folder>-before-aqua/
 ```
 
-It needs git and uv, and it never modifies the original repositories. `JOIN_BRANCH` names the joined branch (default `main`). AQUA runs each mode only after the matching step in the conversation. What it blocks on and what changes after a join are on the [API contract page](/docs/concepts/api-contract#join-into-one-repository).
+It needs git and uv, and it never modifies the original repositories. `check` also reads each part's visibility through `gh` and scans its history with `gitleaks` when they are installed. `JOIN_BRANCH` names the joined branch (default `main`). AQUA runs each mode only after the matching step in the conversation. What it blocks on and what changes after a join are on the [API contract page](/docs/concepts/api-contract#join-into-one-repository).

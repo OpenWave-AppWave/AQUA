@@ -85,9 +85,17 @@ First clear what an interrupted run left behind. In
 `git worktree list --porcelain`, remove with `git worktree remove --force`
 every worktree under an `aqua-adapt.` temp folder. They hold only committed
 files. Remove such a folder too when it is in this session's scratchpad
-directory; one elsewhere is left for the system to clear. A worktree on
-`aqua/adapt` anywhere else is the user's: name it and ask. Then run
-`git worktree prune`.
+directory. A worktree on `aqua/adapt` anywhere else is the user's: name it
+and ask. Then run `git worktree prune`.
+
+Earlier runs may also have left `aqua-adapt.` folders outside this
+session's scratchpad: an older session's scratchpad, or the system temp
+folder when there was none. They can hold check logs and copied env files.
+Find them with
+`find -H /tmp <$TMPDIR written out, when set> -maxdepth 6 -type d -name 'aqua-adapt.*' -user <user name> -prune -exec ls -ld {} +`.
+List each with its date and ask before `rm -r`: one changed in the last
+hour may belong to a run in another session, so say so and leave it unless
+the user is sure. Never remove anything else.
 
 Then the first case that applies:
 

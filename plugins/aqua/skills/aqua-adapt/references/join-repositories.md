@@ -34,6 +34,26 @@ It needs git and uv, and it never modifies the original repositories.
    the top of its repository, a folder name git cannot use in branch names,
    and a missing uv. Fix what it names and run it again. For submodules and
    LFS, AQUA does not join: write the user a plan of manual steps instead.
+   It also reports who can see each part (`visibility:`, read through `gh`
+   for a GitHub remote) and scans each part's whole history for secrets
+   (`history:`, through `gitleaks` with values redacted and gitleaks'
+   default rules, so an allowlist inside a part cannot hide a finding).
+   It prints rule names and file paths, never a value. Its `ASK:` lines
+   are questions for the user, asked before step 2. The answer about who
+   may see the joined repository goes in `decisions`; file names from the
+   history scan stay in the chat and never go in a committed file:
+   - **A part not known to be public** (private, internal, local only, or
+     unknown): the joined repository carries that part's full history,
+     deleted files included, so it is as private as its most private part.
+     Ask who may see the joined repository. A remote that is public, or
+     whose visibility nobody knows, counts as public and needs the user's
+     explicit yes after they hear this.
+   - **Possible secrets in a part's history**: the join copies them. Name
+     the files, and ask whether to rotate the keys and whether to clean
+     that history before building. Cleaning rewrites the part's history,
+     which is the user's own step, never AQUA's.
+   - **History not scanned** (no gitleaks, or it failed): say so, offer to
+     install gitleaks, and ask whether to go on without the scan.
 2. **What the join means**, in a few lines, then a yes:
    - each part's default branch becomes `<part>/` in one history
    - its other local branches become branches named `<part>/<branch>`, which
@@ -74,8 +94,9 @@ Add each of these to the survey: the ones only the user can do go to
 - **Deploy.** Hosts that build from the old repositories need the new one
   and a root directory per part.
 - **Remote and old repositories.** Creating the new remote and pushing need
-  a yes. Archive the old repositories once their open pull requests are
-  merged or moved.
+  a yes. The new remote is never more visible than the most private part
+  (the `ASK:` answer from the preflight). Archive the old repositories once
+  their open pull requests are merged or moved.
 - **Tags and releases.** Release tooling that reads tags must learn the
   `<part>-` prefix.
 - **AI setup inside parts.** Claude Code reads `.claude/settings.json`,
