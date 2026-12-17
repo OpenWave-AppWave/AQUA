@@ -23,7 +23,7 @@ Do przejęcia projektu potrzebujesz Gita, Pythona 3 i basha oraz [uv](https://do
 
 `/aqua` zaczyna etap Adapt, gdy folder zawiera kod (pliki źródłowe albo manifest paczki, tutaj lub poziom niżej), a nie ma w nim `.aqua/state.json`. Możesz też poprosić zwykłymi słowami, na przykład „dodaj AQUA do tego repozytorium”.
 
-Jeśli zaczniesz w podfolderze, AQUA obejmie całe repozytorium i zapisze plik stanu w katalogu głównym gita. Gdy plik stanu już istnieje, ale nie ma w nim bloku `adapt`, projekt zbudowała sama AQUA i `/aqua` uruchamia zwykłe etapy. Wyjątkiem jest projekt skonfigurowany ręcznie z kopii skilli AQUA. Opis jest niżej, w sekcji „Przypadki szczególne”.
+Jeśli zaczniesz w podfolderze, AQUA obejmie całe repozytorium i zapisze plik stanu w katalogu głównym gita. Gdy plik stanu już istnieje, ale nie ma w nim bloku `adapt`, projekt zbudowała sama AQUA i `/aqua` uruchamia zwykłe etapy. Wyjątkiem jest projekt skonfigurowany ręcznie z kopii skilli AQUA: uruchom go przez `/aqua:aqua`, jak opisuje sekcja „Przypadki szczególne” niżej.
 
 ## Pięć kroków
 
@@ -207,7 +207,7 @@ AQUA znajduje każdą aplikację i pakiet z własnym manifestem, razem z rolą (
 Cache Turborepo trafia do tymczasowej kopii, więc twój `.turbo/` zostaje nietknięty. Repozytorium zagnieżdżone w twoim, którego twoje nie śledzi, AQUA zostawia w spokoju i wymienia w przeglądzie.
 </Accordion>
 <Accordion title="Projekt skonfigurowany ręcznie przed wtyczką">
-Niektóre zespoły skopiowały skille AQUA do `.claude/skills/`, zanim powstała wtyczka. `/aqua` zauważa takie kopie, także gdy projekt ma już plik stanu, i proponuje przejęcie projektu.
+Niektóre zespoły skopiowały skille AQUA do `.claude/skills/`, zanim powstała wtyczka. W takim repozytorium `/aqua` dalej uruchamia kopię zespołu, więc wpisz pełną nazwę wtyczki, `/aqua:aqua`. Wtyczka zauważa kopie, także gdy projekt ma już plik stanu, i proponuje przejęcie projektu. Po scaleniu przejęcia `/aqua` znowu trafia do wtyczki.
 
 Przejęcie to adapt, który zachowuje to, co zespół już ustalił. Decyzje, historia funkcji, powiązania z trackerem, ustawienia wdrożenia i konwencje gałęzi przechodzą bez zmian, a etapy zakończone zostają zakończone. AQUA pokazuje, czym każda kopia różni się od wtyczki, uruchamia twoje kontrole jak przy każdym przejęciu i wypisuje wszystko w planie zmian.
 
