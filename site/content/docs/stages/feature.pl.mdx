@@ -138,7 +138,7 @@ Jeśli Jira albo Trello są włączone, AQUA zakłada zgłoszenie nadrzędne fun
 AQUA przechodzi pełny przepływ Spec Kit i przy dużej funkcji nie pomija żadnej bramki:
 
 1. `speckit-specify` z opisem funkcji i twoimi odpowiedziami. Specyfikacja mówi co i po co, a nie jak.
-2. `security-requirement-extraction` dopisuje do specyfikacji wymagania bezpieczeństwa i scenariusze nadużyć.
+2. `security-requirement-extraction` dopisuje do specyfikacji wymagania bezpieczeństwa. Scenariusze nadużyć mają postać wymagań, które funkcja spełnia, a nie instrukcji ataku, bo specyfikacja trafia do commita.
 3. `speckit-clarify` usuwa resztę niejasności. Jego pytania trafiają do ciebie.
 4. `speckit-checklist` sprawdza wymagania.
 5. `speckit-plan` pisze plan ze stackiem i wybranymi paczkami. Jeśli jest agent `architect`, najpierw on szkicuje projekt. Każda nowa zależność, abstrakcja, usługa czy tabela w planie musi mieć powód powiązany z wymaganiem, inaczej wypada. `sharp-edges` sprawdza nowe API i nowe opcje konfiguracji. Gdy zmienia się API między częściami, plan najpierw zmienia kontrakt.
@@ -162,13 +162,13 @@ Testy powstają razem z kodem, nie po nim. Paczka trafia do projektu dopiero prz
 Na pełnym diffie funkcji, liczonym od `base`, AQUA uruchamia:
 
 1. `differential-review`,
-2. skan `semgrep`,
+2. skan `semgrep` z wyłączonymi metrykami i nazwanymi zestawami reguł,
 3. `/security-review` albo ręczny przegląd, gdy nie da się go uruchomić,
 4. audyt zależności, jeśli doszła jakaś paczka.
 
 Jeśli projekt ma agenta security reviewera, dostaje on `differential-review` i audyt zależności. Skan `semgrep` i `/security-review` idą w głównej sesji. Skill `semgrep` od Trail of Bits prosi cię o zatwierdzenie planu skanu, a subagent nie może o nic pytać. `/security-review` z założenia jest niezależnym drugim przejściem.
 
-Każde znalezisko wysokie i krytyczne zostaje naprawione, a kontrola, która je wykryła, rusza ponownie. Niższe znaleziska trafiają do notatek funkcji, każde z decyzją. Więcej na stronie [Bezpieczeństwo](/pl/docs/concepts/security).
+Każde znalezisko wysokie i krytyczne zostaje naprawione, a kontrola, która je wykryła, rusza ponownie. O każdym niższym znalezisku decydujesz ty: naprawić teraz, odłożyć albo zaakceptować. Odłożone albo zaakceptowane trafia do lokalnego magazynu, nigdy do specyfikacji, commita, pull requesta ani publicznego zgłoszenia. Więcej na stronie [Bezpieczeństwo](/pl/docs/concepts/security#gdzie-trafiają-znaleziska).
 
 ### 3.8 Przegląd pod kątem nadmiaru
 

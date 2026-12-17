@@ -173,7 +173,10 @@ Run the full Spec Kit flow. Do not skip the gates on a large feature.
 1. `speckit-specify` with the feature description and the answers from 3.2.
    Describe what and why, not how.
 2. Run `security-requirement-extraction` on the feature and add the resulting
-   security requirements and abuse cases to the spec.
+   security requirements to the spec. Write each abuse case as a requirement
+   the feature meets ("rejects a reset token older than one hour"), never as
+   a recipe for the attack or a gap in the current code: the spec is
+   committed. "Where findings go" in the security stack reference says why.
 3. `speckit-clarify` to close remaining ambiguity. Its questions go to the
    user.
 4. `speckit-checklist` to validate the requirements.
@@ -213,7 +216,8 @@ Keep tracker issues moving as tasks complete.
 On the feature's full diff, from its `base`:
 
 1. `differential-review`
-2. a `semgrep` scan
+2. a `semgrep` scan, with metrics off and named rulesets, as the security
+   stack reference says
 3. `/security-review`, or the review by hand that the security stack
    reference describes when it cannot run
 4. the dependency audit if any package was added
@@ -225,7 +229,13 @@ subagent cannot ask the user anything. `/security-review` is the independent
 second pass, so it does not run in the agent that did the first.
 
 Fix every high and critical finding and re-run the check that found it.
-Record lower findings in the feature notes with a decision for each.
+For each lower finding the user decides: fix now, defer, or accept with a
+reason. A deferred or accepted finding goes to the local store, and to an
+advisory draft or a private tracker only with the user's yes, as "Where
+findings go" in the security stack reference says. It never goes into the
+spec, `tasks.md`, the state file, a commit, a pull request or a public
+issue. Commits and tests for a fix say what the code now does, not what was
+possible before.
 
 ### 3.8 Review for excess
 
@@ -254,7 +264,9 @@ Nothing is closed on a red run.
 2. Final commit, then close the branch the way the project lands changes:
    - `pr`: push the branch and open a pull request with the project's
      template filled in, if `local.permissions.autoPush` allows it or the
-     user says so.
+     user says so. The description says what the feature does; security
+     fixes appear as behaviour ("tokens expire after one hour"), and open
+     findings do not appear at all.
      Otherwise give the user the branch name and the commands to push it and
      open the pull request. When its pull request is already open, the push
      updates it. The feature is in review until the pull request is merged.
@@ -266,11 +278,14 @@ Nothing is closed on a red run.
    whether to wait for the merge or to start from that feature's branch.
 3. Update the state file: remove the item from the queue, add the history
    entry with spec path, branch, pull request link, tracker key and test
-   results.
+   results. Security findings stay out of the history entry; the local
+   store holds them.
 4. Tracker: move the issues to done or review and add the summary comment.
 5. If the feature introduced a convention, a command or a new part of the
    architecture, update the project's instructions through `aqua-finalize`.
 6. Summarise for the user: what was built, test results, security findings
-   and their status, what was deferred, what is next in the queue.
+   with their status and where each one is recorded, what was deferred, what
+   is next in the queue. Open entries in the local store's `securityDebt`
+   are listed in every feature summary until they are fixed or accepted.
 
 Then continue with the next queued item.

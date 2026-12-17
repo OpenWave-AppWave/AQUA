@@ -30,7 +30,25 @@ A small change runs the full gate only when it touches untrusted input, authenti
 
 ### What blocks a feature
 
-AQUA fixes every high and critical finding before the feature closes, and runs the check that found it again. Medium and low findings go into the feature notes with a decision for each: fix now, open a ticket, or accept with a reason. The feature summary lists the findings and their status.
+AQUA fixes every high and critical finding before the feature closes, and runs the check that found it again. For each medium and low finding you decide: fix now, defer, or accept with a reason. The feature summary lists every finding, its status and where it is recorded.
+
+### Where findings are recorded
+
+A finding that is not fixed yet tells anyone who reads it how to attack your project, and a repository, its pull requests and its issues can be public now or later. So AQUA keeps unfixed findings out of everything git tracks or a remote shows: the spec, `tasks.md`, `.aqua/state.json`, `docs/aqua.md`, code comments, test names, commits, branches, pull requests and tracker issues.
+
+- **The local store.** Each deferred or accepted finding goes into a file under `.git/` that git never commits. It holds the date, where in the code, the kind, the severity, the planned action and the status. Every feature summary lists the open ones until they are fixed or accepted. [State file](/docs/concepts/state) describes the store.
+- **A draft security advisory**, only with your yes. AQUA offers it for a finding in code that is already released or deployed. Only the repository's maintainers see a draft. You see the text first.
+- **A private tracker**, only if you confirm the tracker is visible to your team alone, and only with your yes for that finding.
+
+Fixes are written as what the code does now, never as what was possible before. A commit says "Expire reset tokens after one hour", not how an old token could be reused. Abuse cases in the spec are written the same way, as requirements the feature meets.
+
+### Tools that send code out
+
+Semgrep runs with `--metrics=off` and named rulesets such as `p/default`, because `--config auto` needs metrics. The rules are downloaded from the Semgrep registry; your code is not uploaded.
+
+A tool that sends your code, a diff or findings to a third-party service runs only after you say yes to that tool. AQUA asks before its first run, names the service, and records the answer in `decisions`. Strix is one of them: it runs on an LLM provider you configure. Without the yes, AQUA does the same check by hand, at lower depth, and says so.
+
+Smoke and dynamic tests that log in use a test account from the project's seeds or fixtures, or credentials from a test env variable you fill in. AQUA never asks for your own account.
 
 ### Where each step runs
 
@@ -61,7 +79,7 @@ AQUA uses what is installed in your session first and proposes the rest in the [
 | After implementation | `semgrep` | [trailofbits/skills](https://github.com/trailofbits/skills), plugin `static-analysis` | Static analysis scan with SARIF output. Semgrep's own [semgrep/skills](https://github.com/semgrep/skills) is an alternative. |
 | After implementation | `/security-review` | Built into Claude Code | Second, independent pass over the pending changes. |
 | New dependency | Package manager audit | Native tools | Known vulnerabilities and a supply chain check before a package is added. |
-| Each full e2e cycle, before release | `owasp-top-10-testing`, `penetration-testing-with-strix` | [usestrix/strix](https://github.com/usestrix/strix) | Dynamic testing mapped to the OWASP Top 10. |
+| Each full e2e cycle, before release, only with your yes | `owasp-top-10-testing`, `penetration-testing-with-strix` | [usestrix/strix](https://github.com/usestrix/strix) | Dynamic testing mapped to the OWASP Top 10. Runs on an LLM provider you configure, so code and findings leave your machine. |
 | Before an external audit | `audit-prep-assistant` | [trailofbits/skills](https://github.com/trailofbits/skills), plugin `building-secure-contracts` | Gets the codebase ready for review. Its examples lean on smart contract tooling. |
 
 If a skill is missing and you decline to install it, AQUA does the same check by hand, at lower depth, and says that it was done by hand.

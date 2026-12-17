@@ -19,15 +19,28 @@ when the toolkit stage runs, because the ecosystem moves.
 | After implementation | `semgrep` | trailofbits/skills, plugin `static-analysis` | Static analysis scan, SARIF output. Semgrep's own `semgrep/skills` is an alternative. |
 | After implementation | `/security-review` | built into Claude Code | Second, independent pass over the pending changes. |
 | New dependency | package manager audit (`npm audit`, `pip-audit`, `cargo audit`, `osv-scanner`) | native | Known vulnerabilities and supply chain check before a package is added. |
-| Each full e2e cycle, before release | `owasp-top-10-testing`, `penetration-testing-with-strix` | usestrix/strix | Dynamic testing mapped to OWASP Top 10. |
+| Each full e2e cycle, before release, only with the user's yes | `owasp-top-10-testing`, `penetration-testing-with-strix` | usestrix/strix | Dynamic testing mapped to OWASP Top 10. Strix runs on an LLM provider the user configures, so code and findings leave the machine. |
 | Before an external audit | `audit-prep-assistant` | trailofbits/skills, plugin `building-secure-contracts` | Get the codebase review-ready. Its examples lean on smart contract tooling (Slither, Foundry). |
 
 ## Rules
 
 - The gate after a large feature is: `differential-review` on the diff, a
   `semgrep` scan, then `/security-review`. Fix every high or critical finding
-  before the feature is closed. Record medium and low findings in the feature
-  notes with a decision: fix now, ticket, or accept with a reason.
+  before the feature is closed. For each medium and low finding the user
+  decides: fix now, defer, or accept with a reason. Where an unfixed finding
+  is written down is set by "Where findings go" below.
+- Run Semgrep with `--metrics=off`, or with `SEMGREP_SEND_METRICS=off` in the
+  environment when a skill builds the command. `--config auto` refuses to run
+  without metrics, so name the rulesets instead: `p/default`, plus the
+  language and framework packs that fit the stack (for example
+  `p/javascript`, `p/python`, `p/owasp-top-ten`). They are downloaded from
+  the Semgrep registry; the code is not uploaded.
+- A tool that sends the project's code, a diff or findings to a third-party
+  service runs only after the user's explicit yes for that tool, asked
+  before its first run in the project and recorded in `decisions` with the
+  service it uses. Strix is one: it runs on an LLM provider. The question
+  names the provider and what leaves the machine. Without the yes, do the
+  same check by hand at lower depth and say so.
 - For a small change, run the gate only when the change touches untrusted
   input, authentication, authorization, secrets, file or network access, or
   dependencies. Otherwise `/security-review` on the diff is enough.
@@ -51,7 +64,51 @@ when the toolkit stage runs, because the ecosystem moves.
 - Dynamic testing (Strix, OWASP runs) only ever targets the project's own
   local or staging environment, never production and never a third party.
   Confirm the target URL with the user before the first run.
+- Smoke and dynamic tests that log in use a test account: one from the
+  project's seeds or fixtures, or credentials from a test env variable the
+  user filled in. Never ask for or use the user's own account. When no test
+  account exists, add one to the seeds as part of the smoke test.
 - Add secret scanning to the repo at init (`gitleaks` as a pre-commit hook or
   CI job) and enable dependency update alerts on the remote when there is one.
 - If a skill named here is missing and the user declines to install it, do
   the same check by hand at lower depth and say that it was done by hand.
+
+## Where findings go
+
+A security finding that is not fixed yet tells anyone who reads it how to
+attack the project. The repository, its pull requests and its issues may be
+public now or later, and copies of them outlive the fix. So:
+
+- **Unfixed findings stay out of everything git tracks or a remote shows.**
+  Not in the spec, `tasks.md`, the plan, `.aqua/state.json`, `docs/aqua.md`,
+  CLAUDE.md or AGENTS.md, a code comment, a test name, a commit message, a
+  branch name, a pull request or a tracker issue or comment.
+- **They go to the local store**, which git never sees (see "Local store" in
+  `state.md`). Record each one with
+  `python3 "${CLAUDE_SKILL_DIR}/../aqua/scripts/aqua-state.py" local add securityDebt '<json>'`,
+  where the object has `id`, `found` (YYYY-MM-DD), `where` (file or area),
+  `kind`, `severity` (`high`, `medium` or `low`), `action` (the planned fix
+  or the reason it is accepted), `channel` and `status` (`open`, `fixed` or
+  `accepted`). Read them with `... local get securityDebt`. Update `status`
+  when the fix lands.
+- **Two other channels, each only with the user's yes:**
+  - `advisory`: a draft GitHub security advisory on the repository, which
+    only its maintainers see. Offer it for a finding in code already
+    released or deployed. Give the user the text first; the draft is
+    created after the yes.
+  - `private-tracker`: an issue in the project's tracker, only when the
+    user has confirmed that the tracker is private to the team. The
+    confirmation is `trackerPrivate: true` in the local store. Ask once,
+    when the first finding is deferred; the answer holds until the user
+    changes it.
+  Whatever the channel, the local store keeps the entry, with `channel` set.
+- **Fixes are described as what the code now does.** A commit, a pull
+  request, a test or a changelog entry for a security fix says what the
+  code does now ("Expire reset tokens after one hour", "Check ownership
+  before returning an invoice"), never what was possible before or how to
+  exploit it. The same goes for abuse cases in the spec: write each as a
+  requirement the feature meets ("rejects a reset token older than one
+  hour"), not as a recipe for the attack.
+- **The user sees everything in the chat.** The gate's summary to the user
+  names every finding, its severity and where it went. Only the written
+  record is restricted.

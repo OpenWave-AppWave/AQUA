@@ -138,7 +138,7 @@ If Jira or Trello is on, AQUA creates the feature's parent issue and moves it to
 AQUA runs the full Spec Kit flow and does not skip its gates on a large feature:
 
 1. `speckit-specify` with the feature description and your answers. The spec says what and why, not how.
-2. `security-requirement-extraction` adds security requirements and abuse cases to the spec.
+2. `security-requirement-extraction` adds security requirements to the spec. Abuse cases are written as requirements the feature meets, never as a recipe for the attack, because the spec is committed.
 3. `speckit-clarify` closes the remaining ambiguity. Its questions go to you.
 4. `speckit-checklist` validates the requirements.
 5. `speckit-plan` writes the plan with the stack and the chosen packages. Where the `architect` agent exists, it drafts the design first. Every new dependency, abstraction, service or table in the plan needs a reason tied to a requirement, or it is removed. `sharp-edges` checks new API or config surface. When the API between parts changes, the plan changes the contract first.
@@ -162,13 +162,13 @@ Tests are written with the code, not after. A package is installed only when the
 On the feature's full diff, from its `base`, AQUA runs:
 
 1. `differential-review`
-2. a `semgrep` scan
+2. a `semgrep` scan, with metrics off and named rulesets
 3. `/security-review`, or a review by hand when it cannot run
 4. the dependency audit, if any package was added
 
 If the project has a security reviewer agent, it gets `differential-review` and the dependency audit. The `semgrep` scan and `/security-review` run in the main session: the Trail of Bits `semgrep` skill asks you to approve its scan plan, which a subagent cannot do, and `/security-review` is meant as an independent second pass.
 
-Every high and critical finding is fixed and the check that found it runs again. Lower findings are recorded in the feature notes with a decision for each. Details are in [Security](/docs/concepts/security).
+Every high and critical finding is fixed and the check that found it runs again. For each lower finding you decide: fix now, defer, or accept. A deferred or accepted finding goes to the local store, never into the spec, a commit, a pull request or a public issue. Details are in [Security](/docs/concepts/security#where-findings-are-recorded).
 
 ### 3.8 Review for excess
 
