@@ -87,6 +87,6 @@ Each repository is adapted on its own, so each sets up its half:
   it is published, record it in `contract.source` and queue "Connect to the
   backend contract", which pins a copy and generates the client. Matching
   calls to routes uses the published file instead of backend code. When
-  nothing is published yet, queue nothing: add to `adapt.forUser` to ask
+  nothing is published yet, queue nothing: add to `local.forUser` to ask
   the backend team to publish one, and `/aqua connect to the backend
   contract` once they have.

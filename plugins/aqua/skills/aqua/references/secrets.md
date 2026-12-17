@@ -38,4 +38,4 @@ work for the user. That access is handled like production credentials.
   on it. Report which accounts are connected, by service name only.
 - Anything that creates billable resources, changes DNS or deploys to
   production needs the user's go-ahead at the time, unless
-  `deploy.autoDeploy` is true.
+  `local.permissions.autoDeploy` is true (see `state.md`).

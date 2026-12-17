@@ -1,0 +1,665 @@
+#!/usr/bin/env python3
+"""AQUA's state helper: the local store, the v1 to v2 migration, the trust
+check and the repository visibility check.
+
+Usage: python3 aqua-state.py [--root DIR] <command> [args]
+
+  path                   Print where the local store lives.
+  preflight              Run before every stage. Migrates a v1 state file,
+                         moves a pre-git local store into git, checks the
+                         repository's visibility and compares the committed
+                         commands, checkEnv and .aqua/AQUA.md with what this
+                         clone last trusted. Lines that start with ASK need
+                         the user's answer before any project command runs.
+  trust                  Record the committed commands, checkEnv keys and
+                         .aqua/AQUA.md as trusted by this clone.
+  env                    Print the keys every project command runs with
+                         blanked: the union of the committed checkEnv, the
+                         trusted checkEnv and env-scan's blank list.
+  local get [KEY]        Print the local store, or one dotted key, as JSON.
+  local set KEY JSON     Set a dotted key.
+  local add KEY JSON     Append to the list at KEY.
+  local update KEY ID JSON
+                         Merge JSON into the item of the list at KEY whose
+                         "id" is ID.
+  local del KEY          Remove a dotted key.
+  migrate                Migrate a v1 state file (preflight does this).
+  history                List commits whose state file or docs/aqua.md hold
+                         data that belongs in the local store. Prints commit
+                         ids and field names, never values.
+
+The local store is <git common dir>/aqua/local.json: one per clone, shared by
+its worktrees, never committed. Before `git init` it is .aqua/local.json with
+a .aqua/.gitignore that ignores it. No value from it is ever printed except
+by `local get` and `env`.
+
+Python 3 standard library only. Exit code 0 on success, 1 on a usage or
+state error, with the reason on stderr.
+"""
+
+import datetime
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+STATE_VERSION = 2
+LOCAL_VERSION = 1
+STATE_REL = os.path.join(".aqua", "state.json")
+AQUA_MD_REL = os.path.join(".aqua", "AQUA.md")
+PRE_GIT_REL = os.path.join(".aqua", "local.json")
+PERMISSIONS = ("autoPush", "autoSync", "autoDeploy")
+# v1 field -> permission name in the local store
+V1_PERMISSIONS = {
+    ("git", "autoPush"): "autoPush",
+    ("tracker", "autoSync"): "autoSync",
+    ("deploy", "autoDeploy"): "autoDeploy",
+}
+# Decisions that name hosts, accounts, access or weaknesses stay on this
+# machine. Deploy-stage decisions always do.
+PRIVATE_DECISION = re.compile(
+    r"(secret|token|passw|credential|api[ _-]?key|\bssh\b|firewall|"
+    r"vulnerab|exploit|\bcve-|leak|exposed|rotat\w* (the |a |this )?keys?|"
+    r"\bip address|\bhostname|\bvps\b|auth bypass|security finding)",
+    re.I)
+ENV_SCAN = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                        "..", "..", "aqua-adapt", "scripts", "env-scan.py")
+GIT_TIMEOUT = 30
+GH_TIMEOUT = 20
+
+
+class StateError(Exception):
+    pass
+
+
+def today():
+    return datetime.date.today().isoformat()
+
+
+def run(cmd, cwd, timeout=GIT_TIMEOUT):
+    try:
+        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return r
+
+
+def git(root, *args):
+    r = run(["git", "-C", root] + list(args), root)
+    if r is None or r.returncode != 0:
+        return None
+    return r.stdout.strip()
+
+
+def find_root(start):
+    """The folder that holds .aqua/state.json, searching up to the git root;
+    without one, the git root; without git, start."""
+    start = os.path.abspath(start)
+    top = git(start, "rev-parse", "--show-toplevel")
+    d = start
+    while True:
+        if os.path.isfile(os.path.join(d, STATE_REL)):
+            return d
+        if top and os.path.samefile(d, top):
+            return top
+        parent = os.path.dirname(d)
+        if parent == d:
+            return top or start
+        d = parent
+
+
+def local_path(root):
+    common = git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    if common is None:
+        common = git(root, "rev-parse", "--git-common-dir")
+        if common is not None and not os.path.isabs(common):
+            common = os.path.normpath(os.path.join(root, common))
+    if common:
+        return os.path.join(common, "aqua", "local.json")
+    return os.path.join(root, PRE_GIT_REL)
+
+
+def read_json(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return None
+    except ValueError as e:
+        raise StateError("{} is not valid JSON ({}); fix it by hand".format(path, e.__class__.__name__))
+
+
+def write_json(path, data, private):
+    folder = os.path.dirname(path)
+    os.makedirs(folder, mode=0o700 if private else 0o777, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=folder, prefix=".tmp-", suffix=".json")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+            f.write("\n")
+        if private:
+            os.chmod(tmp, 0o600)
+        elif os.path.exists(path):
+            os.chmod(tmp, os.stat(path).st_mode & 0o777)
+        else:
+            os.chmod(tmp, 0o644)
+        os.replace(tmp, path)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+
+
+def empty_local():
+    return {
+        "version": LOCAL_VERSION,
+        "permissions": {p: False for p in PERMISSIONS},
+        "deploy": {"details": {}},
+        "constraints": [],
+        "forUser": [],
+        "securityDebt": [],
+        "trackerPrivate": False,
+        "decisions": [],
+        "trusted": {},
+        "visibility": {},
+    }
+
+
+def load_local(root):
+    path = local_path(root)
+    data = read_json(path)
+    if data is None:
+        return path, empty_local()
+    if not isinstance(data, dict):
+        raise StateError("{} does not hold a JSON object".format(path))
+    if data.get("version", LOCAL_VERSION) > LOCAL_VERSION:
+        raise StateError("the local store was written by a newer AQUA; update the plugin")
+    base = empty_local()
+    for k, v in base.items():
+        data.setdefault(k, v)
+    for p in PERMISSIONS:
+        data["permissions"].setdefault(p, False)
+    return path, data
+
+
+def save_local(root, path, data):
+    write_json(path, data, private=True)
+    if path.endswith(PRE_GIT_REL):
+        ignore = os.path.join(root, ".aqua", ".gitignore")
+        lines = []
+        if os.path.exists(ignore):
+            with open(ignore, encoding="utf-8") as f:
+                lines = f.read().splitlines()
+        if "local.json" not in lines:
+            with open(ignore, "a", encoding="utf-8") as f:
+                f.write("local.json\n")
+
+
+def load_state(root):
+    path = os.path.join(root, STATE_REL)
+    data = read_json(path)
+    if data is not None and not isinstance(data, dict):
+        raise StateError("{} does not hold a JSON object".format(STATE_REL))
+    return path, data
+
+
+# ---- dotted keys -------------------------------------------------------
+
+def split_key(key):
+    if not re.fullmatch(r"[A-Za-z0-9_\-]+(\.[A-Za-z0-9_\-]+)*", key or ""):
+        raise StateError("bad key: {}".format(key))
+    return key.split(".")
+
+
+def get_key(data, key):
+    cur = data
+    for part in split_key(key):
+        if isinstance(cur, list) and part.isdigit() and int(part) < len(cur):
+            cur = cur[int(part)]
+        elif isinstance(cur, dict) and part in cur:
+            cur = cur[part]
+        else:
+            raise StateError("no such key: {}".format(key))
+    return cur
+
+
+def parent_of(data, key, create):
+    parts = split_key(key)
+    cur = data
+    for part in parts[:-1]:
+        if isinstance(cur, dict):
+            if part not in cur:
+                if not create:
+                    raise StateError("no such key: {}".format(key))
+                cur[part] = {}
+            cur = cur[part]
+        elif isinstance(cur, list) and part.isdigit() and int(part) < len(cur):
+            cur = cur[int(part)]
+        else:
+            raise StateError("no such key: {}".format(key))
+    return cur, parts[-1]
+
+
+def parse_value(text):
+    try:
+        return json.loads(text)
+    except ValueError:
+        raise StateError("the value must be JSON, for example true, \"text\" or {\"id\": \"x\"}")
+
+
+def check_permission_value(key, value):
+    if key.startswith("permissions"):
+        vals = value.values() if isinstance(value, dict) else [value]
+        if any(not isinstance(v, bool) for v in vals):
+            raise StateError("permissions take true or false")
+
+
+# ---- migration ---------------------------------------------------------
+
+def is_private_decision(d):
+    if not isinstance(d, dict):
+        return False
+    if str(d.get("stage", "")).lower() == "deploy":
+        return True
+    text = " ".join(str(d.get(k, "")) for k in ("question", "answer"))
+    return bool(PRIVATE_DECISION.search(text))
+
+
+def migrate(state, local):
+    """Move local-class data from a v1 state into the local store. Returns
+    (moved field names, permissions that were true)."""
+    moved, asked = [], []
+    for (section, field), name in V1_PERMISSIONS.items():
+        block = state.get(section)
+        if isinstance(block, dict) and field in block:
+            if block.pop(field) is True:
+                asked.append(name)
+            moved.append("{}.{}".format(section, field))
+    deploy = state.get("deploy")
+    if isinstance(deploy, dict) and "details" in deploy:
+        details = deploy.pop("details")
+        if details:
+            merged = dict(details) if isinstance(details, dict) else {"v1": details}
+            merged.update(local["deploy"].get("details") or {})
+            local["deploy"]["details"] = merged
+        moved.append("deploy.details")
+    project = state.get("project")
+    if isinstance(project, dict) and "constraints" in project:
+        for c in project.pop("constraints") or []:
+            if c not in local["constraints"]:
+                local["constraints"].append(c)
+        moved.append("project.constraints")
+    adapt = state.get("adapt")
+    if isinstance(adapt, dict) and "forUser" in adapt:
+        for item in adapt.pop("forUser") or []:
+            if item not in local["forUser"]:
+                local["forUser"].append(item)
+        moved.append("adapt.forUser")
+    decisions = state.get("decisions")
+    if isinstance(decisions, list):
+        keep, private = [], []
+        for d in decisions:
+            (private if is_private_decision(d) else keep).append(d)
+        if private:
+            local["decisions"].extend(x for x in private if x not in local["decisions"])
+            state["decisions"] = keep
+            moved.append("decisions ({})".format(len(private)))
+    state["version"] = STATE_VERSION
+    return moved, asked
+
+
+def ordered(state):
+    """Keep "version" first so the committed diff stays small."""
+    out = {"version": state.get("version")}
+    out.update((k, v) for k, v in state.items() if k != "version")
+    return out
+
+
+def cmd_migrate(root, quiet=False):
+    spath, state = load_state(root)
+    if state is None:
+        if not quiet:
+            print("state: none")
+        return []
+    version = state.get("version", 1)
+    if not isinstance(version, int) or version > STATE_VERSION:
+        raise StateError("{} has version {}; this AQUA reads up to {}. Update the plugin.".format(
+            STATE_REL, version, STATE_VERSION))
+    if version == STATE_VERSION:
+        if not quiet:
+            print("state: v{}, nothing to migrate".format(STATE_VERSION))
+        return []
+    lpath, local = load_local(root)
+    moved, asked = migrate(state, local)
+    save_local(root, lpath, local)
+    write_json(spath, ordered(state), private=False)
+    lines = ["migrated: state v1 to v2; moved to the local store: {}".format(", ".join(moved) or "nothing")]
+    for name in asked:
+        lines.append("ASK permission {}: it was true in the committed state. Standing permissions now "
+                     "live only in the local store; ask the user before setting it again.".format(name))
+    if moved:
+        lines.append("note: earlier commits still hold the moved fields; `aqua-state.py history` lists them")
+    lines.append("note: commit .aqua/state.json on its own as the migration")
+    for line in lines:
+        print(line)
+    return lines
+
+
+# ---- pre-git store -----------------------------------------------------
+
+def relocate_pre_git(root):
+    old = os.path.join(root, PRE_GIT_REL)
+    new = local_path(root)
+    if os.path.abspath(old) == os.path.abspath(new) or not os.path.exists(old):
+        return None
+    if os.path.exists(new):
+        raise StateError("both {} and {} exist; merge them by hand".format(PRE_GIT_REL, new))
+    data = read_json(old)
+    write_json(new, data, private=True)
+    os.unlink(old)
+    ignore = os.path.join(root, ".aqua", ".gitignore")
+    if os.path.exists(ignore):
+        with open(ignore, encoding="utf-8") as f:
+            rest = [l for l in f.read().splitlines() if l.strip() != "local.json"]
+        if rest:
+            with open(ignore, "w", encoding="utf-8") as f:
+                f.write("\n".join(rest) + "\n")
+        else:
+            os.unlink(ignore)
+    return "moved the local store into git's folder"
+
+
+# ---- visibility --------------------------------------------------------
+
+GITHUB = re.compile(r"github\.com[:/]+([A-Za-z0-9_.\-]+)/([A-Za-z0-9_.\-]+?)(?:\.git)?/?$")
+
+
+def visibility(root, state):
+    remote_name = ((state or {}).get("git") or {}).get("remote") or "origin"
+    url = git(root, "remote", "get-url", remote_name)
+    if url is None:
+        remotes = (git(root, "remote") or "").split()
+        if not remotes:
+            return "no remote"
+        url = git(root, "remote", "get-url", remotes[0])
+    url = url or ""
+    if url.startswith(("/", "./", "../", "file://")) or re.match(r"^[A-Za-z]:[\\/]", url):
+        return "local remote"
+    m = GITHUB.search(url)
+    if not m:
+        return "unknown"
+    r = run(["gh", "repo", "view", "{}/{}".format(m.group(1), m.group(2)),
+             "--json", "visibility", "--jq", ".visibility"], root, timeout=GH_TIMEOUT)
+    if r is None or r.returncode != 0:
+        return "unknown"
+    v = r.stdout.strip().lower()
+    return v if v in ("public", "private", "internal") else "unknown"
+
+
+# ---- trust -------------------------------------------------------------
+
+def sha256_file(path):
+    try:
+        with open(path, "rb") as f:
+            return hashlib.sha256(f.read()).hexdigest()
+    except FileNotFoundError:
+        return None
+
+
+def snapshot(root, state):
+    state = state or {}
+    commands = state.get("commands") if isinstance(state.get("commands"), dict) else {}
+    check_env = state.get("checkEnv") if isinstance(state.get("checkEnv"), dict) else {}
+    return {
+        "commands": {k: v for k, v in commands.items() if isinstance(v, str)},
+        "checkEnv": sorted(k for k in check_env if k != "CI"),
+        "aquaMd": sha256_file(os.path.join(root, AQUA_MD_REL)),
+    }
+
+
+def trust_report(root, state, trusted):
+    now = snapshot(root, state)
+    if not trusted:
+        named = sorted(k for k, v in now["commands"].items() if v)
+        if not named and not now["aquaMd"]:
+            return []
+        return ["ASK trust new: this clone has not trusted this project's commands yet. Show the user "
+                "{}, then run `aqua-state.py trust` after a yes.".format(" and ".join(
+                    (["commands " + ", ".join(named)] if named else []) +
+                    ([".aqua/AQUA.md"] if now["aquaMd"] else [])))]
+    out = []
+    old = trusted.get("commands", {})
+    changed = sorted(k for k in set(old) | set(now["commands"])
+                     if old.get(k, "") != now["commands"].get(k, ""))
+    if changed:
+        out.append("ASK trust commands changed: {}. Show the user the old and new command for each "
+                   "and run none of them before a yes.".format(", ".join(changed)))
+    dropped = sorted(set(trusted.get("checkEnv", [])) - set(now["checkEnv"]))
+    if dropped:
+        out.append("ASK trust checkEnv dropped: {}. These keys stay blank until the user agrees "
+                   "to unblank them.".format(", ".join(dropped)))
+    if trusted.get("aquaMd") != now["aquaMd"]:
+        out.append("ASK trust .aqua/AQUA.md changed since this clone trusted it. Show the user "
+                   "`git diff` of it before following it.")
+    return out
+
+
+def blank_keys(root, state, local):
+    keys = set()
+    check_env = (state or {}).get("checkEnv")
+    if isinstance(check_env, dict):
+        keys.update(k for k in check_env if k != "CI")
+    keys.update((local.get("trusted") or {}).get("checkEnv", []))
+    if os.path.isfile(ENV_SCAN):
+        r = run([sys.executable, ENV_SCAN, root], root, timeout=120)
+        if r is not None and r.returncode == 0:
+            for line in r.stdout.splitlines():
+                line = line.strip()
+                if line.startswith("blank for checks:"):
+                    rest = line.split(":", 1)[1].strip()
+                    if rest != "none":
+                        keys.update(k.strip() for k in rest.split(",") if k.strip())
+    return sorted(k for k in keys if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", k))
+
+
+# ---- history -----------------------------------------------------------
+
+def misplaced_fields(state):
+    """Fields a version 2 state file must not hold: permissions and
+    local-class data. Names only."""
+    out = private_fields(state)
+    for key in ("permissions", "securityDebt", "trusted", "trackerPrivate"):
+        if key in state:
+            out.append(key)
+    for (section, field), _ in V1_PERMISSIONS.items():
+        name = "{}.{}".format(section, field)
+        if field in (state.get(section) or {}) and name not in out:
+            out.append(name)
+    return [f for f in out if not f.startswith("decisions")]
+
+
+def private_fields(state):
+    """Names of local-class fields with content in a state object."""
+    if not isinstance(state, dict):
+        return []
+    out = []
+    for (section, field), _ in V1_PERMISSIONS.items():
+        if ((state.get(section) or {}).get(field)) is True:
+            out.append("{}.{}".format(section, field))
+    if (state.get("deploy") or {}).get("details"):
+        out.append("deploy.details")
+    if (state.get("project") or {}).get("constraints"):
+        out.append("project.constraints")
+    if (state.get("adapt") or {}).get("forUser"):
+        out.append("adapt.forUser")
+    n = sum(1 for d in state.get("decisions") or [] if is_private_decision(d))
+    if n:
+        out.append("decisions ({})".format(n))
+    return out
+
+
+def cmd_history(root):
+    if git(root, "rev-parse", "--git-dir") is None:
+        print("history: no git repository")
+        return
+    revs = git(root, "log", "--all", "--format=%H", "--", STATE_REL) or ""
+    found = 0
+    for rev in revs.split():
+        blob = git(root, "show", "{}:{}".format(rev, STATE_REL.replace(os.sep, "/")))
+        try:
+            fields = private_fields(json.loads(blob)) if blob else []
+        except ValueError:
+            fields = ["(not valid JSON)"]
+        if fields:
+            found += 1
+            print("{} {}: {}".format(rev[:12], STATE_REL, ", ".join(fields)))
+    docs = git(root, "log", "--all", "--format=%H", "--", "docs/aqua.md") or ""
+    for rev in docs.split():
+        print("{} docs/aqua.md: written from decisions; review it".format(rev[:12]))
+        found += 1
+    if not found:
+        print("history: no commit holds local-class data")
+
+
+# ---- commands ----------------------------------------------------------
+
+def cmd_preflight(root):
+    lines = []
+    moved = relocate_pre_git(root)
+    if moved:
+        print("local: " + moved)
+    _, state = load_state(root)
+    if state is None:
+        print("state: none")
+    else:
+        if state.get("version", 1) != STATE_VERSION:
+            cmd_migrate(root)
+            _, state = load_state(root)
+        else:
+            print("state: v{}".format(STATE_VERSION))
+            bad = misplaced_fields(state)
+            if bad:
+                print("ALERT state: .aqua/state.json holds {}. A committed file grants nothing and must "
+                      "not hold these; tell the user, ignore them and remove them in a commit after a "
+                      "yes.".format(", ".join(bad)))
+    lpath, local = load_local(root)
+    vis = visibility(root, state)
+    prev = (local.get("visibility") or {}).get("value")
+    shown = vis + (" (treated as public)" if vis == "unknown" else "")
+    print("visibility: " + shown)
+    if prev in ("private", "internal") and vis in ("public", "unknown") and vis != prev:
+        print("ALERT visibility: the repository was {} and is now {}. Everything committed is "
+              "readable by others; run `aqua-state.py history` and tell the user what it lists.".format(prev, vis))
+    local["visibility"] = {"value": vis, "checked": today()}
+    for line in trust_report(root, state, local.get("trusted")):
+        print(line)
+    keys = blank_keys(root, state, local)
+    print("checkEnv: " + (" ".join(keys) if keys else "none"))
+    perms = [p for p in PERMISSIONS if local["permissions"].get(p) is True]
+    print("permissions: " + (", ".join(perms) if perms else "none"))
+    if state is not None or os.path.exists(lpath):
+        save_local(root, lpath, local)
+    print("ok")
+    return lines
+
+
+def cmd_trust(root):
+    _, state = load_state(root)
+    lpath, local = load_local(root)
+    snap = snapshot(root, state)
+    snap["date"] = today()
+    local["trusted"] = snap
+    save_local(root, lpath, local)
+    print("trusted: commands {}; checkEnv {}; .aqua/AQUA.md {}".format(
+        ", ".join(sorted(k for k, v in snap["commands"].items() if v)) or "none",
+        " ".join(snap["checkEnv"]) or "none",
+        "recorded" if snap["aquaMd"] else "absent"))
+
+
+def cmd_local(root, args):
+    if not args:
+        raise StateError("local needs get, set, add, update or del")
+    op, rest = args[0], args[1:]
+    lpath, local = load_local(root)
+    if op == "get":
+        if len(rest) > 1:
+            raise StateError("usage: local get [KEY]")
+        print(json.dumps(get_key(local, rest[0]) if rest else local, indent=2, ensure_ascii=False))
+        return
+    if op == "set" and len(rest) == 2:
+        value = parse_value(rest[1])
+        check_permission_value(rest[0], value)
+        parent, last = parent_of(local, rest[0], create=True)
+        if not isinstance(parent, dict):
+            raise StateError("cannot set {}".format(rest[0]))
+        parent[last] = value
+    elif op == "add" and len(rest) == 2:
+        value = parse_value(rest[1])
+        parent, last = parent_of(local, rest[0], create=True)
+        lst = parent.setdefault(last, []) if isinstance(parent, dict) else None
+        if not isinstance(lst, list):
+            raise StateError("{} is not a list".format(rest[0]))
+        if isinstance(value, dict) and "id" in value and any(
+                isinstance(x, dict) and x.get("id") == value["id"] for x in lst):
+            raise StateError("an item with id {} exists; use local update".format(value["id"]))
+        lst.append(value)
+    elif op == "update" and len(rest) == 3:
+        value = parse_value(rest[2])
+        if not isinstance(value, dict):
+            raise StateError("update takes a JSON object")
+        lst = get_key(local, rest[0])
+        items = [x for x in lst if isinstance(x, dict) and str(x.get("id")) == rest[1]] if isinstance(lst, list) else []
+        if not items:
+            raise StateError("no item with id {} in {}".format(rest[1], rest[0]))
+        items[0].update(value)
+    elif op == "del" and len(rest) == 1:
+        parent, last = parent_of(local, rest[0], create=False)
+        if isinstance(parent, dict) and last in parent:
+            del parent[last]
+        else:
+            raise StateError("no such key: {}".format(rest[0]))
+    else:
+        raise StateError("usage: local set KEY JSON | add KEY JSON | update KEY ID JSON | del KEY")
+    save_local(root, lpath, local)
+    print("local: {} {}".format(op, rest[0]))
+
+
+def main(argv):
+    root = None
+    if len(argv) >= 2 and argv[0] == "--root":
+        root, argv = argv[1], argv[2:]
+    if not argv or argv[0] in ("-h", "--help", "help"):
+        print(__doc__.strip())
+        return 0
+    root = find_root(root or os.getcwd())
+    cmd, args = argv[0], argv[1:]
+    try:
+        if cmd == "path" and not args:
+            print(local_path(root))
+        elif cmd == "preflight" and not args:
+            cmd_preflight(root)
+        elif cmd == "trust" and not args:
+            cmd_trust(root)
+        elif cmd == "env" and not args:
+            _, state = load_state(root)
+            _, local = load_local(root)
+            print(" ".join(blank_keys(root, state, local)))
+        elif cmd == "local":
+            cmd_local(root, args)
+        elif cmd == "migrate" and not args:
+            cmd_migrate(root)
+        elif cmd == "history" and not args:
+            cmd_history(root)
+        else:
+            raise StateError("unknown command; run with --help")
+    except StateError as e:
+        print("aqua-state: {}".format(e), file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

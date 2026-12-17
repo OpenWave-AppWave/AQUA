@@ -6,6 +6,8 @@ description: >
   hosting accounts so the setup can be done for the user. Use after
   aqua-discover, or when the user wants to change how an AQUA project is
   containerized or deployed.
+allowed-tools:
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/aqua-state.py" *)
 ---
 
 # AQUA stage 2: containerization and deployment
@@ -94,6 +96,10 @@ connected.
 Do not generate Dockerfiles or pipeline files here. The repo does not exist
 yet. Stage 3 creates them from these decisions.
 
-Write `deploy` to the state file (including `secretNames`, never values), add
-the answers to `decisions`, set `stages.deploy` to `done` or `skipped`, give a
-short summary and continue to `aqua-init`.
+Write `deploy` to the state file: `containerized`, `target` (the kind of
+host, such as `vps` or `fly`), `environments`, `secretsFile` and
+`secretNames`, never values. Everything more specific (provider account,
+region, host names, IPs, domains, registry, budget, access) goes to
+`local.deploy.details` through `aqua-state.py` (see `state.md`), and the
+answers of this stage go to `local.decisions`. Set `stages.deploy` to `done`
+or `skipped`, give a short summary and continue to `aqua-init`.

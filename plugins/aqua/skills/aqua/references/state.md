@@ -1,20 +1,24 @@
-# `.aqua/state.json`
+# `.aqua/state.json` and the local store
 
-One file per project, at the repository root, committed to git. It holds
-decisions and progress. It never holds secrets, only the names of the
-environment variables that carry them.
+AQUA keeps two files. `.aqua/state.json` sits at the repository root and is
+committed: it holds what the whole team shares, decisions and progress.
+Anyone who can read the repository can read it, and anyone who can push can
+change it. So it never holds secrets, hosts, access details, open security
+findings or permissions. Those live in the local store (below), which stays
+on this machine.
+
+## `.aqua/state.json` (version 2)
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "language": "pl",
   "project": {
     "name": "",
     "goal": "",
     "problem": "",
     "users": "",
-    "type": "web | api | cli | mobile | desktop | library | data | other",
-    "constraints": []
+    "type": "web | api | cli | mobile | desktop | library | data | other"
   },
   "stack": {
     "status": "proposed | final",
@@ -25,13 +29,11 @@ environment variables that carry them.
     "containerized": true,
     "target": "",
     "environments": ["local", "production"],
-    "details": {},
     "secretsFile": ".env",
-    "secretNames": [],
-    "autoDeploy": false
+    "secretNames": []
   },
   "git": {
-    "remote": "", "defaultBranch": "main", "autoPush": false,
+    "remote": "", "defaultBranch": "main",
     "landing": "direct | pr",
     "conventions": ""
   },
@@ -49,8 +51,7 @@ environment variables that carry them.
     "date": "YYYY-MM-DD",
     "branch": "aqua/adapt",
     "who": "me | team",
-    "import": "",
-    "forUser": []
+    "import": ""
   },
   "toolkit": { "packages": [], "skills": [], "plugins": [], "mcp": [] },
   "agents": [
@@ -59,7 +60,6 @@ environment variables that carry them.
   "tracker": {
     "type": "none | jira | trello",
     "project": "",
-    "autoSync": false,
     "map": {}
   },
   "stages": {
@@ -140,3 +140,108 @@ Notes:
 - `tracker.map` links feature ids and task ids to tracker issue keys so a
   re-run updates issues instead of duplicating them.
 - Keep `decisions` append-only. When a decision is revised, add a new entry.
+  Decisions of the deploy stage, and any that name a host, an account,
+  access, a secret or a security weakness, go to `local.decisions`
+  instead.
+
+## The local store
+
+`<git common dir>/aqua/local.json`, one per clone and shared by its
+worktrees. Git never sees it, so it is never committed, pushed or shown
+in a pull request. Before `git init` it is `.aqua/local.json`, ignored by
+`.aqua/.gitignore`, and `preflight` moves it into git's folder after
+`git init`. A teammate's clone has its own store: AQUA asks them again for
+what it needs.
+
+Skills write `local.<key>` for a key in this store. Read and write it only
+through `scripts/aqua-state.py` in this skill's directory, as its own
+command (from another stage skill: `"${CLAUDE_SKILL_DIR}/../aqua/scripts/aqua-state.py"`):
+
+```text
+aqua-state.py local get [KEY]
+aqua-state.py local set KEY JSON         # local set permissions.autoPush true
+aqua-state.py local add KEY JSON         # local add forUser '"Rotate the key in ..."'
+aqua-state.py local update KEY ID JSON   # local update securityDebt s3 '{"status":"fixed"}'
+aqua-state.py local del KEY
+```
+
+Never print a value from it into a tracked file, a commit, a pull request,
+an issue, a tracker or `docs/aqua.md`.
+
+```json
+{
+  "version": 1,
+  "permissions": { "autoPush": false, "autoSync": false, "autoDeploy": false },
+  "deploy": { "details": {} },
+  "constraints": [],
+  "forUser": [],
+  "securityDebt": [
+    { "id": "", "found": "YYYY-MM-DD", "where": "", "kind": "",
+      "severity": "high | medium | low", "action": "",
+      "channel": "local | advisory | private-tracker",
+      "status": "open | fixed | accepted" }
+  ],
+  "trackerPrivate": false,
+  "decisions": [],
+  "trusted": { "commands": {}, "checkEnv": [], "aquaMd": "<sha256>", "date": "" },
+  "visibility": { "value": "public | private | internal | unknown | no remote", "checked": "" }
+}
+```
+
+- `permissions` are the standing permissions: `autoPush` to push without
+  asking, `autoSync` to write to the tracker, `autoDeploy` to deploy. Each
+  is set only after the user's yes in this session, and only here. A
+  permission written anywhere else, the state file included, grants
+  nothing.
+- `deploy.details` holds what the deploy stage learned about hosts,
+  accounts, regions and access. `constraints` holds the project's limits
+  (budget, hosting, compliance). `forUser` lists actions only the user can
+  take, such as rotating a committed key. `securityDebt` holds security
+  findings that are not fixed yet (see `security-stack.md`).
+- `trusted` and `visibility` are written by `aqua-state.py`; skills do not
+  set them.
+
+## Preflight, trust and migration
+
+Every run of `/aqua` starts with `aqua-state.py preflight`, before any
+stage and before any project command. It prints one line per fact:
+
+- `state:` the state file version, or `none`.
+- `migrated:` a version 1 state file was migrated: the fields that moved to
+  the local store are named, and `.aqua/state.json` is rewritten as
+  version 2. Commit that file on its own, following `git.landing`, as
+  `chore: move local AQUA data out of the state file`. The moved values are
+  still in earlier commits; `aqua-state.py history` lists those commits by
+  field name. Tell the user, and that rotating what was exposed is theirs to
+  do (add it to `local.forUser`).
+- `visibility:` the repository's visibility: `public`, `private`,
+  `internal`, `local remote`, `no remote` or `unknown`, which counts as
+  public.
+- `checkEnv:` the keys every project command runs with blanked: the union
+  of the committed `checkEnv`, the keys this clone trusted, and env-scan's
+  `blank for checks` line. Use this list, not the committed one alone.
+- `permissions:` the standing permissions that are on.
+
+Lines that start with `ASK` or `ALERT` come before everything else:
+
+- `ASK permission <name>`: version 1 kept this permission in the state file.
+  It was not carried over. Ask whether to turn it on; set it only on a yes.
+- `ASK trust new`: this clone has not trusted the project's commands yet.
+- `ASK trust commands changed`: a command in `commands` differs from what
+  this clone trusted.
+- `ASK trust checkEnv dropped`: keys were removed from `checkEnv`. They stay
+  blank until the user agrees.
+- `ASK trust .aqua/AQUA.md changed`.
+- `ALERT visibility`: the repository was private and is now public or
+  unknown. Run `aqua-state.py history` and tell the user what it lists.
+- `ALERT state`: the committed state file holds permissions or local data
+  (named, never shown). Ignore them, tell the user, and remove them in a
+  commit after a yes.
+
+For each `ASK trust` line, show the user the commands (old and new), the
+dropped keys or `git diff .aqua/AQUA.md`, and run no project command before
+a yes. Then run `aqua-state.py trust`. When AQUA itself writes `commands`,
+`checkEnv` or `.aqua/AQUA.md` from the user's answers, it runs
+`aqua-state.py trust` right after, since the user has just seen them. A
+state file with a higher version than 2 stops the run: the plugin needs an
+update.

@@ -5,6 +5,8 @@ description: >
   was actually decided and built: CLAUDE.md, AGENTS.md, README and the
   workflow notes. Use at the end of an AQUA setup or feature batch, and
   whenever conventions, commands, agents or architecture changed.
+allowed-tools:
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/aqua-state.py" *)
 ---
 
 # AQUA stage 7: finalize
@@ -22,7 +24,8 @@ time, and never touch another tool's block.
 
 **Adapted project** (`adapt` in the state): AQUA's instructions live in
 `.aqua/AQUA.md`, imported by one line from CLAUDE.md or CLAUDE.local.md.
-Update that file from `../aqua-adapt/templates/AQUA.md`, and leave
+Update that file from `../aqua-adapt/templates/AQUA.md`, run
+`aqua-state.py trust` after the user has seen the change, and leave
 CLAUDE.md, AGENTS.md, README and `docs/aqua.md` alone unless the user asks
 for them. Then run the check below.
 

@@ -14,7 +14,7 @@ git already ignores it, add it to the repository's own exclude file, so
 the team's `.gitignore` stays as it is:
 `echo CLAUDE.local.md >> "$(git rev-parse --git-path info/exclude)"`.
 Claude Code asks before writing under `.git/`. If the user declines, the
-command goes into `adapt.forUser` now, before the last commit.
+command goes into `local.forUser` now, before the last commit.
 
 ## 4. Land it
 
@@ -50,7 +50,7 @@ Then:
 
 As its own message. One line per part, the checks with
 their status and, for known failures, what fails; the keys `checkEnv`
-blanks (or that none are); what was added; the queue; `adapt.forUser`.
+blanks (or that none are); what was added; the queue; `local.forUser`.
 It ends with:
 
 - **Undo**, as the exact commands for this run, naming exact paths,
