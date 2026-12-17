@@ -106,7 +106,7 @@ The full path needs the `speckit-*` skills described in [Spec Kit](/docs/concept
 
 ### 3.1 Research
 
-Before proposing anything, AQUA researches how to do the feature well, through the `researcher` agent or parallel research threads. It looks at:
+Before proposing anything, AQUA researches how to do the feature well, through the `researcher` agent or parallel research threads. The `researcher` agent has web tools only, so AQUA reads your code itself and passes on the facts the research needs, leaving out secret values, host names and customer data. It looks at:
 
 - how this kind of feature is built properly: established patterns, the framework's recommended way, known pitfalls
 - what already exists in the codebase to reuse

@@ -57,7 +57,7 @@ If the project has a `security-reviewer` agent, created in the [Agents stage](/d
 - The Trail of Bits `semgrep` skill asks you to approve its scan plan, and a subagent cannot ask you anything.
 - `/security-review` is the independent second pass, so it does not run in the agent that did the first.
 
-The security reviewer does not edit source files. It reports each finding with its severity, file and line, how it could be exploited and the fix, and ends with a verdict: pass, or blocked with the list of high and critical findings.
+The security reviewer does not edit source files. It reports each finding with its severity, file and line, how it could be exploited and the fix, and ends with a verdict: pass, or blocked with the list of high and critical findings. The findings go only into its reply to the main session, never into a file, issue, pull request or tracker.
 
 ### When `/security-review` cannot run
 

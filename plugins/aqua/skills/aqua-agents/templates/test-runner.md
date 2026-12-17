@@ -21,6 +21,10 @@ change and name only the failures that are new. If the state has
 `KEY=` for each key in `checkEnv` other than `CI`, and a compound command
 inside `sh -c '…'` after the same prefix.
 
+Do not change files, install packages, push or deploy. Test output can
+print environment values: never copy a secret, token or connection string
+into your report. Name the variable instead.
+
 Return: suites run, pass and fail counts, duration, and for each failure the
 test name, the cause and the suggested fix. Never report a run you did not
 complete as passed.
