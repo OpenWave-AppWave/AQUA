@@ -23,7 +23,7 @@ Do przejęcia projektu potrzebujesz Gita, Pythona 3 i basha oraz [uv](https://do
 
 `/aqua` zaczyna etap Adapt, gdy folder zawiera kod (pliki źródłowe albo manifest paczki, tutaj lub poziom niżej), a nie ma w nim `.aqua/state.json`. Możesz też poprosić zwykłymi słowami, na przykład „dodaj AQUA do tego repozytorium”.
 
-Jeśli zaczniesz w podfolderze, AQUA obejmie całe repozytorium i zapisze plik stanu w katalogu głównym gita. Gdy plik stanu już istnieje, ale nie ma w nim bloku `adapt`, projekt zbudowała sama AQUA i `/aqua` uruchamia zwykłe etapy.
+Jeśli zaczniesz w podfolderze, AQUA obejmie całe repozytorium i zapisze plik stanu w katalogu głównym gita. Gdy plik stanu już istnieje, ale nie ma w nim bloku `adapt`, projekt zbudowała sama AQUA i `/aqua` uruchamia zwykłe etapy. Wyjątkiem jest projekt skonfigurowany ręcznie z kopii skilli AQUA. Opis jest niżej, w sekcji „Przypadki szczególne”.
 
 ## Pięć kroków
 
@@ -205,6 +205,13 @@ Uruchom `/aqua` w folderze, w którym leżą oba repozytoria. AQUA da ci wybór:
 AQUA znajduje każdą aplikację i pakiet z własnym manifestem, razem z rolą (web, api, worker, shared, infra), i zapisuje je jako części jednego projektu. Polecenia dla kilku części korzystają z runnera twojego projektu, na przykład narzędzia do workspace’ów albo celu w Makefile.
 
 Cache Turborepo trafia do tymczasowej kopii, więc twój `.turbo/` zostaje nietknięty. Repozytorium zagnieżdżone w twoim, którego twoje nie śledzi, AQUA zostawia w spokoju i wymienia w przeglądzie.
+</Accordion>
+<Accordion title="Projekt skonfigurowany ręcznie przed wtyczką">
+Niektóre zespoły skopiowały skille AQUA do `.claude/skills/`, zanim powstała wtyczka. `/aqua` zauważa takie kopie, także gdy projekt ma już plik stanu, i proponuje przejęcie projektu.
+
+Przejęcie to adapt, który zachowuje to, co zespół już ustalił. Decyzje, historia funkcji, powiązania z trackerem, ustawienia wdrożenia i konwencje gałęzi przechodzą bez zmian, a etapy zakończone zostają zakończone. AQUA pokazuje, czym każda kopia różni się od wtyczki, uruchamia twoje kontrole jak przy każdym przejęciu i wypisuje wszystko w planie zmian.
+
+Po twoim „tak”, na gałęzi `aqua/adapt`, usuwa tylko kopie o nazwach skilli samej AQUA. Twoje inne skille i agenci, `.specify/`, konstytucja i specyfikacje zostają. Cofnięcie zmian przywraca kopie. Jeśli zasady zespołu zabraniają zmiany, którą AQUA by zrobiła, na przykład zapisu w `.claude/settings.json`, AQUA ją pomija i podaje ci dokładny krok do wykonania.
 </Accordion>
 <Accordion title="Testy już padają">
 Padające kontrole trafiają do zapisu jako znane błędy, z nazwami padających testów. Możesz je najpierw naprawić (trafią na początek kolejki jako małe zmiany) albo zostawić. Zostawione są tolerowane, a nowe błędy dalej blokują funkcję.

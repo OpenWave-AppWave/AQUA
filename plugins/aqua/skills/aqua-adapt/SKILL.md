@@ -135,8 +135,37 @@ Then the first case that applies:
     does. Do not run again.
   - No state file: the run stopped before its first commit, so the branch
     holds nothing. Delete it (`git branch -D aqua/adapt`) and start fresh.
+- **Preflight printed `ALERT copies`.** The project was set up by hand
+  from copies of AQUA's skills in `.claude/skills/`. Take it over as
+  below, with or without a state file.
 - **The state file exists without `adapt`.** AQUA built this project. Say
   so and hand back to `aqua`.
+
+### Taking over a setup made by hand
+
+Run sections 1 to 6 as usual, with these differences:
+
+- **Survey.** Read the state file the copies left, as preflight migrated
+  it. For each copy, say in one line how it differs from the plugin's skill
+  of the same name (`diff -rq`): the copies are replaced, not merged.
+- **Run plan.** Commands are found and run as in any adapt. Where the old
+  state names a different command, show both.
+- **Carried over**, each named in the Change plan: `language`, `project`,
+  `stack`, `deploy` without what belongs in the local store, `git.landing`
+  and `git.conventions` (a branch model the team follows goes there),
+  `agents`, `toolkit`, `tracker` with its `map`, `decisions` and
+  `features` (queue, history, `largeSinceE2E`, `lastE2E`). Stages the old
+  state marks `done` stay `done`; discover, deploy and init become
+  `skipped: adapted`; toolkit and agents without a status are asked about,
+  as `pending` or `skipped: later`.
+- **Removed** on `aqua/adapt`: only the copies preflight named
+  (`.claude/skills/<name>`). Other skills, agents, `.specify/`, the
+  constitution and the specs stay. `adapt.import` records
+  `took over a setup made by hand; removed copies: <names>`, so undo
+  restores them.
+- Team rules win here too. When the team's instructions forbid AQUA a
+  change it would make, such as writing `.claude/settings.json`, skip it
+  and put the exact step in `local.forUser`.
 
 ## 1. Where AQUA starts
 

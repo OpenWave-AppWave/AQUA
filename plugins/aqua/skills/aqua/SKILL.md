@@ -27,7 +27,9 @@ Then run `"${CLAUDE_SKILL_DIR}/scripts/aqua-state.py" preflight` as its own
 command (without python3:
 `uv run --no-project python "${CLAUDE_SKILL_DIR}/scripts/aqua-state.py" preflight`)
 and settle its `ASK` and `ALERT` lines with the user before routing, as
-`state.md` describes. With `status`, only report them.
+`state.md` describes. With `status`, only report them. `ALERT copies` means
+the project was set up by hand from copies of AQUA's skills: route to
+`aqua-adapt`, which takes it over, whatever the state file says.
 
 ## Stages
 

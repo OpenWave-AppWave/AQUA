@@ -334,3 +334,29 @@ class Visibility(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LocalCopies(unittest.TestCase):
+    def skill(self, repo, name, text="---\nname: x\n---\n"):
+        d = os.path.join(repo.dir, ".claude", "skills", name)
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "SKILL.md"), "w") as f:
+            f.write(text)
+
+    def test_copies_of_aqua_skills_are_named(self):
+        repo = Repo(v2())
+        self.addCleanup(repo.close)
+        self.skill(repo, "aqua")
+        self.skill(repo, "aqua-feature")
+        self.skill(repo, "speckit-plan")
+        out = repo.run("preflight").stdout
+        line = [l for l in out.splitlines() if l.startswith("ALERT copies")]
+        self.assertEqual(len(line), 1, out)
+        self.assertIn("(aqua, aqua-feature)", line[0])
+        self.assertNotIn("speckit", line[0])
+
+    def test_no_alert_without_copies(self):
+        repo = Repo(v2())
+        self.addCleanup(repo.close)
+        self.skill(repo, "speckit-plan")
+        self.assertNotIn("ALERT copies", repo.run("preflight").stdout)

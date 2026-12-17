@@ -9,8 +9,10 @@ Usage: python3 aqua-state.py [--root DIR] <command> [args]
                          moves a pre-git local store into git, checks the
                          repository's visibility and compares the committed
                          commands, checkEnv and .aqua/AQUA.md with what this
-                         clone last trusted. Lines that start with ASK need
-                         the user's answer before any project command runs.
+                         clone last trusted, and looks for copies of
+                         AQUA's skills in .claude/skills. Lines that start
+                         with ASK need the user's answer before any project
+                         command runs.
   trust                  Record the committed commands, checkEnv keys and
                          .aqua/AQUA.md as trusted by this clone.
   env                    Print the keys every project command runs with
@@ -524,6 +526,21 @@ def cmd_history(root):
         print("history: no commit holds local-class data")
 
 
+# ---- local copies of AQUA's skills ---------------------------------------
+
+def local_copies(root):
+    """Names of AQUA's skills that the project also holds as its own copies
+    in .claude/skills, the trace of a setup made by hand before the plugin."""
+    skills = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    try:
+        names = sorted(n for n in os.listdir(skills)
+                       if os.path.isfile(os.path.join(skills, n, "SKILL.md")))
+    except OSError:
+        return []
+    return [n for n in names
+            if os.path.isfile(os.path.join(root, ".claude", "skills", n, "SKILL.md"))]
+
+
 # ---- commands ----------------------------------------------------------
 
 def cmd_preflight(root):
@@ -554,6 +571,11 @@ def cmd_preflight(root):
         print("ALERT visibility: the repository was {} and is now {}. Everything committed is "
               "readable by others; run `aqua-state.py history` and tell the user what it lists.".format(prev, vis))
     local["visibility"] = {"value": vis, "checked": today()}
+    copies = local_copies(root)
+    if copies:
+        print("ALERT copies: .claude/skills holds copies of AQUA's skills ({}), from a setup made "
+              "by hand. They can differ from the plugin. aqua-adapt takes the project over and "
+              "removes only these copies.".format(", ".join(copies)))
     for line in trust_report(root, state, local.get("trusted")):
         print(line)
     keys = blank_keys(root, state, local)

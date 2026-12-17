@@ -23,7 +23,7 @@ Adapting needs Git, Python 3 and bash, and [uv](https://docs.astral.sh/uv/) for 
 
 `/aqua` starts the Adapt stage when the folder holds code (source files or a package manifest, here or one folder down) and there is no `.aqua/state.json`. You can also ask in plain words, for example "add AQUA to this repo".
 
-If you start in a subfolder, AQUA covers the whole repository and puts its state file at the git root. If a state file already exists and has no `adapt` block, AQUA built the project itself, and `/aqua` runs the normal stages instead.
+If you start in a subfolder, AQUA covers the whole repository and puts its state file at the git root. If a state file already exists and has no `adapt` block, AQUA built the project itself, and `/aqua` runs the normal stages instead. The exception is a project set up by hand from copies of AQUA's skills: see [Set up by hand before the plugin](#special-cases).
 
 ## The five steps
 
@@ -205,6 +205,13 @@ Run `/aqua` in the folder that holds both repositories. AQUA offers two choices:
 AQUA finds each app or package with its own manifest, with its role (web, api, worker, shared, infra), and records them as parts of one project. Commands for several parts use your project's own runner, such as a workspace tool or a Makefile target.
 
 Turborepo's cache is pointed into the temporary copy, so your own `.turbo/` stays untouched. A repository nested inside yours and not tracked by it is left alone and named in the survey.
+</Accordion>
+<Accordion title="Set up by hand before the plugin">
+Some teams copied AQUA's skills into `.claude/skills/` before the plugin existed. `/aqua` notices those copies, even when the project already has a state file, and offers to take the project over.
+
+A takeover is an adapt that keeps what the team already decided. Your decisions, feature history, tracker links, deploy settings and branch conventions carry over, and stages that were done stay done. AQUA tells you how each copy differs from the plugin, runs your checks as in any adapt, and shows everything in the change plan.
+
+After your yes, on the `aqua/adapt` branch, it removes only the copies that have the names of AQUA's own skills. Your other skills and agents, `.specify/`, the constitution and the specs stay. Undo puts the copies back. If your team's rules forbid a change AQUA would make, such as writing `.claude/settings.json`, AQUA skips it and tells you the exact step.
 </Accordion>
 <Accordion title="Tests already fail">
 Failing checks are recorded as known failures, with the failing test names. You choose to fix them first, queued at the top as small changes, or to leave them. Left alone, they are tolerated, and new failures still block a feature.
