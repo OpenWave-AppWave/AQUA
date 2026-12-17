@@ -20,18 +20,37 @@ The third-party skills, plugins and packages that AQUA recommends belong to thei
 
 ## Dependencies
 
-- The plugin has no package dependencies. `env-scan.py` uses only the Python standard library and `join-repos.sh` is plain bash, so there is nothing for `npm audit` or a similar tool to check.
+- The plugin has no package dependencies. Its scripts use only the Python 3 standard library and plain bash, so there is nothing for `npm audit` or a similar tool to check.
 - The website in `site/` is not part of the plugin and is not installed with it. Its npm dependencies are checked with `npm audit` in CI, and Dependabot proposes updates.
-- Tools that AQUA installs in your project at your request, through `npx`, `uvx` or a package manager, are outside both checks. AQUA names each one and its source repository before it installs it. Report a problem in such a tool to its own repository.
+- Tools that AQUA runs from the network run at pinned releases: GitHub Spec Kit, `git-filter-repo` and the `skills` CLI. CI fails if a skill names one without an exact version. Tools AQUA installs in your project at your request are named with their source repository before you approve them. Report a problem in such a tool to its own repository.
+- Each release is pinned in the marketplace to its tag and commit, so installing or updating AQUA gets exactly the reviewed release, never unreleased work.
 
 ## What AQUA does on your machine
 
-- AQUA is a set of Markdown instructions for Claude Code, plus two scripts used by the `aqua-adapt` stage. It collects no usage data and sends no telemetry.
-- The scripts are in `plugins/aqua/skills/aqua-adapt/scripts/` and run locally:
-  - `env-scan.py` reads the project's env files (`.env`, `.env.*`, `*.env`, `.envrc`), `.mcp.json`, `.npmrc`, `.yarnrc.yml` and `.pypirc`, and the environment variables of the shell it runs in. It prints key names, host names, whether git tracks each file and what kind of value each key holds, plus the command that starts each local MCP server in `.mcp.json`. It never prints values or secrets, and it makes no network calls. Run directly, this one command is pre-approved by `aqua-adapt` for the turn the skill loads in, so Claude Code does not ask then. The `uv run` fallback for machines without `python3` is not pre-approved, and Claude Code asks before it runs.
-  - `join-repos.sh` runs only when you choose to join several repositories that sit in one folder. It builds the joined repository in a new folder and never modifies the originals. AQUA asks before the build and again before the swap, which moves the originals to `<folder>-before-aqua/`. It runs `git-filter-repo` through `uvx`, which downloads it when it is not cached.
-- AQUA searches the web during its research stages. Content found online is input for a recommendation that you approve.
-- AQUA proposes third-party skills, plugins and packages. It reads their source first, names the repository, and installs only what you approve, from the original repository. It runs GitHub Spec Kit through `uvx` at a pinned release.
-- When adapting an existing project, AQUA runs the project's own checks (install, tests, lint, build) in a temporary copy of the default branch, after you approve the run plan. Keys that `env-scan.py` finds pointing at a remote host or holding a known token are blanked for those checks. Scripts that deploy, publish, release, migrate, seed or reset data are never run while adapting.
-- AQUA asks for access to hosting accounts. It prefers a CLI login that you run yourself, then a gitignored env file. A key pasted into the chat is the last resort. It never writes a secret to a tracked file, a commit, the state file or a tracker issue.
-- Pushing, deploying, creating tracker issues and creating billable resources need your go-ahead. A standing permission you record in `.aqua/state.json` (`git.autoPush`, `tracker.autoSync`, `deploy.autoDeploy`) counts as that go-ahead for the action it names and nothing wider.
+AQUA is a set of Markdown instructions for Claude Code, a few local scripts and one hook. It collects no usage data and sends no telemetry.
+
+**What AQUA keeps, and where.**
+
+- `.aqua/state.json` is committed and shared with everyone who can read the repository. It holds decisions and progress: the stack, the commands, the feature queue and history, the names (never the values) of the environment variables a project needs.
+- AQUA's local store, `.git/aqua/local.json` in your clone, is never committed. It holds what should not be shared: deploy hosts and access details, project constraints, actions only you can take, open security findings, private decisions, and your standing permissions.
+- Secrets stay in gitignored env files or in the tools that own them (a CLI login, a platform's secret store).
+
+**What needs your yes.** Pushing, deploying, writing to a tracker, creating billable resources and installing anything need your go-ahead. You can give a standing permission for pushing, tracker sync or deploying; AQUA keeps it only in the local store. A permission written in a committed file, `.aqua/state.json` included, grants nothing. On each run AQUA checks the project's commands, the keys it blanks for checks and `.aqua/AQUA.md` against what your clone last trusted, and asks before it runs anything that changed.
+
+**The hook.** The plugin's hook runs before each shell command. In an AQUA project it blocks a commit that would take in a known token, an env or key file, the local store, or a value kept there, it requires Semgrep to run with `--metrics=off` and gitleaks with `--redact`, and it stops AQUA's review and test agents from committing, pushing or sending data out. It names the file, line and kind, never the value. Outside AQUA projects it does nothing. You can always run a blocked command yourself.
+
+**The scripts.** All run locally:
+
+- `aqua-state.py` reads and writes the state file and the local store, migrates a state file from AQUA 0.1.0, and checks the repository's visibility with `gh repo view`.
+- `commit-guard.py` is the hook above.
+- `env-scan.py` reads the project's env files (`.env`, `.env.*`, `*.env`, `.envrc`), `.mcp.json`, `.npmrc`, `.yarnrc.yml` and `.pypirc`, and the variables of the shell it runs in. It prints key names, host names that read as host names, whether git tracks each file, what kind of value each key holds, and the program name of each local MCP server. It never prints values or secrets and makes no network calls.
+- `join-repos.sh` runs only when you choose to join several repositories that sit in one folder. Its check reads each part's visibility and scans each history with gitleaks when installed. It builds the joined repository in a new folder and never modifies the originals. AQUA asks before the build and again before the swap.
+
+**Your code and the network.**
+
+- AQUA searches the web during its research stages. Its researcher agent gets facts about your code from the session, not the code itself, and keeps code, hosts and keys out of its queries.
+- Security findings that are not fixed yet stay in the local store. They go into a GitHub security advisory draft or a tracker only when you choose and the tracker is private. Specs, commits and pull requests describe fixes as behaviour.
+- A tool that sends your code to a third party, such as an LLM-based scanner, runs only after you agree.
+- When adapting an existing project, AQUA runs the project's own checks in a temporary copy, after you approve the run plan, with keys that point at remote hosts or hold tokens blanked. Scripts that deploy, publish, release, migrate, seed or reset data are never run while adapting.
+
+**Transcripts.** What passes through the chat is stored by Claude Code in your session transcripts, by default for 30 days (`cleanupPeriodDays`). This is why AQUA prefers a CLI login or an env file you fill in yourself to a key pasted into the chat.
