@@ -38,8 +38,10 @@ OVERRIDE = ("If this is intended, the user can run the command themselves "
 
 COMMIT = re.compile(r"(?:^|[;&|(]\s*|\s)git(?:\s+-[cC]\s+\S+|\s+--\S+)*\s+commit\b")
 ADDS = re.compile(r"\bgit(?:\s+-[cC]\s+\S+)*\s+(add|commit\s+[^;&|]*-[a-zA-Z]*a)\b")
-SEMGREP = re.compile(r"(?:^|[;&|(]\s*|\s)semgrep(?:\s|$)")
-GITLEAKS = re.compile(r"(?:^|[;&|(]\s*|\s)gitleaks(?:\s|$)")
+SCANNER = re.compile(r"(?:^|(?<=[\s;&|(]))(?:\S*/)?(semgrep|gitleaks)(?=\s|$|[;&|)])")
+LOOKUP = re.compile(r"\b(which|type|whereis|hash|man|command\s+-[vV]|brew\s+(?:install|upgrade|info|list)|"
+                    r"apt(?:-get)?\s+install|pipx?\s+install|uv\s+tool\s+install)\s+(?:\S+\s+)*$")
+INFO_ONLY = re.compile(r"^\s*(--version|-v|version|--help|-h|help)?\s*$")
 ENV_FILE = re.compile(r"(^|/)(\.env(\.[^/]+)?|[^/]+\.env|\.envrc)$")
 ENV_EXAMPLE = re.compile(r"(example|sample|template|dist|defaults?)", re.I)
 KEY_FILE = re.compile(r"(^|/)(id_rsa|id_ed25519|id_ecdsa|[^/]+\.pem|[^/]+\.key|[^/]+\.p12|[^/]+\.pfx|"
@@ -230,11 +232,23 @@ def check_commit(root, command, with_untracked):
 # ---- the hook ----------------------------------------------------------
 
 def scanner_findings(command):
+    """A scan by semgrep or gitleaks must carry its privacy flag. Looking the
+    tool up, installing it or asking for its version or help is not a scan."""
     out = []
-    if SEMGREP.search(command) and "--metrics=off" not in command and "--metrics off" not in command:
-        out.append("semgrep must run with --metrics=off, so nothing about the code is sent out")
-    if GITLEAKS.search(command) and "--redact" not in command:
-        out.append("gitleaks must run with --redact, so no secret is printed")
+    for segment in re.split(r"[;&|\n]+", command):
+        for m in SCANNER.finditer(segment):
+            args = segment[m.end():]
+            if LOOKUP.search(segment[:m.start()]) or INFO_ONLY.match(args):
+                continue
+            tool = m.group(1)
+            if tool == "semgrep" and not re.search(r"--metrics(=|\s+)off\b", args):
+                msg = "semgrep must run with --metrics=off, so nothing about the code is sent out"
+            elif tool == "gitleaks" and "--redact" not in args:
+                msg = "gitleaks must run with --redact, so no secret is printed"
+            else:
+                continue
+            if msg not in out:
+                out.append(msg)
     return out
 
 
@@ -248,7 +262,7 @@ def hook(data):
         return 0
     reasons = []
     is_commit = bool(COMMIT.search(command))
-    if not (is_commit or SEMGREP.search(command) or GITLEAKS.search(command)
+    if not (is_commit or SCANNER.search(command)
             or any(agent.endswith(a) for a in LIMITED_AGENTS)):
         return 0
     root = aqua_root(command_dir(command, cwd))
