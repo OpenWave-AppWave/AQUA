@@ -10,6 +10,7 @@ description: >
 argument-hint: "<feature description> | queue <feature; feature; ...> | next"
 allowed-tools:
   - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/aqua-state.py" *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua-figma/scripts/figma.py" *)
 ---
 
 # AQUA stage 6: feature loop
@@ -17,7 +18,12 @@ allowed-tools:
 First read, relative to this skill's directory:
 `../aqua/references/protocol.md`, `../aqua/references/testing.md`,
 `../aqua/references/security-stack.md`, for UI work
-`../aqua/references/design-stack.md`, and for work on an API between parts
+`../aqua/references/design-stack.md` (and, when `design` is set, the
+sections Rules, Refresh and Building from the design of
+`../aqua-figma/SKILL.md`, running its script as
+`"${CLAUDE_SKILL_DIR}/../aqua-figma/scripts/figma.py"`),
+and for
+work on an API between parts
 `../aqua/references/contract.md`. Then load `.aqua/state.json`.
 
 If any of stages 1 to 5 is still `pending`, put the request first in
@@ -114,11 +120,13 @@ No Spec Kit, no research phase, no minimum question count.
    run `/security-review` on the feature's diff. The security stack
    reference says what to do before running it and what to do when it
    cannot run.
-4. UI change: check it in the browser against `DESIGN.md`.
+4. UI change: check it in the browser against `DESIGN.md`, and with
+   `design` set, against the design as `aqua-figma` says.
 5. Run lint, typecheck, unit and smoke, plus what the weight adds. All
    must pass as `testing.md` defines.
 6. Commit with a message that says what changed and why, and close the
-   branch as 3.10 step 2 describes. Add a line to `features.history`. If a
+   branch as 3.10 step 2 describes. Add a line to `features.history`, with
+   the item's `screens` when it has them. If a
    tracker is on and the change came from an issue, update that issue. Do
    not create new issues for small changes.
 
@@ -211,6 +219,8 @@ If a tracker is on, sync the tasks from `tasks.md` as child issues through
 ### 3.6 Implement
 
 In an adapted project, first run the before-checks `testing.md` asks for.
+With `design` set, UI tasks follow `aqua-figma` "Building from the
+design": tokens first, components in build order, then screens.
 Then run `speckit-implement` with Ponytail on. Delegate to the project agents
 where they exist: implementer for tasks, designer for UI, in parallel only
 for tasks marked independent. Tests are written with the code, not after.
@@ -287,8 +297,8 @@ Nothing is closed on a red run.
    If the next item builds on a feature that is not merged yet, ask the user
    whether to wait for the merge or to start from that feature's branch.
 3. Update the state file: remove the item from the queue, add the history
-   entry with weight, spec path, branch, pull request link, tracker key and
-   test results. Security findings stay out of the history entry; the local
+   entry with weight, spec path, branch, pull request link, tracker key,
+   test results and the item's `screens` when it has them. Security findings stay out of the history entry; the local
    store holds them.
 4. Tracker: move the issues to done or review and add the summary comment.
 5. If the feature introduced a convention, a command or a new part of the
@@ -296,6 +306,7 @@ Nothing is closed on a red run.
 6. Summarise for the user: what was built, test results, security findings
    with their status and where each one is recorded, what was deferred, what
    is next in the queue. Open entries in the local store's `securityDebt`
-   are listed in every feature summary until they are fixed or accepted.
+   are listed in every feature summary until they are fixed or accepted,
+   and so are `proposed` rows of `design/deviations.md`.
 
 Then continue with the next queued item.

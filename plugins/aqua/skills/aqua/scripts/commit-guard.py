@@ -163,7 +163,7 @@ def needles(local):
                 walk(v)
         elif isinstance(x, str):
             texts.append(x)
-    for key in ("deploy", "constraints", "forUser", "securityDebt", "decisions"):
+    for key in ("deploy", "constraints", "forUser", "securityDebt", "decisions", "design"):
         walk(local.get(key))
     found = set()
     for t in texts:

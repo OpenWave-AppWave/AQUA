@@ -82,7 +82,7 @@ on this machine.
       {
         "id": "", "title": "", "size": "small | large",
         "weight": "T0 | T1 | T2 | T3", "spec": "",
-        "branch": "", "base": ""
+        "branch": "", "base": "", "screens": []
       }
     ],
     "history": [
@@ -90,7 +90,7 @@ on this machine.
         "id": "", "title": "", "size": "", "weight": "", "spec": "specs/<id>",
         "branch": "", "pr": "",
         "tracker": "", "tests": { "unit": "", "smoke": "", "e2e": "" },
-        "date": ""
+        "screens": [], "date": ""
       }
     ]
   }
@@ -124,6 +124,9 @@ Notes:
   interrupted adapt can resume.
 - `weight` is the test weight from `testing.md`, set when the feature is
   sized. Entries written before it existed have none.
+- `screens` lists the ids of the Figma screens a UI item builds
+  (`aqua-figma`), empty without a design. Entries written before it existed
+  have none.
 - A queue item's `id` is a short kebab-case slug of its title, and its
   branch name ends with it. `spec` is set when the item continues an
   existing Spec Kit spec folder instead of starting a new one. `branch` and
@@ -131,6 +134,10 @@ Notes:
   default branch when `git.landing` is `direct`) and the commit it started
   from, which scopes every diff and review of the feature. A history
   entry's `pr` is the pull request link when one was opened.
+- `design` exists only when the project is built from a Figma design. Its
+  fields, and the local store's `design.files` that hold the file keys, are
+  defined in `aqua-figma/references/figma.md`. A project without it needs no
+  migration.
 - `checks` exists in adapted projects. Its keys are the names in `commands`
   and nothing else. It records how each command behaved when AQUA first ran
   it, and `not run: not set up` for a command the project does not have.

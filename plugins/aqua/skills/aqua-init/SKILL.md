@@ -7,6 +7,7 @@ description: >
   after aqua-deploy in a new project. Existing code goes to aqua-adapt.
 allowed-tools:
   - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/aqua-state.py" *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua-figma/scripts/figma.py" *)
 ---
 
 # AQUA stage 3: init and cold start
@@ -34,7 +35,11 @@ Work in the project directory. If it already contains files, list them and
 ask before touching anything.
 
 1. `git init` with the default branch from the state file. Write `.gitignore`
-   first, including every env file, before any other file exists.
+   first, including every env file, before any other file exists. When
+   `design` is set, run `figma.py budget seat` with `local.design.seat` if
+   discover kept one, then `aqua-figma` Refresh, so the design's tokens are
+   known before the theme is written. Run the script as
+   `"${CLAUDE_SKILL_DIR}/../aqua-figma/scripts/figma.py"`.
 2. Scaffold with the framework's own official generator at the version chosen.
    Do not hand-write what a generator produces. Keep the scaffold minimal:
    no optional extras the project has not asked for.

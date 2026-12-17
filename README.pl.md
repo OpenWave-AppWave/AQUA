@@ -79,6 +79,7 @@ flowchart TD
 | 6 | 4 | `aqua-feature` | Pętla budowania funkcji. Powtarza się przy każdej zmianie. | 3 na dużą funkcję |
 | 7 | 5 | `aqua-finalize` | AQUA spisuje CLAUDE.md, AGENTS.md, README i rejestr decyzji na podstawie tego, co powstało. W przejętym projekcie aktualizuje tylko `.aqua/AQUA.md`, chyba że poprosisz o więcej. | wg potrzeb |
 | + | + | `aqua-tracker` | Opcjonalny. Synchronizuje duże funkcje z Jirą albo Trello. | wg potrzeb |
+| + | + | `aqua-figma` | Opcjonalny. Czyta projekt z Figmy, nigdy w nim nie zapisuje, a ekrany buduje i sprawdza według niego. Na start wklej link do Figmy w `/aqua`. | wg potrzeb |
 
 Punktem wejścia jest `/aqua`. Czyta `.aqua/state.json` w Twoim projekcie
 i uruchamia kolejny etap.
@@ -162,6 +163,7 @@ brakujących. Niczego nie instaluje bez Twojej zgody.
 - Ponytail, instalowany z `DietrichGebert/ponytail`
 - Docker, jeśli wybierzesz konteneryzację
 - Dla rozszerzenia o tracker: serwer MCP Atlassiana (Jira) albo serwer MCP Trello
+- Dla rozszerzenia o Figmę: token Figmy tylko do odczytu, serwer MCP Figmy albo oba
 
 ## Istniejący projekt
 
@@ -245,6 +247,7 @@ plugins/aqua/          plugin: do cache pluginów trafia tylko ten folder
     aqua-feature/      etap 6
     aqua-finalize/     etap 7
     aqua-tracker/      rozszerzenie o Jirę i Trello
+    aqua-figma/        rozszerzenie o Figmę, tylko do odczytu
   evals/               przypadki dla `claude plugin eval`
 site/                  strona z dokumentacją, nie należy do pluginu
 ```

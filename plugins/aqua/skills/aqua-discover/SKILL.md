@@ -9,6 +9,7 @@ description: >
 argument-hint: "[project idea]"
 allowed-tools:
   - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/aqua-state.py" *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua-figma/scripts/figma.py" *)
 ---
 
 # AQUA stage 1: discover
@@ -34,6 +35,11 @@ is missing:
 - **Constraints**: deadline, budget, team size and skills, compliance, an
   existing system it must fit into, expected load, offline or region needs.
 - **First usable version**: the smallest thing that would solve the problem.
+- **Design**, only for a project with an interface: is there a finished
+  design, and where? A Figma link is handed to `aqua-figma` when this
+  stage ends; a design in another form (images, a PDF) goes into
+  `decisions`. "Not yet" is a fine answer: AQUA then picks a visual
+  direction at init.
 
 Restate it back in a short paragraph and let the user correct it. A fuzzy goal
 here costs more than any later mistake, so do not move on while the problem
@@ -78,4 +84,8 @@ In an adapted project, write only `project`, keep `stack` as it is, and stop
 here instead of continuing to `aqua-deploy`.
 
 Set `stages.discover` to `done`, summarise the definition and the proposed
-stack in a few lines, and continue to `aqua-deploy`.
+stack in a few lines. When the user gave a Figma link, run `aqua-figma`
+Setup steps 1 and 2 with it now (the link, access and seat; the design is
+read after `git init`), running its script as
+`"${CLAUDE_SKILL_DIR}/../aqua-figma/scripts/figma.py"`, then continue to
+`aqua-deploy`.

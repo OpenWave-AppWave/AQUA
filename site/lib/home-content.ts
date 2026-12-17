@@ -433,6 +433,10 @@ const en: HomeContent = {
         q: 'Does it work with Jira or Trello?',
         a: 'Yes, as an optional extension. With the matching MCP server connected, large features open an issue, sync their tasks, and move to review or done when they close.',
       },
+      {
+        q: 'Can it build from a Figma design?',
+        a: 'Yes, as an optional extension. Paste a Figma link into /aqua. AQUA reads the design, never writes to it, asks only what the design leaves open, and builds every screen from its tokens and components. Before a feature closes it compares the result with the design, and records any difference in a file you can send to the client.',
+      },
     ],
     more: 'Read the full FAQ',
   },
@@ -775,6 +779,10 @@ const pl: HomeContent = {
       {
         q: 'Czy działa z Jirą albo Trello?',
         a: 'Tak, jako opcjonalne rozszerzenie. Gdy podłączysz odpowiedni serwer MCP, duże funkcje dostają zgłoszenie, ich zadania się synchronizują, a po zamknięciu funkcji zgłoszenie przechodzi do przeglądu albo do ukończonych.',
+      },
+      {
+        q: 'Czy zbuduje aplikację według projektu z Figmy?',
+        a: 'Tak, jako opcjonalne rozszerzenie. Wklej link do Figmy w /aqua. AQUA czyta projekt, nigdy w nim nie zapisuje, pyta tylko o to, czego projekt nie rozstrzyga, i buduje każdy ekran z jego tokenów i komponentów. Przed zamknięciem funkcji porównuje wynik z projektem, a każdą różnicę zapisuje w pliku, który możesz wysłać klientowi.',
       },
     ],
     more: 'Przeczytaj całe FAQ',

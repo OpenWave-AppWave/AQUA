@@ -1,7 +1,7 @@
 ---
 title: FAQ
 seoTitle: "FAQ: koszty, sekrety i istniejący kod"
-description: Odpowiedzi o AQUA w istniejącym projekcie, kosztach, spec-driven development, wymaganiach, pushu i wdrożeniach, sekretach, etapach oraz Jirze i Trello.
+description: Odpowiedzi o AQUA w istniejącym projekcie, kosztach, spec-driven development, wymaganiach, pushu i wdrożeniach, sekretach, etapach, Jirze i Trello oraz Figmie.
 icon: CircleQuestionMark
 ---
 
@@ -78,6 +78,11 @@ Tak. Każdy etap zapisuje decyzje i postęp w `.aqua/state.json`. Uruchom `/aqua
 Tak, przez opcjonalne rozszerzenie `aqua-tracker`. Korzysta z serwera MCP Atlassiana dla Jiry albo z serwera MCP Trello. AQUA działa w pełni bez niego.
 
 Gdy rozszerzenie jest włączone, każda duża funkcja dostaje zgłoszenie nadrzędne i pozycję dla każdego zadania, a ich status zmienia się w miarę postępu prac. Małe zmiany aktualizują zgłoszenie tylko wtedy, gdy z niego wyszły. AQUA nie przypisuje ludzi, nie zmienia sprintów, priorytetów ani estymacji i nie usuwa zgłoszeń, chyba że o to poprosisz. Zobacz [Tracker](/pl/docs/stages/tracker).
+
+</Accordion>
+<Accordion title="Czy AQUA zbuduje aplikację według projektu z Figmy?">
+
+Tak, przez opcjonalne rozszerzenie `aqua-figma`. Wklej link do Figmy w `/aqua`. AQUA czyta projekt przez token tylko do odczytu albo serwer MCP Figmy i nigdy w nim nie zapisuje. Pyta tylko o to, czego projekt nie rozstrzyga, buduje każdy ekran z tokenów i komponentów projektu, a przed zamknięciem funkcji porównuje wynik z projektem. Gdy produkt musi się różnić, na przykład ze względu na dostępność, AQUA zapisuje różnicę w `design/deviations.md`. Szczegóły są w opisie [Figmy](/pl/docs/stages/figma).
 
 </Accordion>
 <Accordion title="Co AQUA instaluje globalnie?">

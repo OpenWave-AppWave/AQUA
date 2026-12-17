@@ -1,7 +1,7 @@
 ---
 title: FAQ
 seoTitle: "FAQ: cost, secrets and existing code"
-description: Answers about AQUA on existing projects, cost, spec-driven development, prerequisites, pushing and deploying, secrets, skipping stages and Jira or Trello.
+description: Answers about AQUA on existing projects, cost, spec-driven development, prerequisites, pushing and deploying, secrets, skipping stages, Jira or Trello, and Figma.
 icon: CircleQuestionMark
 ---
 
@@ -78,6 +78,11 @@ Yes. Each stage saves its decisions and progress in `.aqua/state.json`. Run `/aq
 Yes, through the optional `aqua-tracker` extension. It uses the Atlassian MCP server for Jira or a Trello MCP server for Trello. AQUA works fully without it.
 
 When it is on, each large feature gets a parent issue plus an item for each of its tasks, and their status moves as the work progresses. Small changes update an issue only when they came from one. AQUA does not assign people, change sprints, priorities or estimates, or delete issues unless you ask. See [Tracker](/docs/stages/tracker).
+
+</Accordion>
+<Accordion title="Can it build from a Figma design?">
+
+Yes, through the optional `aqua-figma` extension. Paste a Figma link into `/aqua`. AQUA reads the design with a read-only token or Figma's MCP server and never writes to it. It asks only what the design leaves open, builds every screen from the design's tokens and components, and compares the result with the design before a feature closes. Where the product has to differ, for example for accessibility, it records the difference in `design/deviations.md`. See [Figma](/docs/stages/figma).
 
 </Accordion>
 <Accordion title="What does AQUA install globally?">
