@@ -220,6 +220,9 @@ Read only, in the user's folder as it is. Nothing runs except `git`,
   tracks it, ignores it or it is a symlink), CLAUDE.local.md, AGENTS.md, `.claude/` (settings, agents, skills, hooks),
   `.mcp.json`, Cursor and Copilot rules, `.specify/`, and other spec tools
   (`openspec/`, `.kiro/`, BMAD folders). All of it stays.
+- A design: figma.com links in the README, docs or issue templates, or a
+  `design/` folder. A Figma link is offered to `aqua-figma` in the hand
+  over, never read during adapt.
 - Run `"${CLAUDE_SKILL_DIR}/scripts/env-scan.py" <git root>` exactly like
   this, as its own command, so the skill's `allowed-tools` covers it
   (without python3:

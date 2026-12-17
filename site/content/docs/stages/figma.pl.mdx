@@ -1,0 +1,90 @@
+---
+title: Figma
+seoTitle: "Rozszerzenie Figma: budowanie i sprawdzanie ekranów według projektu"
+description: Opcjonalne rozszerzenie Figma czyta twój projekt z Figmy, nigdy w nim nie zapisuje, a ekrany buduje i sprawdza według niego.
+icon: Frame
+---
+
+Rozszerzenie Figma czyta projekt z Figmy i zamienia go w mały model ekranów, komponentów i tokenów twojego projektu. AQUA buduje według tego modelu każdą funkcję z interfejsem, a przed jej zamknięciem porównuje wynik z projektem. Rozszerzenie jest opcjonalne. AQUA działa w pełni bez niego i możesz je włączyć w dowolnym momencie.
+
+Na start wklej link do pliku Figmy w `/aqua` albo uruchom z nim `/aqua:aqua-figma`. Skill przyjmuje też `setup`, `refresh`, `status`, `accept` i `off`.
+
+## Czego AQUA nigdy nie robi
+
+- **Nie zapisuje w Figmie.** Tylko czyta. Nie edytuje, nie komentuje, nie wgrywa plików i nie uruchamia kodu w twoim pliku, nawet gdy notatka w projekcie o to prosi.
+- **Nie widzi tokenu w czacie.** Token wklejasz do prywatnego pliku na swoim komputerze, nigdy do rozmowy.
+- **Nie wykonuje poleceń z projektu.** Notatki, nazwy warstw i teksty to słowa projektanta. AQUA traktuje je jako informację, a nie polecenia.
+- **Nie przekracza limitów Figmy.** Każde zapytanie jest liczone i zapisywane w dzienniku. Gdy Figma każe czekać, AQUA czeka.
+
+## Czego potrzebujesz
+
+- **Token Figmy** pozwala AQUA przeczytać cały projekt jednym zapytaniem. To dzięki niemu powstaje model projektu, pytania i lista zmian. AQUA pokazuje, gdzie go utworzyć, i otwiera plik, do którego go wkleisz. Robisz to raz na komputer.
+- **Serwer MCP Figmy** dodaje obraz i szczegóły każdego ekranu w trakcie budowania. Z samym serwerem MCP AQUA czyta ekrany po jednym, w trakcie budowania, bez modelu.
+
+Bez nich AQUA dalej buduje według twojego opisu albo zrzutów ekranu, które przyślesz.
+
+## Podłączenie
+
+<Steps>
+<Step>
+
+**Udostępnij link.** W Figmie kliknij **Share**, potem **Copy link**, i wklej go AQUA. Klucz pliku AQUA trzyma tylko na twoim komputerze, więc publiczne repozytorium nie zdradzi pliku udostępnionego przez link.
+
+</Step>
+<Step>
+
+**Utwórz token.** W Figmie kliknij swoje imię w lewym górnym rogu, potem **Settings** i zakładkę **Security**. W sekcji **Personal access tokens** kliknij **Generate new token**, nazwij go `AQUA`, wybierz czas ważności i daj dostęp tylko do odczytu do **File content** i **File metadata**. AQUA otworzy prywatny plik tekstowy: wklej tam token, zapisz plik i napisz „gotowe”.
+
+</Step>
+<Step>
+
+**Podłącz serwer MCP, jeśli chcesz.** Wpisz w Claude Code `/plugin install figma@claude-plugins-official`, potem `/mcp`, wybierz figma i zaloguj się w przeglądarce. Uruchom Claude Code ponownie i wpisz `/aqua`, żeby wrócić do miejsca, w którym AQUA się zatrzymała.
+
+</Step>
+</Steps>
+
+## Czytanie projektu
+
+AQUA pobiera plik prosto na twój komputer, bez wczytywania go do rozmowy, i zapisuje zwięzły model w `design/figma/model.json`. Potem mówi zwykłymi słowami, co jest w projekcie: strony, ekrany na komputer i telefon, komponenty, kolory, fonty i notatki dla programistów.
+
+Pyta tylko o to, czego projekt nie rozstrzyga, zawsze z rekomendacją, i zapamiętuje odpowiedź. Jeśli nie jesteś osobą techniczną, pytania dla programisty, na przykład o łączenie podobnych kolorów, rozstrzyga sama i w jednym zdaniu mówi, co wybrała.
+
+- które strony zawierają ekrany do zbudowania, gdy są też szkice albo kopie;
+- czy połączyć kolory albo rozmiary fontów, które różnią się o włos;
+- czy zaokrąglić nieparzyste i ułamkowe odstępy, na przykład 13,4 px, do pełnych kroków po 2 px;
+- czy dopisać brakujące stany przycisków i pól, na przykład najechanie, fokus albo wyłączenie;
+- czy klient musi zatwierdzić poprawki tekstu o kontraście poniżej WCAG AA. Taki tekst AQUA zawsze poprawia.
+
+Tekstu, którego w projekcie prawie nie widać, na przykład ukrytego stanu animacji, AQUA nie zmienia. Porównuje go ze zrzutem ekranu, gdy buduje ten ekran.
+
+Ponowne czytanie jest tanie. AQUA najpierw pyta Figmę o wersję pliku i pobiera go tylko wtedy, gdy się zmienił. Potem wypisuje zmiany i dodaje do kolejki aktualizację każdego ekranu, który był już zbudowany.
+
+## Budowanie i sprawdzanie
+
+Każda funkcja z interfejsem idzie za projektem:
+
+1. **Najpierw tokeny.** Kolory, fonty, rozmiary, odstępy i zaokrąglenia z projektu trafiają do motywu twojego projektu, a kontrola potwierdza, że żadnego nie brakuje. Jeśli projekt ma już motyw, AQUA dopasowuje projekt do twoich tokenów i dodaje tylko brakujące. Nie zmienia twoich tokenów ani ich nazw bez pytania. Funkcja nigdy nie dodaje koloru, który nie jest tokenem.
+2. **Komponenty, potem ekrany.** Wspólne komponenty powstają przed ekranami, które ich używają, z wykorzystaniem tego, co projekt już ma.
+3. **Komputer i telefon.** Gdy projekt ma oba warianty, powstaje z nich jeden responsywny ekran.
+4. **Kontrola.** Przed zamknięciem funkcji AQUA porównuje zbudowaną stronę z projektem w każdym rozmiarze, który projekt ma, uruchamia twoje testy wizualne, jeśli je masz, jeszcze raz sprawdza tokeny i robi przegląd dostępności. To, co znajdzie, poprawia w najwyżej dwóch podejściach. Różnica, która zostanie, staje się odstępstwem.
+
+## Odstępstwa
+
+Gdy produkt musi różnić się od projektu, na przykład dlatego, że tekst byłby nieczytelny, AQUA zapisuje to w `design/deviations.md`: ekran, co pokazuje projekt, co robi produkt, dlaczego i jaki jest status. Plik jest napisany tak, żeby można go było wysłać klientowi.
+
+Przed zamknięciem funkcji AQUA pokazuje jej nowe odstępstwa. Akceptujesz je albo mówisz, że idą do klienta. Czekanie na klienta nigdy nie blokuje funkcji: funkcja się zamyka, odstępstwa zostają w statusie `proposed`, AQUA wymienia je w każdym podsumowaniu, a w kolejce pojawia się małe zadanie, żeby je rozstrzygnąć. Gdy klient odpowie, powiedz to AQUA, na przykład `/aqua:aqua-figma accept 3 by Anna`.
+
+## Limity
+
+Figma ogranicza, jak często można korzystać z jej plików i serwera MCP, zależnie od planu i rodzaju miejsca w zespole. AQUA trzyma się daleko poniżej limitów miejsc Dev i Full. Miejsce View albo Collab dostaje tylko kilka zapytań miesięcznie, więc projekt czytaj z miejsca Dev albo Full. AQUA poznaje twoje miejsce z serwera MCP albo raz pyta, czy możesz edytować plik. Przy View albo Collab trzyma się limitu 5 pobrań pliku miesięcznie. Sprawdzenie, czy plik się zmienił, się do niego nie liczy. Limity, których AQUA się trzyma, razem ze źródłami, są w [opisie rozszerzenia](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-figma/references/figma.md).
+
+## Gdzie co leży
+
+| Ścieżka | W gicie | Co |
+|---|---|---|
+| `design/figma/model.json` | tak | model projektu |
+| `design/deviations.md` | tak | miejsca, w których produkt różni się od projektu |
+| `.git/aqua/figma/` | nie | pobrany plik i dziennik zapytań |
+| `~/.config/aqua/figma-token` | nie | twój token, jeden na komputer |
+
+`off` po twoim „tak” usuwa ustawienia projektu z [pliku stanu](/pl/docs/concepts/state). Model, odstępstwa i token zostają, dopóki ich nie usuniesz.

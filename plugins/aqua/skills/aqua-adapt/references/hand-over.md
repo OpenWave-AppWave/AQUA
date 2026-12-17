@@ -69,4 +69,5 @@ It ends with:
 - **Next**, once the branch is merged: `/aqua` runs the toolkit and
   agents stages first when they are pending, then the queue.
   `/aqua <your change>` works the same way and puts the change first.
-  Give both commands. Nothing follows the Next line.
+  Give both commands. When the survey found a Figma link or the user gave one, add
+  `/aqua <that link>` to read the design. Nothing follows the Next line.

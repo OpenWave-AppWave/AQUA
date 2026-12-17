@@ -118,6 +118,15 @@ class Commit(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("commit message", err)
 
+    def test_a_figma_file_key_is_blocked(self):
+        self.p.local("add", "design.files", '{"id": "main", "fileKey": "AbC123xyz0DeF456ghi789", "branchKey": "", "nodeId": ""}')
+        self.p.write("design/figma/notes.md", "Source: https://www.figma.com/design/AbC123xyz0DeF456ghi789/Salon\n")
+        self.p.git("add", "-A")
+        code, err = self.p.hook("git commit -m x")
+        self.assertEqual(code, 2)
+        self.assertIn("design/figma/notes.md:1", err)
+        self.assertNotIn("AbC123xyz0DeF456ghi789", err)
+
     def test_state_file_rules(self):
         s = dict(V2, git={"remote": "https://tok@github.com/a/b.git"})
         s["permissions"] = {"autoPush": True}

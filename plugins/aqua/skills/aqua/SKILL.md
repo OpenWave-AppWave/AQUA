@@ -44,6 +44,7 @@ the project was set up by hand from copies of AQUA's skills: route to
 | 6 | `aqua-feature` | The feature loop. Small change: lean path. Large change: research, questions, full Spec Kit, security gate, tests. | 3 per large feature |
 | 7 | `aqua-finalize` | Write CLAUDE.md, AGENTS.md and project docs from what was actually built. | as needed |
 | + | `aqua-tracker` | Optional Jira or Trello sync. Can be switched on at any point. | as needed |
+| + | `aqua-figma` | Optional: read a Figma design, never write to it, and build and check screens against it. Can be switched on at any point. | as needed |
 
 Stages 1 to 5 run once, in order. Stage 6 repeats for every feature. Stage 7
 runs after the first features land and again whenever conventions change.
@@ -71,7 +72,8 @@ to the user, number stages along their own path; state keys are stage names.
      instead.
    - If the folder holds code (source files or a package manifest, here or
      one folder down), run `aqua-adapt`. Pass along an argument only if it
-     describes work; `adapt`, `next` and stage names are not. With
+     describes work or is a figma.com link; `adapt`, `next` and stage
+     names are not. With
      `status`, only say that AQUA is not set up here and that `/aqua`
      adapts the project.
    - Otherwise start `aqua-discover`, passing along any idea given in the
@@ -81,7 +83,8 @@ to the user, number stages along their own path; state keys are stage names.
    - `status`: print each stage with its status as stored, the feature
      queue (with `git.landing` `pr`, an item that already has a branch is
      in review), the count of large features since the last full e2e run,
-     and tracker status. Also print `local.forUser`, every open item of
+     tracker status, and with `design` set, the design's version and date and
+     deviations by status (from `aqua-figma`'s status). Also print `local.forUser`, every open item of
      `local.securityDebt` by id, severity and where (never in a file), the
      standing permissions that are on, and in an adapted project every check in `checks` that is not `pass`. End with what `next`
      would run, by the rule below: never `finalize`, which runs only when
@@ -91,6 +94,7 @@ to the user, number stages along their own path; state keys are stage names.
    - `next` or no argument: run the first of stages 1 to 5 whose status is
      `pending`. Stages that are `done` or `skipped` are passed over. When none
      is pending, go to `aqua-feature`.
+   - a figma.com link, or `figma`: run `aqua-figma` with it.
    - anything else: a feature request. If one of stages 1 to 5 is
      `pending`, put the request first in `features.queue`, say which stage
      runs first, and run it. Otherwise hand it to `aqua-feature`.

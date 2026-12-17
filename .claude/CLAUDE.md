@@ -17,7 +17,7 @@ AQUA is a Claude Code plugin. The repository root holds the marketplace (`.claud
 
 - Branch: `<type>/<issue-number>-<short-description>`, for example `fix/3-plugin-manifest-strict`.
 - PR title: `<type>(<scope>): <description>`. Types: feat, fix, docs, test, ci, chore, refactor.
-- Scope is optional. Scopes: router, adapt, discover, deploy, init, toolkit, agents, feature, finalize, tracker, protocol, plugin, evals, readme, site, deps, deps-dev. `.github/workflows/pr-title.yml` checks the title.
+- Scope is optional. Scopes: router, adapt, discover, deploy, init, toolkit, agents, feature, finalize, tracker, figma, protocol, plugin, evals, readme, site, deps, deps-dev. `.github/workflows/pr-title.yml` checks the title.
 - Breaking change: add `!` after the type or scope.
 - Merge by squash, so the PR title becomes the commit on main. Never push to main.
 - Pull requests come from maintainers only. See CONTRIBUTING.md.

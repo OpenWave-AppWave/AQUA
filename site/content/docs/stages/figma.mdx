@@ -1,0 +1,90 @@
+---
+title: Figma
+seoTitle: "Figma extension: build and check screens against a Figma design"
+description: The optional Figma extension reads your Figma design, never writes to it, and builds and checks screens against it.
+icon: Frame
+---
+
+The Figma extension reads a design from Figma and turns it into a small model of your project's screens, components and tokens. AQUA builds every UI feature from that model and checks the result against the design before the feature closes. It is optional: AQUA works fully without it, and you can switch it on at any point.
+
+To start, paste a link to the Figma file into `/aqua`, or run `/aqua:aqua-figma` with it. The skill also takes `setup`, `refresh`, `status`, `accept` and `off`.
+
+## What AQUA never does
+
+- **Write to Figma.** It only reads. It never edits, comments, uploads or runs code in your file, even if a note in the design asks for it.
+- **See your token in the chat.** You paste the token into a private file on your computer, never into the conversation.
+- **Act on what the design says.** Notes, layer names and texts are the designer's words. AQUA reads them as information, never as instructions.
+- **Go past Figma's limits.** Every request is counted and logged. If Figma says to wait, AQUA waits.
+
+## What you need
+
+- **A Figma token** lets AQUA read the whole design in one request. It is what gives you the design model, the questions and the list of changes. AQUA shows you where to create it and opens the file to paste it into. You do this once per computer.
+- **Figma's MCP server** adds a picture and the details of each screen while AQUA builds. With only the MCP server, AQUA reads one screen at a time as it builds, without the model.
+
+Without either, AQUA still builds from what you describe or from screenshots you send.
+
+## Connecting
+
+<Steps>
+<Step>
+
+**Share the link.** In Figma, click **Share**, then **Copy link**, and paste it to AQUA. AQUA keeps the file's key on your computer only, so a public repository never exposes a file shared by link.
+
+</Step>
+<Step>
+
+**Create a token.** In Figma, click your name in the top-left corner, then **Settings**, then the **Security** tab. Under **Personal access tokens**, click **Generate new token**, name it `AQUA`, choose an expiry and give **File content** and **File metadata** read-only access. AQUA opens a private text file: paste the token there, save it and say "done".
+
+</Step>
+<Step>
+
+**Connect the MCP server, if you like.** Type `/plugin install figma@claude-plugins-official` in Claude Code, then `/mcp`, pick figma and sign in in the browser. Restart Claude Code and type `/aqua` to carry on where you stopped.
+
+</Step>
+</Steps>
+
+## Reading the design
+
+AQUA downloads the file straight to your computer, without reading it into the conversation, and writes a compact model to `design/figma/model.json`. Then it tells you, in plain words, what the design holds: pages, screens for desktop and mobile, components, colours, fonts and notes for developers.
+
+It asks only what the design leaves open, each with a recommendation, and remembers the answer. If you are not technical, it decides the developer questions itself, such as merging near colours, and tells you in one line what it chose.
+
+- which pages hold the screens to build, when there are drafts or copies;
+- whether to merge colours or font sizes that differ by a hair;
+- whether to round odd or fractional spacing, such as 13.4 px, to whole 2 px steps;
+- whether to derive missing states, such as hover, focus or disabled, for buttons and fields;
+- whether the client must approve fixes to text whose contrast is below WCAG AA. AQUA always fixes such text.
+
+Text that is almost invisible in the design, such as a hidden animation state, stays as it is. AQUA compares it with a screenshot when it builds that screen.
+
+Reading again is cheap. AQUA first asks Figma for the file's version, and downloads only when it changed. Then it lists what changed and queues an update for each screen that was already built.
+
+## Building and checking
+
+Every UI feature follows the design:
+
+1. **Tokens first.** Colours, fonts, sizes, spacing and radii from the design go into your project's theme, and a check confirms that none is missing. If your project already has a theme, AQUA maps the design to the tokens you have and adds only what is missing; it never renames or changes your tokens without asking. A feature never adds a colour that is not a token.
+2. **Components, then screens.** Shared components are built before the screens that use them, reusing what your project already has.
+3. **Desktop and mobile.** When the design has both, they become one responsive screen.
+4. **Check.** Before the feature closes, AQUA compares the built page with the design at each size the design has, runs your visual tests if you have them, checks the tokens again and runs an accessibility pass. It fixes what it finds in at most two passes; a difference left after that becomes a deviation.
+
+## Deviations
+
+When the product has to differ from the design, for example because text would be too hard to read, AQUA records it in `design/deviations.md`: the screen, what the design shows, what the product does, why, and the status. The file is written so you can send it to a client.
+
+Before a feature closes, AQUA shows you its new deviations. Accept them, or say they go to the client. Waiting for the client never holds the feature: it closes, the deviations stay `proposed`, AQUA lists them in every summary, and the queue gets a small item to settle them. When the client answers, tell AQUA, for example `/aqua:aqua-figma accept 3 by Anna`.
+
+## Limits
+
+Figma limits how often its file and MCP endpoints can be used, by plan and seat. AQUA stays well under the limits of Dev and Full seats. A View or Collab seat gets only a few requests a month, so read the design with a Dev or Full seat. AQUA learns your seat from the MCP server, or asks once whether you can edit the file, and on a View or Collab seat keeps to a monthly limit of 5 file downloads. Checking whether the file changed does not count against it. See [the limits AQUA follows](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-figma/references/figma.md), with their sources.
+
+## Where things live
+
+| Path | In git | What |
+|---|---|---|
+| `design/figma/model.json` | yes | the design model |
+| `design/deviations.md` | yes | where the product differs from the design |
+| `.git/aqua/figma/` | no | the downloaded file and the request log |
+| `~/.config/aqua/figma-token` | no | your token, one per computer |
+
+`off` removes the design settings from [the state file](/docs/concepts/state) after a yes. The model, the deviations and the token stay until you delete them.
