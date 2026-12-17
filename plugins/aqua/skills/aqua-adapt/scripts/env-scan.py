@@ -10,8 +10,11 @@ skipped) it prints whether git tracks the file, each key name, and what kind
 of value the key holds: empty, a reference to another variable, local, a
 remote host, something that looks like a secret, or a plain value. It also
 lists variables already set in the current shell that point at a remote
-host. Values, passwords and paths are never printed, only key names and host
-names. When in doubt a value counts as remote. The summary ends with the keys
+host. Values, passwords and paths are never printed, only key names, host
+names and the program name of an MCP server. A host name is printed only
+when it reads as one (an IP address, localhost, a dotted name, or a short
+service name); anything else is reported as a host that is not readable.
+When in doubt a value counts as remote. The summary ends with the keys
 to blank for checks: every key that points at a remote host or holds a known
 token, in env files or in the shell. Exit code is 0; the findings are in the
 output.
@@ -34,9 +37,18 @@ ENV_NAME = re.compile(r"^(\.env(\..+)?|.+\.env|\.envrc)$")
 EXAMPLE_NAME = re.compile(r"(example|sample|template|dist|defaults?)", re.I)
 RC_FILES = {".npmrc", ".yarnrc.yml", ".pypirc"}
 
+# Prefixes of tokens that are secret wherever they appear. Keep this list in
+# step with the copy in tests/scripts/test_env_scan.py.
 SECRET_VALUE = re.compile(
-    r"(sk_live_|sk_test_|rk_live_|rk_test_|ghp_|gho_|ghu_|ghs_|github_pat_|xox[abprs]-|"
-    r"AKIA[0-9A-Z]{12}|AIza[0-9A-Za-z_\-]{20}|glpat-|npm_[0-9A-Za-z]{20}|pypi-[0-9A-Za-z_\-]{20}|"
+    r"(sk_live_|sk_test_|rk_live_|rk_test_|whsec_|"
+    r"ghp_|gho_|ghu_|ghs_|ghr_|github_pat_|glpat-|glptt-|"
+    r"xox[abprs]-|xapp-|"
+    r"sk-ant-|sk-proj-|sk-[A-Za-z0-9]{32,}|hf_[A-Za-z0-9]{30,}|"
+    r"AKIA[0-9A-Z]{12}|ASIA[0-9A-Z]{12}|AIza[0-9A-Za-z_\-]{20}|"
+    r"npm_[0-9A-Za-z]{20}|pypi-[0-9A-Za-z_\-]{20}|"
+    r"dop_v1_|FlyV1 |shpat_|shpss_|SG\.[0-9A-Za-z_\-]{16,}\.|"
+    r"AccountKey=|SharedAccessSignature|"
+    r"eyJ[0-9A-Za-z_\-]{8,}\.eyJ[0-9A-Za-z_\-]{8,}\.|"
     r"-----BEGIN [A-Z ]*PRIVATE KEY)"
 )
 SECRET_KEY = re.compile(r"(SECRET|TOKEN|PASSWORD|PASSWD|PRIVATE|API_?KEY|AUTH|CREDENTIAL|_KEY$)", re.I)
@@ -49,6 +61,50 @@ KV_HOST = re.compile(r"(?:^|[;\s])(?:server|host|data source|address|addr)\s*=\s
 KV_PASSWORD = re.compile(r"(?:^|[;\s])(?:password|pwd)\s*=\s*[^;\s]", re.I)
 PLACEHOLDER = re.compile(r"^(<.*>|\$\{?[A-Za-z_][A-Za-z0-9_]*\}?|x+|\*+|your[-_].*|change[-_]?me|todo|tbd|replace[-_]?me|\.\.\.)$", re.I)
 KEY_OK = re.compile(r"^[A-Za-z_@/][A-Za-z0-9_.\-@/:]*$")
+# Query parameters that carry a credential or a request signature.
+SECRET_QUERY = {
+    "password", "pass", "pwd", "token", "access_token", "refresh_token", "id_token",
+    "api_key", "apikey", "key", "secret", "client_secret", "auth", "sig", "signature",
+    "x-amz-signature", "x-amz-security-token", "x-goog-signature", "x-goog-credential",
+}
+# Schemes where anything before @ is a credential (a token used as the user
+# name counts). For ssh and databases a bare user name is not secret.
+TOKEN_USERINFO = {"http", "https", "git+https", "ws", "wss", "ftp", "ftps"}
+IPV4 = re.compile(r"^\d{1,3}(\.\d{1,3}){3}$")
+HOST_LABEL = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$")
+SERVICE_NAME = re.compile(r"^[a-z][a-z-]{0,27}[0-9]{0,2}$")
+
+
+def readable_host(host):
+    """True when host reads as a host name, so printing it cannot print a
+    password or a token that sits where a host was expected."""
+    h = host.strip()
+    if re.search(r"[a-z]", h) and re.search(r"[A-Z]", h):
+        return False  # host names are not written in mixed case; passwords are
+    h = h.lower()
+    if h.startswith("[") and h.endswith("]"):
+        h = h[1:-1]
+    if h in ("localhost", "0.0.0.0", "::1", "host.docker.internal"):
+        return True
+    if IPV4.match(h):
+        return True
+    if ":" in h:  # IPv6
+        return bool(re.fullmatch(r"[0-9a-f:.]{2,45}", h))
+    if "." in h:
+        labels = h.split(".")
+        return (len(h) <= 253 and all(HOST_LABEL.match(x) for x in labels)
+                and labels[-1].isalpha() and len(labels[-1]) >= 2)
+    # One label: a compose service or an internal name such as db, redis-1
+    # or mongo2. Digits only at the end.
+    return bool(SERVICE_NAME.match(h))
+
+
+def describe_hosts(hosts):
+    shown = sorted({h.lower() for h in hosts if readable_host(h)})
+    hidden = len({h for h in hosts if not readable_host(h)})
+    if hidden:
+        shown.append("{} not readable".format(hidden) if shown else "not readable")
+    return ", ".join(shown)
 
 
 def is_local_host(host):
@@ -75,21 +131,23 @@ def hosts_in(value):
     ?host= query parameters and key=value connection strings."""
     m = SCHEME.match(value)
     if m:
+        scheme = m.group(1).lower()
         rest = value[m.end():]
         netloc = re.split(r"[/?#;\s]", rest, maxsplit=1)[0]
         password = False
         if "@" in netloc:
             userinfo, netloc = netloc.rsplit("@", 1)
-            password = ":" in userinfo
+            password = ":" in userinfo or (scheme in TOKEN_USERINFO and userinfo != "")
         hosts = [strip_port(h) for h in netloc.split(",") if h.strip()]
         try:
-            q = parse_qs(rest.split("?", 1)[1].split("#", 1)[0]) if "?" in rest else {}
+            q = parse_qs(rest.split("?", 1)[1].split("#", 1)[0], keep_blank_values=True) if "?" in rest else {}
         except ValueError:
             q = {}
+        q = {k.lower(): v for k, v in q.items()}
         for k in ("host", "hostaddr"):
             for v in q.get(k, []):
                 hosts.extend(strip_port(h) for h in v.split(","))
-        if any(k in q for k in ("password", "pass", "token", "access_token", "api_key", "apikey")) or KV_PASSWORD.search(rest):
+        if any(k in SECRET_QUERY for k in q) or KV_PASSWORD.search(rest):
             password = True
         return hosts, password
     kv = KV_HOST.findall(value)
@@ -115,18 +173,18 @@ def classify(key, value, example=False):
     found = hosts_in(value)
     if found is not None:
         hosts, password = found
-        remote = sorted({h.lower() for h in hosts if not is_local_host(h)})
+        remote = sorted({h for h in hosts if not is_local_host(h)})
         creds = ", with a password (secret)" if password and (remote or not example) else ""
         if not hosts:  # sqlite:///file, postgresql:///db: a file or local socket
             return "local" + creds
         if remote:
-            return "REMOTE, host " + ", ".join(remote) + creds
+            return "REMOTE, host " + describe_hosts(remote) + creds
         return "local" + creds
     if HOST_KEY.search(key) and not PLACEHOLDER.match(value):
         if re.fullmatch(r"[A-Za-z0-9.\-\[\]:,]+", value):
             hosts = [strip_port(h) for h in value.split(",")]
-            remote = sorted({h.lower() for h in hosts if not is_local_host(h)})
-            return ("REMOTE, host " + ", ".join(remote)) if remote else "local"
+            remote = sorted({h for h in hosts if not is_local_host(h)})
+            return ("REMOTE, host " + describe_hosts(remote)) if remote else "local"
         return "REMOTE (host not readable)"
     if PUBLIC_KEY.search(key):
         return "value set (public)"
@@ -169,6 +227,18 @@ def scan_env(path, example):
         return [(k, classify(k, v, example)) for k, v in env_pairs(f)]
 
 
+def program_name(command):
+    """The program an MCP server runs, without its folder or arguments, so
+    a path or a token written into the command is never printed."""
+    if not isinstance(command, str) or not command.strip():
+        return ""
+    first = command.strip().split()[0]
+    name = os.path.basename(first.replace("\\", "/"))
+    if SECRET_VALUE.search(command) or not re.fullmatch(r"[A-Za-z0-9._+\-]{1,40}", name):
+        return "command not readable"
+    return "command " + name
+
+
 def scan_mcp(path):
     rows = []
     try:
@@ -183,7 +253,7 @@ def scan_mcp(path):
         if not isinstance(cfg, dict):
             continue
         kind = str(cfg.get("type") or ("stdio" if "command" in cfg else "http"))
-        target = str(cfg.get("command") or "")
+        target = program_name(cfg.get("command"))
         url = cfg.get("url")
         if isinstance(url, str):
             target = "url " + classify("URL", url)

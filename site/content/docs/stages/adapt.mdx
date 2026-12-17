@@ -292,7 +292,11 @@ Both scripts live in [`plugins/aqua/skills/aqua-adapt/scripts/`](https://github.
 
 Lists the configuration a project reads from env and credential files without printing any value. It scans every env file (`.env`, `.env.*`, `*.env`, `.envrc`), `.mcp.json`, `.npmrc`, `.yarnrc.yml` and `.pypirc` under the project, skipping dependency and build folders. It needs Python 3; without it, AQUA runs it through `uv run --no-project python`.
 
-For each file it prints whether git tracks it, each key name and the kind of value the key holds: empty, taken from another variable, local, a remote host (with its host name), something that looks like a secret, a secret by name, a public value or a plain value. When in doubt, a value counts as remote. It also lists variables already set in your shell that point at a remote host or hold a token. A shortened example:
+For each file it prints whether git tracks it, each key name and the kind of value the key holds: empty, taken from another variable, local, a remote host (with its host name), something that looks like a secret, a secret by name, a public value or a plain value. When in doubt, a value counts as remote. It also lists variables already set in your shell that point at a remote host or hold a token. 
+
+A host name is printed only when it reads as one: an IP address, `localhost`, a dotted name such as `db.example.com`, or a short service name such as `redis-1`. Anything else in a host field, such as a password typed there by mistake, shows as `not readable`. For an MCP server it prints the program name, never its folder or arguments. A user name in an `https://` URL and a signature or key in a query string count as a password.
+
+A shortened example:
 
 ```text title="env-scan.py output"
 == .env (not tracked)

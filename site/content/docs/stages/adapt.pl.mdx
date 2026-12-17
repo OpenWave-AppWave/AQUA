@@ -298,7 +298,11 @@ Oba skrypty leżą w [`plugins/aqua/skills/aqua-adapt/scripts/`](https://github.
 
 Wypisuje konfigurację, którą projekt czyta z plików env i plików z poświadczeniami, bez żadnej wartości. Skanuje każdy plik env (`.env`, `.env.*`, `*.env`, `.envrc`), `.mcp.json`, `.npmrc`, `.yarnrc.yml` i `.pypirc` w projekcie, z pominięciem folderów zależności i buildów. Potrzebuje Pythona 3. Bez niego AQUA uruchamia go przez `uv run --no-project python`.
 
-Dla każdego pliku podaje, czy git go śledzi, nazwę każdego klucza i rodzaj wartości. Wartość może być pusta, wzięta z innej zmiennej, lokalna, wskazywać zdalny host (z nazwą hosta), wyglądać na sekret, być sekretem z nazwy, wartością publiczną albo zwykłą. W razie wątpliwości wartość liczy się jako zdalna. Skrypt wymienia też zmienne ustawione już w twojej powłoce, które wskazują zdalny host albo zawierają token. Skrócony przykład:
+Dla każdego pliku podaje, czy git go śledzi, nazwę każdego klucza i rodzaj wartości. Wartość może być pusta, wzięta z innej zmiennej, lokalna, wskazywać zdalny host (z nazwą hosta), wyglądać na sekret, być sekretem z nazwy, wartością publiczną albo zwykłą. W razie wątpliwości wartość liczy się jako zdalna. Skrypt wymienia też zmienne ustawione już w twojej powłoce, które wskazują zdalny host albo zawierają token.
+
+Nazwę hosta wypisuje tylko wtedy, gdy rzeczywiście wygląda na host. Może to być adres IP, `localhost`, nazwa z kropkami, np. `db.example.com`, albo krótka nazwa usługi, np. `redis-1`. Każda inna wartość w polu hosta, choćby wpisane tam przez pomyłkę hasło, pojawia się jako `not readable`. Przy serwerze MCP podaje samą nazwę programu, bez folderu i argumentów. Login w adresie `https://` oraz podpis albo klucz w parametrach adresu liczą się jako hasło.
+
+Skrócony przykład:
 
 ```text title="Wynik env-scan.py"
 == .env (not tracked)

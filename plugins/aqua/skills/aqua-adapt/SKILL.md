@@ -55,8 +55,8 @@ feature loop as queued features.
 - Nothing outside the project folder without the user's yes, except the
   temp folder that holds the two worktrees, which is removed at the end.
 - Env files and `.mcp.json`, `.npmrc`, `.yarnrc.yml`, `.pypirc` are read only
-  through `scripts/env-scan.py`, which prints key names and hosts, never
-  values. `.claude/settings.json` and `.claude/settings.local.json` can hold
+  through `scripts/env-scan.py`, which prints key names, host names that
+  read as hosts and MCP program names, never values. `.claude/settings.json` and `.claude/settings.local.json` can hold
   tokens in their `env` block: look at them only through
   `jq '{permissions: ((.permissions // {}) | map_values(if type == "array" then length else . end)), hooks: ((.hooks // {}) | keys), enabledPlugins, extraKnownMarketplaces: ((.extraKnownMarketplaces // {}) | keys), env: ((.env // {}) | keys)}' <file>`,
   which shows rule counts and key names only. Saved permission rules and
