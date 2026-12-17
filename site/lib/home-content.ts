@@ -49,6 +49,8 @@ export interface HomeContent {
     /** One line under the path switch on phones, saying how the two paths differ. */
     pathNote: { new: string; existing: string };
     replaces: string;
+    /** Under the Figma node: it is optional and can be switched on at any point. */
+    optional: string;
     edges: { existing: string };
     repeats: string;
     next: string;
@@ -155,6 +157,7 @@ const en: HomeContent = {
       existing: 'Adapt replaces Discover, Deploy and Init.',
     },
     replaces: 'Instead of Discover, Deploy and Init',
+    optional: 'Optional, at any point',
     edges: { existing: 'existing code' },
     repeats: 'Repeats for every change',
     next: 'Next /aqua',
@@ -266,6 +269,23 @@ const en: HomeContent = {
           'In files it did not create, edits only between AQUA markers',
         ],
         href: '/docs/stages/finalize',
+      },
+      {
+        n: 8,
+        name: 'Figma',
+        skill: 'aqua-figma',
+        summary: 'Builds your screens from a Figma design and checks them against it. It only reads the file, never changes it.',
+        asks: [
+          'The link to your Figma file',
+          'Figma’s MCP server, a token, or both?',
+          'Can you edit the file, or only view it?',
+        ],
+        gives: [
+          'A model of the screens, components and tokens',
+          'Screens built from the design and compared with it',
+          'A list of where the product differs, and why',
+        ],
+        href: '/docs/stages/figma',
       },
     ],
   },
@@ -502,6 +522,7 @@ const pl: HomeContent = {
       existing: 'Adapt zastępuje Discover, Deploy i Init.',
     },
     replaces: 'Zamiast Discover, Deploy i Init',
+    optional: 'Opcjonalnie, w dowolnej chwili',
     edges: { existing: 'istniejący kod' },
     repeats: 'Powtarza się przy każdej zmianie',
     next: 'Następne /aqua',
@@ -613,6 +634,23 @@ const pl: HomeContent = {
           'W cudzych plikach zmiany tylko między znacznikami AQUA',
         ],
         href: '/pl/docs/stages/finalize',
+      },
+      {
+        n: 8,
+        name: 'Figma',
+        skill: 'aqua-figma',
+        summary: 'Buduje ekrany według projektu z Figmy i sprawdza je z nim. Plik tylko czyta, nigdy go nie zmienia.',
+        asks: [
+          'Link do pliku w Figmie',
+          'Serwer MCP Figmy, token czy oba?',
+          'Możesz edytować plik, czy tylko go oglądać?',
+        ],
+        gives: [
+          'Model ekranów, komponentów i tokenów',
+          'Ekrany zbudowane według projektu i z nim porównane',
+          'Listę miejsc, w których produkt różni się od projektu, z powodami',
+        ],
+        href: '/pl/docs/stages/figma',
       },
     ],
   },

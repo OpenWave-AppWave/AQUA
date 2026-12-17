@@ -56,6 +56,8 @@ flowchart TD
 
     questions -. "zakłada zgłoszenie" .-> tracker["Tracker, opcjonalnie<br/>Jira albo Trello"]
     close -. "aktualizuje zgłoszenie" .-> tracker
+    figma["Figma, opcjonalnie<br/>czyta projekt, nic w nim nie zmienia"] -. "ekrany i tokeny" .-> impl
+    review -. "porównanie z projektem" .-> figma
 ```
 
 Każdy krok ma swoje zadanie:
@@ -69,7 +71,7 @@ Każdy krok ma swoje zadanie:
 7. **Przegląd pod kątem nadmiaru.** Na diffie rusza `ponytail-review`, a AQUA usuwa kod, opcje i abstrakcje, których specyfikacja nie wymaga. Praca nad UI dostaje też przegląd designu i dostępności.
 8. **Testy i zamknięcie.** AQUA porównuje wynik z kryteriami akceptacji, robi commit i podsumowuje, co powstało i co odłożono.
 
-Z podłączoną Jirą albo Trello [rozszerzenie Tracker](/pl/docs/stages/tracker) zakłada zgłoszenie na starcie funkcji i aktualizuje je aż do zamknięcia.
+Przy projekcie z Figmy [rozszerzenie Figma](/pl/docs/stages/figma) buduje według niego każdą funkcję z interfejsem: najpierw tokeny, potem komponenty, potem kolejne ekrany. Przed zamknięciem funkcji wynik jest porównywany z projektem. Z podłączoną Jirą albo Trello [rozszerzenie Tracker](/pl/docs/stages/tracker) zakłada zgłoszenie na starcie funkcji i aktualizuje je aż do zamknięcia.
 
 ## Kiedy idą testy
 

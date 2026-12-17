@@ -48,6 +48,7 @@ Plik stanu ma wersję 2.
 | `toolkit` | Paczki, skille, wtyczki i serwery MCP wybrane w [etapie Toolkit](/pl/docs/stages/toolkit), także te odłożone do czasu, aż funkcja ich potrzebuje. |
 | `agents` | Subagentów projektu: nazwę, plik, rolę i skille. |
 | `tracker` | `none`, `jira` albo `trello`, projekt w trackerze i mapę identyfikatorów funkcji i zadań na klucze zgłoszeń. |
+| `design` | Tylko przy [projekcie z Figmy](/pl/docs/stages/figma): gdzie leżą model i odstępstwa oraz jak AQUA czyta Figmę (serwer MCP, token albo oba). Klucze plików zostają w magazynie lokalnym. |
 | `stages` | Status każdego etapu. |
 | `decisions` | Odpowiedzi, które dzieli zespół, z etapem, pytaniem i datą. |
 | `features` | Kolejkę funkcji, historię i licznik pełnych testów e2e. |
@@ -183,7 +184,7 @@ Po [sprawdzeniu na starcie](#sprawdzenie-na-starcie) `/aqua` szuka `.aqua/state.
 - **Niedokończony etap Adapt.** Gdy `stages.adapt` jest ustawione, ale nie na `done`, AQUA kontynuuje etap Adapt. Każdą zmianę stanu na `aqua/adapt` commituje przed kolejnym pytaniem, więc przerwany przebieg rusza dalej z czystej gałęzi.
 - **Bez argumentu albo `next`.** AQUA uruchamia pierwszy etap od Discover do Agents, który ma jeszcze status `pending`. Gdy żaden nie czeka, przechodzi do [pętli funkcji](/pl/docs/concepts/feature-loop).
 - **Nazwa etapu.** AQUA uruchamia ten etap ponownie. Powtórka zmienia jego decyzje, ale nie kasuje późniejszych etapów.
-- **`status`.** AQUA wypisuje każdy etap z jego statusem, kolejkę funkcji, liczbę dużych funkcji od ostatnich pełnych testów e2e i stan trackera. Gdy zmiany trafiają przez pull requesty, pozycję kolejki, która ma już gałąź, oznacza jako czekającą na review. Dodaje czynności, które możesz wykonać tylko ty, otwarte znaleziska bezpieczeństwa z identyfikatorem, wagą i miejscem oraz włączone stałe zgody. W przejętym projekcie dodaje też każdą kontrolę o statusie innym niż `pass`. Na końcu podaje, co uruchomiłoby `next`.
+- **`status`.** AQUA wypisuje każdy etap z jego statusem, kolejkę funkcji, liczbę dużych funkcji od ostatnich pełnych testów e2e, stan trackera, a przy projekcie z Figmy jego wersję i różnice względem produktu. Gdy zmiany trafiają przez pull requesty, pozycję kolejki, która ma już gałąź, oznacza jako czekającą na review. Dodaje czynności, które możesz wykonać tylko ty, otwarte znaleziska bezpieczeństwa z identyfikatorem, wagą i miejscem oraz włączone stałe zgody. W przejętym projekcie dodaje też każdą kontrolę o statusie innym niż `pass`. Na końcu podaje, co uruchomiłoby `next`.
 - **Cokolwiek innego.** AQUA traktuje to jako zgłoszenie funkcji. Jeśli któryś etap od Discover do Agents jeszcze czeka, zgłoszenie trafia na początek kolejki, a najpierw rusza ten etap.
 
 ```text

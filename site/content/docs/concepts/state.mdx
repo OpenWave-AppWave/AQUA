@@ -48,6 +48,7 @@ The state file is at version 2.
 | `toolkit` | Packages, skills, plugins and MCP servers chosen in the [Toolkit stage](/docs/stages/toolkit), including the ones deferred until a feature needs them. |
 | `agents` | The project subagents: name, file, role and skills. |
 | `tracker` | `none`, `jira` or `trello`, the tracker project, and a map from feature and task ids to issue keys. |
+| `design` | Only with a [Figma design](/docs/stages/figma): where the model and the deviations live, and how AQUA reads Figma (MCP server, token, or both). The file keys stay in the local store. |
 | `stages` | The status of each stage. |
 | `decisions` | The answers the team shares, with the stage, the question and the date. |
 | `features` | The feature queue, the history, and the counter for the full e2e suite. |
@@ -183,7 +184,7 @@ After [preflight](#preflight), `/aqua` looks for `.aqua/state.json` in the curre
 - **Adapt not finished.** If `stages.adapt` is set and not `done`, AQUA continues Adapt. It commits every state change on `aqua/adapt` before the next question, so a stopped run resumes from a clean branch.
 - **No argument, or `next`.** AQUA runs the first stage from Discover through Agents that is still `pending`. When none is pending, it goes to the [feature loop](/docs/concepts/feature-loop).
 - **A stage name.** AQUA runs that stage again. A re-run revises its decisions and does not wipe later stages.
-- **`status`.** AQUA prints each stage with its status, the feature queue, the count of large features since the last full e2e run and the tracker status. When changes land through pull requests, a queue item that already has a branch is shown as in review. It also prints the actions only you can take, the open security findings by id, severity and place, the standing permissions that are on, and in an adapted project every check that is not `pass`. It ends with what `next` would run.
+- **`status`.** AQUA prints each stage with its status, the feature queue, the count of large features since the last full e2e run, the tracker status, and with a Figma design its version and the differences from it. When changes land through pull requests, a queue item that already has a branch is shown as in review. It also prints the actions only you can take, the open security findings by id, severity and place, the standing permissions that are on, and in an adapted project every check that is not `pass`. It ends with what `next` would run.
 - **Anything else.** AQUA treats it as a feature request. If a stage from Discover through Agents is still pending, the request goes first in the queue and that stage runs first.
 
 ```text

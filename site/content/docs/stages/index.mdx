@@ -20,6 +20,7 @@ AQUA splits the work on a project into stages. Each stage is its own skill, and 
 | [`aqua-feature`](/docs/stages/feature) | The feature loop. It sizes every request as a small change or a large feature and repeats for every change. | 3 per large feature | Code and tests, a spec under `specs/` for each large feature, the feature history in the state file |
 | [`aqua-finalize`](/docs/stages/finalize) | Project instructions and docs, written from what was actually built. | as needed | CLAUDE.md, AGENTS.md, README.md and `docs/aqua.md`. In an adapted project, only `.aqua/AQUA.md` unless you ask. |
 | [`aqua-tracker`](/docs/stages/tracker) | Optional sync of large features with Jira or Trello. You can switch it on at any point. | as needed | Issues in your tracker, linked to features in `tracker.map` |
+| [`aqua-figma`](/docs/stages/figma) | Optional: reads a Figma design, never writes to it, and builds and checks screens against it, through Figma's MCP server, a token, or both. You can switch it on at any point. | as needed | `design/figma/model.json`, screens built from the design, and `design/deviations.md` |
 
 Discover through Agents run once, in order. Feature repeats for every feature. Finalize runs after the first features land and again whenever conventions change.
 
@@ -42,7 +43,7 @@ AQUA works out once whether you write code, from how you talk or with one plain 
 | You type | What runs |
 |----------|-----------|
 | `/aqua` or `/aqua next` | The first stage from Discover through Agents whose status is `pending`. When none is pending, the feature loop. |
-| `/aqua status` | Nothing runs. AQUA prints each stage with its status, the feature queue, how many large features ran since the last full e2e run, and the tracker status. It ends with what `next` would run. |
+| `/aqua status` | Nothing runs. AQUA prints each stage with its status, the feature queue, how many large features ran since the last full e2e run, the tracker status, and with a Figma design its version and the differences from it. It ends with what `next` would run. |
 | `/aqua <stage>` | That stage, even if it is done. Re-running a stage revises its decisions. It does not wipe later stages. |
 | `/aqua <anything else>` | A feature request. If a stage from Discover through Agents is still `pending`, the request goes first in the feature queue and that stage runs first. Otherwise the feature loop takes it. |
 
@@ -94,6 +95,7 @@ flowchart TD
     more -- "yes, next item" --> s6
     more -. "no, when you ask" .-> s7["Finalize<br/>CLAUDE.md, AGENTS.md, README"]
     s6 -. "opens and updates issues" .-> tracker["Tracker, optional<br/>Jira or Trello"]
+    figma["Figma, optional<br/>reads a design, never writes"] -. "screens, tokens, checks" .-> s6
 ```
 
 **New project.** In an empty folder, describe what you want to build. AQUA runs Discover, Deploy and Init in order, then Toolkit and Agents, then the feature loop.

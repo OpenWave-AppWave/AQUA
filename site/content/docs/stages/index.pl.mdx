@@ -20,6 +20,7 @@ AQUA dzieli pracę nad projektem na etapy. Każdy etap to osobny skill, a wszyst
 | [`aqua-feature`](/pl/docs/stages/feature) | Pętla funkcji. Każde zgłoszenie klasyfikuje jako małą zmianę albo dużą funkcję i powtarza się przy każdej zmianie. | 3 na dużą funkcję | Kod i testy, specyfikacja w `specs/` dla każdej dużej funkcji, historia funkcji w pliku stanu |
 | [`aqua-finalize`](/pl/docs/stages/finalize) | Instrukcje i dokumentacja projektu, spisane z tego, co naprawdę powstało. | wg potrzeb | CLAUDE.md, AGENTS.md, README.md i `docs/aqua.md`. W przejętym projekcie tylko `.aqua/AQUA.md`, chyba że poprosisz o więcej. |
 | [`aqua-tracker`](/pl/docs/stages/tracker) | Opcjonalna synchronizacja dużych funkcji z Jirą albo Trello. Możesz ją włączyć w dowolnym momencie. | wg potrzeb | Zgłoszenia w trackerze, powiązane z funkcjami w `tracker.map` |
+| [`aqua-figma`](/pl/docs/stages/figma) | Opcjonalnie: czyta projekt z Figmy, nic w nim nie zmienia, a ekrany buduje i sprawdza według niego, przez serwer MCP Figmy, token albo oba naraz. Możesz go włączyć w dowolnym momencie. | wg potrzeb | `design/figma/model.json`, ekrany zbudowane według projektu i `design/deviations.md` |
 
 Etapy od Discover do Agents idą raz, po kolei. Etap Feature powtarza się przy każdej funkcji. Etap Finalize rusza po pierwszych funkcjach i potem za każdym razem, gdy zmieniają się konwencje.
 
@@ -42,7 +43,7 @@ AQUA raz ustala, czy programujesz: po tym, jak piszesz, albo jednym prostym pyta
 | Wpisujesz | Co rusza |
 |-----------|----------|
 | `/aqua` albo `/aqua next` | Pierwszy z etapów od Discover do Agents, który ma status `pending`. Gdy żaden nie czeka, pętla funkcji. |
-| `/aqua status` | Nic nie rusza. AQUA wypisuje każdy etap z jego statusem, kolejkę funkcji, liczbę dużych funkcji od ostatniego pełnego przebiegu e2e i stan trackera. Na końcu mówi, co uruchomiłoby `next`. |
+| `/aqua status` | Nic nie rusza. AQUA wypisuje każdy etap z jego statusem, kolejkę funkcji, liczbę dużych funkcji od ostatniego pełnego przebiegu e2e, stan trackera, a przy projekcie z Figmy jego wersję i różnice między nim a produktem. Na końcu mówi, co uruchomiłoby `next`. |
 | `/aqua <etap>` | Ten etap, nawet jeśli jest już zrobiony. Ponowne uruchomienie zmienia jego decyzje, ale nie kasuje późniejszych etapów. |
 | `/aqua <cokolwiek innego>` | Zgłoszenie funkcji. Jeśli któryś z etapów od Discover do Agents ma jeszcze status `pending`, zgłoszenie trafia na początek kolejki, a najpierw rusza ten etap. W przeciwnym razie zgłoszenie przejmuje pętla funkcji. |
 
@@ -94,6 +95,7 @@ flowchart TD
     more -- "tak, następna pozycja" --> s6
     more -. "nie, gdy poprosisz" .-> s7["Finalize<br/>CLAUDE.md, AGENTS.md, README"]
     s6 -. "zakłada i aktualizuje zgłoszenia" .-> tracker["Tracker, opcjonalnie<br/>Jira albo Trello"]
+    figma["Figma, opcjonalnie<br/>czyta projekt, nic w nim nie zmienia"] -. "ekrany, tokeny, porównanie" .-> s6
 ```
 
 **Nowy projekt.** W pustym folderze opisz, co chcesz zbudować. AQUA przechodzi po kolei przez Discover, Deploy i Init, potem przez Toolkit i Agents, a na końcu przez pętlę funkcji.

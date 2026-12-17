@@ -64,6 +64,8 @@ flowchart TD
 
     questions -. "opens issue" .-> tracker["Tracker, optional<br/>Jira or Trello"]
     close -. "updates issue" .-> tracker
+    figma["Figma, optional<br/>reads a design, never writes"] -. "screens and tokens" .-> impl
+    review -. "compared with the design" .-> figma
 ```
 
 ## Stages
