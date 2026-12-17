@@ -12,10 +12,10 @@ icon: ScrollText
 AQUA uruchamia CLI Spec Kit, czyli `specify`, przez `uvx` w przypiętej wersji, więc nic nie instaluje się globalnie:
 
 ```bash
-uvx --from git+https://github.com/github/spec-kit.git@v<X> specify <command>
+uvx --from git+https://github.com/github/spec-kit.git@v1.5.1 specify <command>
 ```
 
-`<X>` to najnowszy tag wydania `github/spec-kit`, sprawdzany w chwili uruchomienia. Jeśli sprawdzenie zostanie zablokowane, AQUA pyta cię o tag. Nigdy nie bierze wersji starszej niż ta zapisana w `.specify/integration.json`, a użytą wersję zapisuje w `decisions`. Jeśli brakuje `uv`, AQUA pyta, zanim go zainstaluje.
+Każde wydanie AQUA wskazuje wydanie Spec Kit, z którym je przetestowano, więc każdy projekt dostaje to samo. Nowszy Spec Kit trafia do AQUA w kolejnym wydaniu. Jeśli `.specify/integration.json` zapisuje nowszą wersję, AQUA bierze właśnie ją i nigdy nie cofa Spec Kit w twoim projekcie. Użytą wersję zapisuje w `decisions`. Jeśli brakuje `uv`, AQUA pyta, zanim go zainstaluje.
 
 W projekcie bez Spec Kit AQUA uruchamia:
 

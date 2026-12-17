@@ -45,7 +45,7 @@ AQUA sets up the repository in this order:
 
 ### Spec Kit
 
-AQUA runs the Spec Kit CLI, `specify`, through `uvx` at the latest release of `github/spec-kit`, looked up when the stage runs, so nothing is installed globally. If `uv` is missing, AQUA asks before installing it. The Spec Kit version goes into `decisions`.
+AQUA runs the Spec Kit CLI, `specify`, through `uvx` at the release of `github/spec-kit` it is tested with (v1.5.1), so nothing is installed globally. If `uv` is missing, AQUA asks before installing it. The Spec Kit version goes into `decisions`.
 
 In a new project AQUA initialises Spec Kit with the Claude integration and then writes the constitution with the `speckit-constitution` skill, from your goal, your constraints and AQUA's standing rules: the smallest complete change, the security gate, the test cadence, and a design system for UI projects.
 

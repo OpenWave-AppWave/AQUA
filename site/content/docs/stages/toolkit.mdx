@@ -20,7 +20,7 @@ AQUA runs the research as parallel threads where it can.
 **Skills, plugins and MCP servers.** AQUA looks for what helps an agent build your stack:
 
 1. What is already installed in your session and matches the stack.
-2. More candidates from the `find-skills` skill (`npx skills find <query>`) if it is available, the Claude Code plugin marketplaces, the framework vendor's own skills or MCP server, and a web search for the stack name plus "agent skill".
+2. More candidates from the `find-skills` skill (`npx skills@1.11.0 find <query>`) if it is available, the Claude Code plugin marketplaces, the framework vendor's own skills or MCP server, and a web search for the stack name plus "agent skill".
 3. The areas it always covers: the [security stack](/docs/concepts/security), the [design stack](/docs/concepts/web-apps) for UI projects, a documentation source for your framework (a vendor MCP server or a docs skill), a browser or e2e driver for web apps, and tooling for your database.
 
 Third-party skills and plugins run with the agent's permissions. Before proposing one, AQUA reads its source, names the original repository, and notes anything it runs: hooks, scripts, network calls. It drops anything it could not inspect, and it does not install from mirrors or forks when an original exists.
@@ -54,7 +54,7 @@ A skill, plugin or MCP server is installed at a scope that decides who and what 
 |-------|-----------------|-------------------|
 | project | This project, shared with the team through the repository | Offered for skills and plugins so the team shares them. The default for MCP servers. |
 | local | This project only, not shared | For plugins and MCP servers when only you work through AQUA in an adapted project |
-| user | Every project on your machine, for example `npx skills add -g` | Only after you say yes to it |
+| user | Every project on your machine, for example `npx skills@1.11.0 add -g` | Only after you say yes to it |
 
 <Callout type="warn" title="User scope needs your explicit yes">
   A user-scope install reaches every project on your machine, not just this one. AQUA says so when it asks, and installs at user scope only after you agree.

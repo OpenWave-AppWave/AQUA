@@ -11,6 +11,7 @@ AQUA is a Claude Code plugin. The repository root holds the marketplace (`.claud
 - Every third-party skill named in a reference file has its source repository next to it.
 - The plugin's hook (`plugins/aqua/hooks/hooks.json`) runs before every Bash call in every project of every user. Keep it fast, acting only in AQUA projects, and failing open on its own errors. Plugin scripts use Python 3's standard library only and leave no `__pycache__` behind.
 - README.md and README.pl.md change together.
+- Tools the skills fetch at run time are pinned to exact releases: Spec Kit (`spec-kit.git@vX.Y.Z` in `references/speckit.md` and the site docs), `git-filter-repo==X.Y.Z` in `join-repos.sh`, `npx skills@X.Y.Z`. To bump one, change every occurrence in the same PR, run the step it serves end to end, and say what changed upstream. The `Pinned tools` step in `validate.yml` fails on `@latest`, an unpinned `npx`, or two different Spec Kit releases.
 
 ## Branches and pull requests
 

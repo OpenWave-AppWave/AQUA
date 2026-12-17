@@ -12,10 +12,10 @@ icon: ScrollText
 AQUA runs the Spec Kit CLI, `specify`, through `uvx` at a pinned release, so nothing is installed globally:
 
 ```bash
-uvx --from git+https://github.com/github/spec-kit.git@v<X> specify <command>
+uvx --from git+https://github.com/github/spec-kit.git@v1.5.1 specify <command>
 ```
 
-`<X>` is the latest release tag of `github/spec-kit`, looked up when the command runs. If the lookup is refused, AQUA asks you for the tag. It never uses a version older than the one recorded in `.specify/integration.json`, and it records the version it used in `decisions`. If `uv` is missing, AQUA asks before installing it.
+Each AQUA release names the Spec Kit release it is tested with, so every project gets the same one. A newer Spec Kit reaches AQUA as a release of its own. If `.specify/integration.json` records a newer version, AQUA uses that one, so it never downgrades your project's Spec Kit. It records the version it used in `decisions`. If `uv` is missing, AQUA asks before installing it.
 
 In a project with no Spec Kit yet, AQUA runs:
 
