@@ -62,8 +62,12 @@ Then:
 
 ## 1. Size it
 
-Classify before any other work on the request, and tell the user the
-result with the reason in one line. They can overrule it.
+Classify before any other work on the request, and give it its test weight
+from `testing.md`: T0 or T1 for small, T2 for large, and T3 whenever its row
+matches. T3 never makes a change large. Tell the user both with the reason
+in one line, such as "Small, T1: changes how dates show in the booking
+list". When the user is not technical, say the size in plain words and
+leave the weight out. They can overrule the size, and raise the weight.
 
 **Large** if any of these is true:
 
@@ -111,8 +115,8 @@ No Spec Kit, no research phase, no minimum question count.
    reference says what to do before running it and what to do when it
    cannot run.
 4. UI change: check it in the browser against `DESIGN.md`.
-5. Run lint, typecheck, unit and smoke. All must pass as `testing.md`
-   defines.
+5. Run lint, typecheck, unit and smoke, plus what the weight adds. All
+   must pass as `testing.md` defines.
 6. Commit with a message that says what changed and why, and close the
    branch as 3.10 step 2 describes. Add a line to `features.history`. If a
    tracker is on and the change came from an issue, update that issue. Do
@@ -254,10 +258,12 @@ exists:
 
 1. lint, typecheck, the contract check if set, full unit suite, smoke
    tests. Every time.
-2. the feature's own new e2e specs.
-3. add 1 to `features.largeSinceE2E`. Run the **full e2e suite** if the
-   counter has reached 3 or no further large feature is queued, then reset
-   the counter. Otherwise defer and say "full e2e deferred, N of 3".
+2. the feature's own new e2e specs, tagged as `testing.md` says, and
+   scoped e2e for what it touched.
+3. T3: run the **full e2e suite** now and reset the counter. T2: add 1 to
+   `features.largeSinceE2E`, and run the full suite if the counter has
+   reached 3 or no further large feature is queued, then reset it.
+   Otherwise defer and say "full e2e deferred, N of 3".
 
 Nothing is closed on a red run.
 
@@ -281,8 +287,8 @@ Nothing is closed on a red run.
    If the next item builds on a feature that is not merged yet, ask the user
    whether to wait for the merge or to start from that feature's branch.
 3. Update the state file: remove the item from the queue, add the history
-   entry with spec path, branch, pull request link, tracker key and test
-   results. Security findings stay out of the history entry; the local
+   entry with weight, spec path, branch, pull request link, tracker key and
+   test results. Security findings stay out of the history entry; the local
    store holds them.
 4. Tracker: move the issues to done or review and add the summary comment.
 5. If the feature introduced a convention, a command or a new part of the

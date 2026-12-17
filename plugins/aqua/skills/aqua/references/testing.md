@@ -40,6 +40,45 @@ from the cold start. What they cover depends on the project type:
 - library: import the package and call its main entry point
 - mobile or desktop: build, and launch where this machine can
 
+## Test weight
+
+Every feature gets a weight when it is sized, from the first row that
+matches. The weight decides which tests run, so a simple change stays fast
+and a risky one is proven in full.
+
+| Weight | When | Runs, on top of the checks above |
+|---|---|---|
+| T3 | changes how authentication, authorization, payments, personal data or a migration behave, or how a shared component used on three or more screens behaves | the full e2e suite now, whatever the counter says; then reset the counter |
+| T2 | any other large feature | the feature's own new e2e specs, scoped e2e for what it touched, the counter below |
+| T1 | a small change to behaviour | a test for the changed logic, scoped e2e for what it touched |
+| T0 | no change to behaviour: copy, styles, docs, config read only at build | nothing more; `visual` for the screens it touched, if set |
+
+**Scoped e2e** runs `commands.e2eScoped` with `{tags}` replaced by the tags
+of what the change touched, joined with `|`: `@screen:<name>` for each
+screen, `@component:<name>` for each shared component, and always
+`@critical`. Tag names are lowercase letters, digits and `-` only. Every
+e2e test AQUA writes carries the tags of the screens and components it
+covers, and `@critical` when it covers a path the smoke tests name.
+Without `e2eScoped`, or when no test carries the tags, scoped e2e is
+skipped and named in the summary; it never falls back to the full suite.
+Whoever sets `commands.e2e` to a runner that filters by name also sets
+`e2eScoped`: for Playwright, the e2e command with `--grep "{tags}"`
+appended, after `--` when the command is an npm script
+(`npm run e2e -- --grep "{tags}"`).
+
+**Visual** runs `commands.visual` with `{screens}` replaced by the touched
+screens' names, separated by spaces. Without it, the agent looks at the
+touched screens itself.
+
+The user can raise a weight, never lower it below the first matching row.
+
+## When a check keeps failing
+
+Fix a failing check at most twice. If it still fails, whatever the reason,
+stop: tell the user what fails, what was tried and the one decision that
+would unblock it, and wait. Never loop on a check, and never widen the
+change to make it pass.
+
 ## Checks in an adapted project
 
 An adapted project records in `checks` how each command behaved when AQUA
@@ -77,7 +116,8 @@ feature lands.
 
 The **full e2e suite** is slow, so it runs on a cadence:
 
-- After each large feature, add 1 to `features.largeSinceE2E`.
+- After each large feature, add 1 to `features.largeSinceE2E`. A T3
+  feature runs the full suite at once instead and resets the counter.
 - Run the full suite and reset the counter to 0 when either is true:
   - the counter has reached 3, or
   - there is no further large feature in `features.queue` (nothing left to

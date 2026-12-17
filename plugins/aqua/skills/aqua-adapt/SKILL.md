@@ -212,7 +212,8 @@ Read only, in the user's folder as it is. Nothing runs except `git`,
   (web, api, worker, shared, infra).
 - For each command in `commands` (install, dev, build, lint, typecheck, unit,
   smoke, e2e, audit), record the exact command and the file it came from.
-  Leave it empty when nothing defines it. Do not invent one.
+  Leave it empty when nothing defines it. Do not invent one. When `e2e`
+  runs Playwright, also record `e2eScoped` as `testing.md` says.
 - Deploy as found: Dockerfile, compose, platform config, infrastructure code,
   CI deploy jobs. Read them, never run them.
 - The AI setup already there: CLAUDE.md or `.claude/CLAUDE.md` (whether git

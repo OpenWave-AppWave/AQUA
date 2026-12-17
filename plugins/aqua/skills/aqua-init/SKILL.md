@@ -42,7 +42,8 @@ ask before touching anything.
    - formatter and linter, type checking where the language has it
    - a unit test runner with one real passing test
    - an e2e runner for web apps and APIs (for example Playwright), with the
-     smoke test described below
+     smoke test described below, and `commands.e2eScoped` as `testing.md`
+     says
    - `.env.example` with every variable name from `deploy.secretNames`
    - secret scanning (`gitleaks` pre-commit hook or CI job)
    - a README stub with how to install, run and test

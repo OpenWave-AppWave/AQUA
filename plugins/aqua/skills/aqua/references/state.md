@@ -39,7 +39,8 @@ on this machine.
   },
   "commands": {
     "install": "", "dev": "", "build": "", "lint": "", "typecheck": "",
-    "unit": "", "smoke": "", "e2e": "", "audit": "", "contract": ""
+    "unit": "", "smoke": "", "e2e": "", "audit": "", "contract": "",
+    "e2eScoped": "", "visual": ""
   },
   "parts": [ { "path": "", "role": "web | api | worker | shared | infra" } ],
   "checks": {
@@ -79,13 +80,14 @@ on this machine.
     "lastE2E": { "date": "", "result": "" },
     "queue": [
       {
-        "id": "", "title": "", "size": "small | large", "spec": "",
+        "id": "", "title": "", "size": "small | large",
+        "weight": "T0 | T1 | T2 | T3", "spec": "",
         "branch": "", "base": ""
       }
     ],
     "history": [
       {
-        "id": "", "title": "", "size": "", "spec": "specs/<id>",
+        "id": "", "title": "", "size": "", "weight": "", "spec": "specs/<id>",
         "branch": "", "pr": "",
         "tracker": "", "tests": { "unit": "", "smoke": "", "e2e": "" },
         "date": ""
@@ -106,6 +108,12 @@ Notes:
   that ends by itself, except `dev`. For several parts it uses the
   project's own runner (a workspace tool, a Makefile target), never a list
   joined with `&`. A command left empty does not exist in the project.
+  `e2eScoped` and `visual` are optional. `e2eScoped` runs only the e2e
+  tests whose names carry the given tags, with `{tags}` where the tags go
+  (for example `npm run e2e -- --grep "{tags}"`). `visual` compares
+  screens with their reference images, with `{screens}` where the screen
+  names go. `testing.md` says when each runs. A project without them
+  needs no migration: both are simply empty.
 - `adapt` exists only in a project brought in by `aqua-adapt`. Its presence
   is how every stage knows the project was adapted. `forUser` lists actions
   only the user can take, such as rotating a committed key. `import` says
@@ -114,6 +122,8 @@ Notes:
   hand), so undo removes only what AQUA made and restores what it
   removed. `stages.adapt` records the last finished step, so an
   interrupted adapt can resume.
+- `weight` is the test weight from `testing.md`, set when the feature is
+  sized. Entries written before it existed have none.
 - A queue item's `id` is a short kebab-case slug of its title, and its
   branch name ends with it. `spec` is set when the item continues an
   existing Spec Kit spec folder instead of starting a new one. `branch` and
