@@ -75,6 +75,28 @@ jobs:
           find plugins/aqua/skills -name '*.py' -print0 | xargs -0 -r python3 -m py_compile
       - name: Script tests
         run: python3 -m unittest discover -s tests/scripts -v
+      # Tools AQUA fetches at run time are pinned to exact releases, and the
+      # docs name the same Spec Kit release as the skills.
+      - name: Pinned tools
+        run: |
+          fail=0
+          if grep -rnE '@latest([^A-Za-z0-9_]|$)' plugins/aqua; then
+            echo "::error::@latest in plugin files; pin an exact version"; fail=1
+          fi
+          if grep -rnE 'npx +(-[^ ]+ +)*[@a-z][^ @]*(/[^ @]+)?( |`|$)' plugins/aqua; then
+            echo "::error::npx without a pinned version (use npx <package>@<version>)"; fail=1
+          fi
+          if grep -rnE 'uvx[^`]*git-filter-repo' plugins/aqua | grep -vE '^[^:]+:[0-9]+: *#' | grep -vE 'git-filter-repo==[0-9]+\.[0-9]+\.[0-9]+'; then
+            echo "::error::git-filter-repo must run at a pinned version (git-filter-repo==X.Y.Z)"; fail=1
+          fi
+          if grep -rnoE 'spec-kit\.git@[^ `]*' plugins/aqua site/content | grep -vE 'spec-kit\.git@v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Spec Kit must run at an exact release tag"; fail=1
+          fi
+          tags=$(grep -rhoE 'spec-kit\.git@v[0-9]+\.[0-9]+\.[0-9]+' plugins/aqua site/content | sort -u)
+          if [ "$(printf '%s\n' "$tags" | grep -c .)" -ne 1 ]; then
+            echo "::error::skills and docs must name one Spec Kit release, found: ${tags//$'\n'/ }"; fail=1
+          fi
+          exit "$fail"
 
   dependencies:
     name: Plugin dependencies

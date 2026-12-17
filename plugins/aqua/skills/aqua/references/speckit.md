@@ -5,11 +5,11 @@ A repository has one `.specify/`, at its root.
 
 ## Running specify
 
-Run the CLI through uvx at a pinned release, so nothing is installed
-globally:
+Run the CLI through uvx at the release AQUA is tested with, so nothing is
+installed globally and every project gets the same Spec Kit:
 
 ```
-uvx --from git+https://github.com/github/spec-kit.git@v<X> specify <command>
+uvx --from git+https://github.com/github/spec-kit.git@v1.5.1 specify <command>
 ```
 
 When specify must act on a folder other than the session's (in
@@ -17,12 +17,11 @@ When specify must act on a folder other than the session's (in
 after `uvx`, because `specify init --here` acts on the folder it runs in.
 The git checks below then run with `git -C <that folder>`.
 
-`<X>` is the latest release tag of `github/spec-kit`, looked up at run time
-with `git ls-remote --tags --refs https://github.com/github/spec-kit.git`
-as its own command: the highest `vX.Y.Z` tag. If that is refused, ask the
-user for the tag. If `.specify/integration.json` exists, never use a version older than its
-`version`. Record the version in `decisions`. If uv is missing, ask before
-installing it.
+Use exactly that tag. Never look up or use a newer one on your own, and
+never use a branch. If `.specify/integration.json` records a newer `version`,
+use the tag of that version instead (`v` plus the version), so the project's
+Spec Kit is never downgraded. Record the version used in `decisions`. If uv
+is missing, ask before installing it.
 
 After every `specify` command, `git status --porcelain --ignored` may show
 changes only under `.specify/` and `.claude/skills/speckit-*`. If anything

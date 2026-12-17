@@ -12,7 +12,8 @@
 # <part> is a folder name inside <parent> that holds a git repository, for
 # example "frontend". The original repositories are never modified: build
 # reads them through bare clones, and swap only moves them aside. Needs git
-# and uv (uvx runs git-filter-repo without installing it globally).
+# and uv: uvx runs the pinned git-filter-repo below without installing it
+# globally.
 # Set JOIN_BRANCH to name the joined repository's branch (default: main).
 #
 # check also reports who can see each part (through gh, for a GitHub remote)
@@ -33,7 +34,7 @@ for p in "$@"; do PARTS+=("${p%/}"); done
 NEW="$PARENT/.aqua-join.partial"
 BACKUP="$(dirname "$PARENT")/$(basename "$PARENT")-before-aqua"
 BRANCH=${JOIN_BRANCH:-main}
-FILTER_REPO=(uvx --quiet git-filter-repo)
+FILTER_REPO=(uvx --quiet --from git-filter-repo==2.47.0 git-filter-repo)
 JOIN_TMP=""
 SCAN=0
 [ "$MODE" = check ] && SCAN=1
@@ -134,7 +135,7 @@ preflight() {
     note "BLOCK: uvx not found. Install uv (https://docs.astral.sh/uv/) or ask the user to."
     blocked=1
   elif ! "${FILTER_REPO[@]}" --version >/dev/null 2>&1; then
-    note "BLOCK: 'uvx git-filter-repo' does not run (offline, or uv cannot fetch it)."
+    note "BLOCK: 'uvx --from git-filter-repo==2.47.0 git-filter-repo' does not run (offline, or uv cannot fetch it)."
     blocked=1
   fi
   for p in "${PARTS[@]}"; do

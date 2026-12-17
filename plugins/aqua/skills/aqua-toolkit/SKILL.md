@@ -42,7 +42,7 @@ install size, known advisories, and how it would be replaced later.
 stack:
 
 1. List what is already installed in the session and matches the stack.
-2. Search for more: the `find-skills` skill (`npx skills find <query>`) if
+2. Search for more: the `find-skills` skill (`npx skills@1.11.0 find <query>`) if
    available, the Claude Code plugin marketplaces, the framework vendor's own
    skills or MCP server, and a web search for the stack name plus "agent
    skill".
@@ -93,7 +93,7 @@ Install only what the user chose.
   them the exact lines. Afterwards confirm each one is visible in the session.
   When only the user works through AQUA here (`adapt.who` is `me`), offer
   plugins at local scope (`--scope local`, this project only, not shared).
-  User scope, such as `npx skills add -g`, reaches every project on the
+  User scope, such as `npx skills@1.11.0 add -g`, reaches every project on the
   machine: say so when asking, and use it only with that yes.
 - MCP servers: add them with `claude mcp add --scope project <name> …`,
   secrets referenced by environment variable name. Never open an existing

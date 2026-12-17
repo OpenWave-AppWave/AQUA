@@ -20,7 +20,7 @@ Tam, gdzie się da, AQUA prowadzi research równolegle.
 **Skille, wtyczki i serwery MCP.** AQUA szuka tego, co pomoże agentowi budować w twoim stacku:
 
 1. Sprawdza, co jest już zainstalowane w sesji i pasuje do stacku.
-2. Szuka dalej: przez skill `find-skills` (`npx skills find <query>`), jeśli jest dostępny, w marketplace’ach wtyczek Claude Code, wśród skilli i serwerów MCP od producenta frameworka oraz w wyszukiwarce, wpisując nazwę stacku i „agent skill”.
+2. Szuka dalej: przez skill `find-skills` (`npx skills@1.11.0 find <query>`), jeśli jest dostępny, w marketplace’ach wtyczek Claude Code, wśród skilli i serwerów MCP od producenta frameworka oraz w wyszukiwarce, wpisując nazwę stacku i „agent skill”.
 3. Zawsze uwzględnia: [zestaw bezpieczeństwa](/pl/docs/concepts/security), [zestaw do designu](/pl/docs/concepts/web-apps) w projektach z UI, źródło dokumentacji frameworka (serwer MCP producenta albo skill z dokumentacją), sterownik przeglądarki albo e2e dla aplikacji webowych i narzędzia do twojej bazy danych.
 
 Skille i wtyczki innych autorów działają z uprawnieniami agenta. Zanim AQUA zaproponuje któryś z nich, czyta jego kod źródłowy, podaje oryginalne repozytorium i notuje wszystko, co uruchamia: hooki, skrypty, połączenia sieciowe. Odrzuca to, czego nie dało się sprawdzić, i nie instaluje z mirrorów ani forków, gdy istnieje oryginał.
@@ -54,7 +54,7 @@ Skill, wtyczka albo serwer MCP instaluje się w określonym zakresie. Zakres dec
 |--------|-------------|---------------------|
 | project | Ten projekt, współdzielony z zespołem przez repozytorium | Proponowany dla skilli i wtyczek, żeby zespół miał je wspólne. Domyślny dla serwerów MCP. |
 | local | Tylko ten projekt, bez współdzielenia | Dla wtyczek i serwerów MCP, gdy w przejętym projekcie przez AQUA pracujesz tylko ty |
-| user | Każdy projekt na twoim komputerze, na przykład `npx skills add -g` | Tylko po twoim wyraźnym „tak” |
+| user | Każdy projekt na twoim komputerze, na przykład `npx skills@1.11.0 add -g` | Tylko po twoim wyraźnym „tak” |
 
 <Callout type="warn" title="Zakres user wymaga twojej wyraźnej zgody">
   Instalacja w zakresie user działa we wszystkich projektach na twoim komputerze. AQUA mówi o tym, gdy pyta, i instaluje w tym zakresie dopiero po twojej zgodzie.
