@@ -156,6 +156,15 @@ class Scanners(unittest.TestCase):
             self.assertEqual(p.hook("semgrep scan --metrics=off --config p/default .")[0], 0)
             self.assertEqual(p.hook("gitleaks git .")[0], 2)
             self.assertEqual(p.hook("gitleaks git --redact .")[0], 0)
+            for lookup in ("which gitleaks", "command -v semgrep", "type gitleaks semgrep",
+                           "gitleaks version", "semgrep --version", "gitleaks --help",
+                           "brew install gitleaks", "pipx install semgrep", "which gitleaks && echo found"):
+                self.assertEqual(p.hook(lookup)[0], 0, lookup)
+            for scan in ("/opt/homebrew/bin/gitleaks git .", "which gitleaks && gitleaks git .",
+                         "cd app; semgrep scan --config auto .", "env X=1 gitleaks dir src",
+                         "semgrep scan . --metrics on"):
+                self.assertEqual(p.hook(scan)[0], 2, scan)
+            self.assertEqual(p.hook("which gitleaks && gitleaks git --redact .")[0], 0)
         finally:
             p.close()
 
