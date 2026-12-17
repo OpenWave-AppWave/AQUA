@@ -316,7 +316,11 @@ names, or commit with `--no-verify`. Never skip a hook without a yes.
 
 ## 4. Questions
 
-Ask only what applies, usually four to six, in one or two calls:
+Ask only what applies, usually four to six, in one or two calls. Settle
+first whether the user writes code (the protocol's "Who you are talking
+to"); with one who is not technical, apply the recommended answer to known
+failures, checks, the spec tool and missing tooling, and say each in one
+plain line:
 
 - **What the project is for**, only when the README and code do not say:
   the goal, the users and the first usable version, as `aqua-discover` asks

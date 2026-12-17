@@ -201,6 +201,7 @@ an issue, a tracker or `docs/aqua.md`.
       "status": "open | fixed | accepted" }
   ],
   "trackerPrivate": false,
+  "technical": true,
   "decisions": [],
   "trusted": { "commands": {}, "checkEnv": [], "aquaMd": "<sha256>", "date": "" },
   "visibility": { "value": "public | private | internal | unknown | no remote", "checked": "" }
@@ -217,6 +218,9 @@ an issue, a tracker or `docs/aqua.md`.
   (budget, hosting, compliance). `forUser` lists actions only the user can
   take, such as rotating a committed key. `securityDebt` holds security
   findings that are not fixed yet (see `security-stack.md`).
+- `technical` says whether the person working in this clone writes code
+  (`protocol.md`, "Who you are talking to"). It is absent until AQUA has
+  settled it, so a store written before it existed needs no migration.
 - `trusted` and `visibility` are written by `aqua-state.py`; skills do not
   set them.
 

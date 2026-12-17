@@ -72,8 +72,8 @@ Classify before any other work on the request, and give it its test weight
 from `testing.md`: T0 or T1 for small, T2 for large, and T3 whenever its row
 matches. T3 never makes a change large. Tell the user both with the reason
 in one line, such as "Small, T1: changes how dates show in the booking
-list". When the user is not technical, say the size in plain words and
-leave the weight out. They can overrule the size, and raise the weight.
+list". When the user is not technical (`local.technical` is `false`), say the
+size in plain words and leave the weight out. They can overrule the size, and raise the weight.
 
 **Large** if any of these is true:
 
@@ -175,6 +175,11 @@ Ask at least 3 questions about this feature, grounded in the research:
 - each new package or skill you propose: take it, or build without it
 - acceptance: how the user will judge that it works
 - rollout: feature flag, migration order, backward compatibility
+
+With a user who is not technical (`local.technical` is `false`), ask only
+about what users see and do, the content, and how they will judge that it
+works. Decide the approach, packages and rollout yourself and say them in
+one plain line.
 
 ### 3.3 Tracker: open
 

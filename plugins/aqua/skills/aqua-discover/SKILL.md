@@ -25,13 +25,18 @@ at `final`. A stack change there is a feature, not a decision made here.
 
 ## 1. Goal and problem
 
-Get these from the user, using what they already said and asking only for what
+Settle whether the user writes code first, as the protocol's "Who you are
+talking to" says (their first message usually tells), and record it at once
+with `aqua-state.py local set technical true|false`, which works before
+`git init`. Then get these from the user, using what they already said and asking only for what
 is missing:
 
 - **Goal**: what the project should achieve, in one or two sentences.
 - **Problem**: what hurts today, for whom, and how they cope without this.
 - **Users**: who uses it and roughly how many.
 - **Type**: web app, API, CLI, mobile, desktop, library, data pipeline, other.
+  Ask a user who is not technical where people will use it: in a browser,
+  as a phone app, on a computer, or behind the scenes.
 - **Constraints**: deadline, budget, team size and skills, compliance, an
   existing system it must fit into, expected load, offline or region needs.
 - **First usable version**: the smallest thing that would solve the problem.
@@ -47,7 +52,12 @@ statement is still vague. Ask a follow-up instead.
 
 ## 2. Technology preferences
 
-Ask whether the user has preferences for the stack: language, framework,
+With a user who is not technical, do not ask about the stack: research as
+below, take the recommended stack, and say it in one or two plain lines.
+Ask only where a layer changes what they pay or get, such as a monthly
+cost.
+
+Otherwise ask whether the user has preferences for the stack: language, framework,
 database, hosting style, anything they want or want to avoid.
 
 **The user has preferences.** Take them as the baseline. Check them against

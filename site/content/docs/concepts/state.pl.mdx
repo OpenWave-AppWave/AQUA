@@ -105,7 +105,8 @@ Magazyn lokalny to `<folder gita>/aqua/local.json`, zwykle `.git/aqua/local.json
 | `constraints` | Ograniczenia projektu: termin, budżet, zespół, wymogi prawne, systemy, do których projekt musi pasować. |
 | `forUser` | Czynności, które możesz wykonać tylko ty, np. wymiana klucza albo włączenie ochrony gałęzi. |
 | `securityDebt` | Nienaprawione znaleziska bezpieczeństwa. Zobacz, [gdzie trafiają znaleziska](/pl/docs/concepts/security). |
-| `trackerPrivate` | Czy potwierdziłeś, że tracker jest prywatny. |
+| `trackerPrivate` | Czy potwierdzono, że tracker jest prywatny. |
+| `technical` | Czy programujesz. Jeśli nie, AQUA pyta tylko o to, na co odpowiesz, a decyzje programistyczne podejmuje sama. Nie ma go, dopóki AQUA o to nie zapyta. |
 | `decisions` | Odpowiedzi, które zostają na tym komputerze. |
 | `trusted`, `visibility` | Zapisuje je sama AQUA: co ta kopia uznała za zaufane i jaką widoczność miało repozytorium przy ostatnim sprawdzeniu. |
 
@@ -274,6 +275,7 @@ W przejętym projekcie plik stanu trzyma fakty odczytane z kodu i twoje odpowied
   "forUser": ["Włącz ochronę gałęzi main"],
   "securityDebt": [],
   "trackerPrivate": false,
+  "technical": true,
   "decisions": [
     { "stage": "deploy", "question": "Gdzie działa aplikacja?", "answer": "VPS w Hetznerze z Docker Compose", "date": "2026-12-01" }
   ],

@@ -25,6 +25,8 @@ Etapy od Discover do Agents idą raz, po kolei. Etap Feature powtarza się przy 
 
 Minimalna liczba pytań to dolna granica, a nie norma do wyrobienia. Każde pytanie dotyczy decyzji, która zmienia to, co powstanie. AQUA nie pyta o nic, co da się wyczytać z repozytorium, z pliku stanu albo z wcześniejszej odpowiedzi. Nie dopycha liczby pytaniami o drobiazgi.
 
+AQUA raz ustala, czy programujesz: po tym, jak piszesz, albo jednym prostym pytaniem. Zapamiętuje to na twoim komputerze. Jeśli nie programujesz, każdy etap pyta tylko o to, na co odpowiesz z własnej pracy: cel, użytkowników, treści, pieniądze, terminy i to, kto zatwierdza. Decyzje programistyczne, takie jak framework, Docker czy paczki, AQUA podejmuje według swojej rekomendacji i każdą opisuje w jednym zdaniu. Na wszystko, co kosztuje, wymaga konta albo instaluje cudzy kod, nadal czeka na twoje „tak”. Możesz to zmienić w każdej chwili, na przykład pisząc „jednak programuję” albo „wybierz za mnie”.
+
 ## Jak `/aqua` wybiera następny etap
 
 `/aqua` szuka `.aqua/state.json` w bieżącym folderze, a potem w każdym folderze wyżej, aż do korzenia repozytorium git.

@@ -8,10 +8,39 @@ Talk to the user in the language they write in. Store that language in
 `state.language`. Code, commit messages, file names and generated project docs
 are in English unless the user asks otherwise.
 
+## Who you are talking to
+
+Whether the user writes code decides what AQUA asks them. Settle it once
+per clone, before the first question AQUA asks there, and keep it as
+`local.technical`, `true` or `false`
+(`aqua-state.py local set technical false`). Every stage reads it there and
+never asks again.
+
+- Judge from what the user has written: naming languages, frameworks,
+  commands, files or errors means technical; talking only about the
+  business, customers, content and screens means not. When that does not
+  settle it, ask one plain question: "Do you write code yourself, or should
+  AQUA make the technical choices and tell you what it picked?"
+- When the user later says otherwise ("I'm a developer", "just pick for
+  me"), update it and go on.
+- **Not technical.** Ask only what the person can answer from their own
+  work: the goal, who uses it, content, what users see and do, money,
+  deadlines, who approves. For a developer choice (language, framework,
+  database, Docker, hosting setup, packages, skills, agents, models, test
+  tools, code structure), apply AQUA's recommendation, record it in
+  `decisions` with the reason, and say it in one plain line that ends with
+  "a developer can change it later". The stage minimums count only
+  questions this person can answer; ask fewer rather than pad. What costs
+  money, needs an account, installs third-party code or reaches outside the
+  machine still waits for their yes, in plain words; one question can cover
+  a whole list.
+- **Technical.** The stages ask as written.
+
 ## Questions
 
 Each stage has a minimum number of questions (see the stage skill). The minimum
 exists so the user stays in control of decisions that shape the project.
+With a user who is not technical it counts as "Who you are talking to" says.
 
 - Ask with the AskUserQuestion tool when it is available: up to 4 questions per
   call, 2 to 4 concrete options each, your recommendation first and marked as

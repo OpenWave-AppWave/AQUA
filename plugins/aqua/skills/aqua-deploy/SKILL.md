@@ -21,6 +21,15 @@ no minimum. If nothing changes, stop. If something does, there is no
 `aqua-init` to build it: add the change to the front of `features.queue` as
 a large feature, record the decisions, and stop.
 
+With a user who is not technical (`local.technical` is `false`), decide
+Docker, the target, building and the rest of sections 1 and 2 yourself from
+the recommendation, and say each in one plain line. The 3 questions are then
+what only they know: the most they want to pay for hosting a month, the
+domain (do they own one, and which), whose account and card pays for the
+hosting, and whether they want a test copy to check changes before
+customers see them. In section 3 walk them through each sign-up or login
+step by step, naming buttons as the service shows them.
+
 ## Does this stage apply?
 
 It applies when the project runs somewhere as a service or needs a
