@@ -127,6 +127,10 @@ niego.
 /plugin install aqua@aqua
 ```
 
+Wtyczka pochodzi z najnowszego wydania, przypiętego do commita, a nie
+z `main`. Nowe wydanie pobierzesz przez `claude plugin marketplace update aqua`,
+a potem `claude plugin update aqua@aqua`.
+
 Możesz też skopiować katalogi z `plugins/aqua/skills/` do
 `~/.claude/skills/`. Skopiuj wszystkie: skille etapów czytają wspólne pliki
 z sąsiedniego `aqua/references/`.

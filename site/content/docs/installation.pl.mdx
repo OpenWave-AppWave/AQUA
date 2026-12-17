@@ -18,22 +18,36 @@ Wpisz w sesji Claude Code:
 
 Pierwsza komenda dodaje marketplace AQUA z [repozytorium na GitHubie](https://github.com/OpenWave-AppWave/AQUA). Druga instaluje z niego wtyczkę `aqua`. Od tej chwili masz w sesjach komendę `/aqua`. W menu komend widnieje pod pełną nazwą `/aqua:aqua`. Działają obie.
 
-Marketplace trzyma klon całego repozytorium, razem z tą stroną. Sama wtyczka to tylko folder `plugins/aqua/`. Jeśli chcesz pobrać tylko to, czego wtyczka potrzebuje, dodaj marketplace z terminala:
+Wtyczka pochodzi z najnowszego [wydania](https://github.com/OpenWave-AppWave/AQUA/releases), przypiętego do konkretnego commita, a nie z gałęzi, na której powstaje AQUA. Zmiana dociera do Ciebie dopiero po wydaniu.
+
+Marketplace trzyma klon całego repozytorium, razem z tą stroną. Sama wtyczka to tylko folder `plugins/aqua/` z wydania. Jeśli chcesz pobrać tylko to, czego wtyczka potrzebuje, dodaj marketplace z terminala:
 
 ```bash
 claude plugin marketplace add OpenWave-AppWave/AQUA --sparse .claude-plugin plugins
 ```
 
+## Aktualizacja
+
+Nowe wydanie dostajesz, gdy zaktualizujesz marketplace i wtyczkę. Z terminala:
+
+```bash
+claude plugin marketplace update aqua
+claude plugin update aqua@aqua
+```
+
+Każde wydanie ma opis zmian w [changelogu](https://github.com/OpenWave-AppWave/AQUA/blob/main/CHANGELOG.md).
+
 ## Ręczne kopiowanie skilli
 
-Jeśli nie chcesz korzystać z systemu wtyczek, skopiuj katalogi z [`plugins/aqua/skills/`](https://github.com/OpenWave-AppWave/AQUA/tree/main/plugins/aqua/skills) do `~/.claude/skills/`.
+Jeśli nie chcesz korzystać z systemu wtyczek, skopiuj katalogi z `plugins/aqua/skills/` z najnowszego [wydania](https://github.com/OpenWave-AppWave/AQUA/releases) do `~/.claude/skills/`.
 
 <Callout type="warn">
 Skopiuj wszystkie. Skille etapów czytają wspólne pliki z sąsiedniego `aqua/references/`, więc niepełna kopia nie zadziała.
 </Callout>
 
 ```bash
-git clone https://github.com/OpenWave-AppWave/AQUA.git
+tag=$(git ls-remote --tags --refs --sort=-v:refname https://github.com/OpenWave-AppWave/AQUA.git 'v*' | head -1 | sed 's#.*/##')
+git clone --depth 1 --branch "$tag" https://github.com/OpenWave-AppWave/AQUA.git
 mkdir -p ~/.claude/skills
 cp -R AQUA/plugins/aqua/skills/* ~/.claude/skills/
 ```
