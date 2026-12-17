@@ -5,6 +5,8 @@ description: >
   and proves it works with a cold start. Scaffolds the project, sets up Spec Kit,
   Ponytail, tests, containers and CI according to the earlier decisions. Use
   after aqua-deploy in a new project. Existing code goes to aqua-adapt.
+allowed-tools:
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/aqua-state.py" *)
 ---
 
 # AQUA stage 3: init and cold start
@@ -60,7 +62,8 @@ ask before touching anything.
    `../aqua/references/design-stack.md` once the toolkit stage has confirmed
    the design skills. Leave a `DESIGN.md` placeholder until then.
 8. Fill `commands` in the state file with the exact commands for install,
-   dev, build, lint, typecheck, unit, smoke and e2e.
+   dev, build, lint, typecheck, unit, smoke and e2e, show them to the user,
+   and run `aqua-state.py trust` (see `state.md`).
 
 ## 3. Cold start
 
@@ -84,8 +87,9 @@ pass succeeds.
 ## 4. First commit and remote
 
 Commit the scaffold. Ask whether to create a remote and push (provider,
-visibility, name). Record the answer in `git`, including whether AQUA may push
-on its own later (`git.autoPush`) and, with a remote, whether changes reach
+visibility, name). Record the answer in `git`. Ask whether AQUA may push on
+its own later and record a yes as `local.permissions.autoPush`. With a
+remote, record whether changes reach
 the default branch directly or through pull requests (`git.landing`).
 Without a remote, `git.landing` is `direct`.
 

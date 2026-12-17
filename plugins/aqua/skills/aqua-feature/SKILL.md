@@ -8,6 +8,8 @@ description: >
   feature request, bug fix or change in a project that has .aqua/state.json,
   and to work through a queue of features.
 argument-hint: "<feature description> | queue <feature; feature; ...> | next"
+allowed-tools:
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/aqua-state.py" *)
 ---
 
 # AQUA stage 6: feature loop
@@ -251,12 +253,13 @@ Nothing is closed on a red run.
    met. Run `speckit-converge` if the code and the spec drifted apart.
 2. Final commit, then close the branch the way the project lands changes:
    - `pr`: push the branch and open a pull request with the project's
-     template filled in, if `git.autoPush` allows it or the user says so.
+     template filled in, if `local.permissions.autoPush` allows it or the
+     user says so.
      Otherwise give the user the branch name and the commands to push it and
      open the pull request. When its pull request is already open, the push
      updates it. The feature is in review until the pull request is merged.
    - `direct`: the commits are already on the default branch. Push only if
-     `git.autoPush` allows it or the user says so.
+     `local.permissions.autoPush` allows it or the user says so.
 
    Then switch back to the default branch, so the next item starts from it.
    If the next item builds on a feature that is not merged yet, ask the user

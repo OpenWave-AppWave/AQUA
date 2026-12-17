@@ -123,7 +123,7 @@ Wynik każdego kroku widzisz na ekranie. Jeśli któryś krok się nie uda, AQUA
 
 ## Pierwszy commit i zdalne repozytorium
 
-AQUA commituje szkielet projektu. Potem pyta, czy założyć zdalne repozytorium i zrobić push, a jeśli tak, to u jakiego dostawcy, z jaką widocznością i pod jaką nazwą. Odpowiedź trafia do `git` w pliku stanu, razem z tym, czy AQUA może później sama robić push (`git.autoPush`). Gdy jest remote, AQUA pyta też, czy zmiany mają trafiać do gałęzi głównej bezpośrednio, czy przez pull requesty (`git.landing`). Bez remote’a trafiają bezpośrednio.
+AQUA commituje szkielet projektu. Potem pyta, czy założyć zdalne repozytorium i zrobić push, a jeśli tak, to u jakiego dostawcy, z jaką widocznością i pod jaką nazwą. Odpowiedź trafia do `git` w pliku stanu. AQUA pyta też, czy może później sama robić push. Twoje „tak” staje się zgodą `autoPush` w [magazynie lokalnym](/pl/docs/concepts/state#magazyn-lokalny). Gdy jest remote, AQUA pyta też, czy zmiany mają trafiać do gałęzi głównej bezpośrednio, czy przez pull requesty (`git.landing`). Bez remote’a trafiają bezpośrednio.
 
 Po pierwszym pushu AQUA ustawia `origin/HEAD` na główną gałąź i to sprawdza. Repozytorium założone przez `git init` nie ma `origin/HEAD`, dopóki się go nie ustawi, a bez niego `/security-review` w pętli funkcji nie zadziała. Zobacz [Git](/pl/docs/concepts/git).
 

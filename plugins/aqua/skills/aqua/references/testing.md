@@ -5,10 +5,12 @@ missing command is set up before anything relies on it. In an adapted
 project, a command `checks` marks `declined` or `not run` is skipped and
 named instead, and only its own queued feature sets it up.
 
-If `checkEnv` is set, every project command run by the session or an agent
-uses it, not only the checks: dev servers, migrations, seeds, code
-generators and scripts too. The form is `env CI=true KEY= <command>`, with
-one `KEY=` for each key in `checkEnv` other than `CI`. Run each step as its
+If preflight's `checkEnv:` line names keys (`aqua-state.py env` prints them
+again), every project command run by the session or an agent uses them, not
+only the checks: dev servers, migrations, seeds, code generators and
+scripts too. The form is `env CI=true KEY= <command>`, with one `KEY=` for
+each key on that line. It can name more keys than the committed `checkEnv`,
+never fewer; give agents that list in their task. Run each step as its
 own command; a compound command goes inside `sh -c '<command>'` after the
 same prefix, so the empty values reach every part of it. When the work
 needs a database or service that `checkEnv` blanks, stop and ask for a

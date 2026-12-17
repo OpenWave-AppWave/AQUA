@@ -83,6 +83,13 @@ flowchart TD
 `/aqua` is the entry point. It reads `.aqua/state.json` in your project and
 runs whatever comes next.
 
+`.aqua/state.json` is committed and holds what the team shares: decisions and
+progress. Hosts, access details, open security findings and the permissions
+you give AQUA, such as pushing on its own, stay in a local store inside git's
+folder on your machine. A permission written into a committed file grants
+nothing. See
+[State file and local store](https://aqua.appwave.dev/docs/concepts/state).
+
 ## The feature loop
 
 AQUA sizes every request before it does anything else.

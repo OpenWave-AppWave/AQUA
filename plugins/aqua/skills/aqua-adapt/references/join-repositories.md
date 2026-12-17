@@ -64,7 +64,7 @@ Continue adapting from section 2 of the skill, in the joined repository.
 ## After the join
 
 Add each of these to the survey: the ones only the user can do go to
-`adapt.forUser`, the rest become queued changes.
+`local.forUser`, the rest become queued changes.
 
 - **CI.** Workflows inside a part, such as `frontend/.github/workflows/`,
   stop running. Moving them to the root with `paths:` filters and a

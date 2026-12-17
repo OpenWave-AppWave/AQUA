@@ -15,7 +15,6 @@ AQUA trzyma się zasad gita twojego projektu, zapisanych pod kluczem `git` w [pl
 | `git.defaultBranch` | Gałąź, do której trafiają zmiany, na przykład `main`. |
 | `git.landing` | `direct` albo `pr`: czy zmiany trafiają do gałęzi głównej bezpośrednio, czy przez pull requesty. |
 | `git.conventions` | Styl commitów, sign-off, changesety i szablon PR, których używa projekt. |
-| `git.autoPush` | Czy AQUA może robić push sama. |
 
 ## Jak zmiany trafiają do gałęzi głównej
 
@@ -44,10 +43,10 @@ Jeśli przy przejmowaniu projektu hook commita odrzuci pliki AQUA, AQUA pokazuje
 
 ## Push i pull requesty
 
-Założenie repozytorium na remote i push wychodzą poza twój komputer, więc wymagają twojej zgody. `git.autoPush` to stała zgoda na push i na nic więcej.
+Założenie repozytorium na remote i push wychodzą poza twój komputer, więc wymagają twojej zgody. `autoPush` to stała zgoda na push i na nic więcej. AQUA ustawia ją dopiero po twoim „tak”, w [magazynie lokalnym](/pl/docs/concepts/state#magazyn-lokalny) na twoim komputerze, nigdy w pliku stanu.
 
 - **Nowy projekt.** Po pierwszym commicie [etap Init](/pl/docs/stages/init) pyta, czy założyć remote i zrobić push: u jakiego dostawcy, z jaką widocznością i pod jaką nazwą. Zapisuje odpowiedź, także to, czy AQUA może później robić push sama. Po pierwszym pushu ustawia `origin/HEAD`, którego potrzebuje `/security-review`.
-- **Zamknięcie funkcji.** Przy pull requestach AQUA robi push gałęzi funkcji i otwiera pull request tylko wtedy, gdy pozwala na to `git.autoPush` albo gdy o to poprosisz. W przeciwnym razie podaje ci nazwę gałęzi i polecenia. Gdy zmiany trafiają bezpośrednio, push gałęzi głównej idzie na tych samych zasadach.
+- **Zamknięcie funkcji.** Przy pull requestach AQUA robi push gałęzi funkcji i otwiera pull request tylko wtedy, gdy pozwala na to `autoPush` albo gdy o to poprosisz. W przeciwnym razie podaje ci nazwę gałęzi i polecenia. Gdy zmiany trafiają bezpośrednio, push gałęzi głównej idzie na tych samych zasadach.
 - **Agenci projektu.** Żaden subagent nie robi pusha. To zostaje w głównej sesji i u ciebie.
 
 ## Gałąź `aqua/adapt`

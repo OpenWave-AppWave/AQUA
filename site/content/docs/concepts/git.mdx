@@ -15,7 +15,6 @@ AQUA follows your project's git rules, recorded under `git` in the [state file](
 | `git.defaultBranch` | The branch changes land on, such as `main`. |
 | `git.landing` | `direct` or `pr`: whether changes reach the default branch directly or through pull requests. |
 | `git.conventions` | The commit style, sign-off, changesets and PR template the project uses. |
-| `git.autoPush` | Whether AQUA may push on its own. |
 
 ## How changes land
 
@@ -42,10 +41,10 @@ While adapting, if a commit hook fails on AQUA's own files, AQUA shows the outpu
 
 ## Pushing and pull requests
 
-Creating a remote repository and pushing reach outside your machine, so they need your go-ahead. `git.autoPush` is a standing permission for pushing and nothing wider.
+Creating a remote repository and pushing reach outside your machine, so they need your go-ahead. `autoPush` is a standing permission for pushing and nothing wider. AQUA sets it only after your yes, in the [local store](/docs/concepts/state#the-local-store) on your machine, never in the state file.
 
 - **New project.** After the first commit, [Init](/docs/stages/init) asks whether to create a remote and push: provider, visibility and name. It records the answer, including whether AQUA may push on its own later. After the first push it sets `origin/HEAD`, which `/security-review` needs.
-- **Feature close.** With pull requests, AQUA pushes the feature's branch and opens the pull request only if `git.autoPush` allows it or you say so. Otherwise it gives you the branch name and the commands. Landing directly, it pushes the default branch on the same terms.
+- **Feature close.** With pull requests, AQUA pushes the feature's branch and opens the pull request only if `autoPush` allows it or you say so. Otherwise it gives you the branch name and the commands. Landing directly, it pushes the default branch on the same terms.
 - **Project agents.** No subagent pushes. Pushing stays with the main session and you.
 
 ## The `aqua/adapt` branch

@@ -382,7 +382,7 @@ const en: HomeContent = {
   },
   limits: {
     title: 'What AQUA will not do',
-    lead: 'The rules below are written into the skills. A standing permission you record, such as auto-push, covers the one action it names.',
+    lead: 'The rules below are written into the skills. A standing permission you give, such as auto-push, covers the one action it names and stays on your machine.',
     items: [
       'Push, deploy, open tracker issues or spend money on a host without your go-ahead.',
       'Install a package, skill or plugin you have not approved, or install from a mirror when the original exists.',
@@ -407,7 +407,7 @@ const en: HomeContent = {
     items: [
       {
         q: 'What is AQUA?',
-        a: 'An open-source plugin for Claude Code, released under the MIT license. It walks a project through stages, from the first idea or the code you already have to shipped features, and records every decision in .aqua/state.json.',
+        a: 'An open-source plugin for Claude Code, released under the MIT license. It walks a project through stages, from the first idea or the code you already have to shipped features, and records the decisions your team shares in .aqua/state.json.',
       },
       {
         q: 'Does it work on an existing project?',
@@ -423,7 +423,7 @@ const en: HomeContent = {
       },
       {
         q: 'Does AQUA see my secrets?',
-        a: 'AQUA is set up not to need them. For hosting access it first offers a CLI login you run yourself, so the token never passes through the chat, then a gitignored env file you fill in. Pasting a key is the last resort. In an existing project it reads env files for key names only. Secrets never go into a tracked file, a commit, the state file or a tracker issue.',
+        a: 'AQUA is set up not to need them. For hosting access it first offers a CLI login you run yourself, so the token never passes through the chat, then a gitignored env file you fill in. Pasting a key is the last resort. In an existing project it reads env files for key names only. Secrets never go into a tracked file, a commit, the state file or a tracker issue. Hosts, access details, open security findings and your permissions stay in a local store on your machine, never in the repository.',
       },
       {
         q: 'What does it cost?',
@@ -725,7 +725,7 @@ const pl: HomeContent = {
   },
   limits: {
     title: 'Czego AQUA nie zrobi',
-    lead: 'Te zasady są zapisane w skillach. Stała zgoda, którą zapiszesz, na przykład na automatyczny push, obejmuje tylko tę jedną czynność.',
+    lead: 'Te zasady są zapisane w skillach. Stała zgoda, którą dasz, na przykład na automatyczny push, obejmuje tylko tę jedną czynność i zostaje na twoim komputerze.',
     items: [
       'Nie wypchnie kodu, nie wdroży, nie założy zgłoszeń w trackerze i nie wyda pieniędzy na hosting bez twojej zgody.',
       'Nie zainstaluje paczki, skilla ani wtyczki, których nie zatwierdzisz, ani nie zainstaluje kopii, gdy istnieje oryginał.',
@@ -750,7 +750,7 @@ const pl: HomeContent = {
     items: [
       {
         q: 'Czym jest AQUA?',
-        a: 'Otwartą wtyczką do Claude Code na licencji MIT. Prowadzi projekt etapami, od pomysłu albo istniejącego kodu do wdrożonych funkcji, a każdą decyzję zapisuje w .aqua/state.json.',
+        a: 'Otwartą wtyczką do Claude Code na licencji MIT. Prowadzi projekt etapami, od pomysłu albo istniejącego kodu do wdrożonych funkcji, a decyzje, które dzieli zespół, zapisuje w .aqua/state.json.',
       },
       {
         q: 'Czy działa z istniejącym projektem?',
@@ -766,7 +766,7 @@ const pl: HomeContent = {
       },
       {
         q: 'Czy AQUA widzi moje sekrety?',
-        a: 'AQUA jest tak zbudowana, żeby ich nie potrzebować. Do kont hostingowych najpierw proponuje logowanie przez CLI, które uruchamiasz sam, więc token nie przechodzi przez czat. Potem plik env w .gitignore, który sam uzupełniasz. Wklejenie klucza to ostateczność. W istniejącym projekcie czyta z plików env tylko nazwy kluczy. Sekret nigdy nie trafia do śledzonego pliku, commita, pliku stanu ani trackera.',
+        a: 'AQUA jest tak zbudowana, żeby ich nie potrzebować. Do kont hostingowych najpierw proponuje logowanie przez CLI, które uruchamiasz sam, więc token nie przechodzi przez czat. Potem plik env w .gitignore, który sam uzupełniasz. Wklejenie klucza to ostateczność. W istniejącym projekcie czyta z plików env tylko nazwy kluczy. Sekret nigdy nie trafia do śledzonego pliku, commita, pliku stanu ani trackera. Hosty, dane dostępowe, otwarte znaleziska bezpieczeństwa i twoje zgody zostają w magazynie lokalnym na twoim komputerze, nigdy w repozytorium.',
       },
       {
         q: 'Ile to kosztuje?',

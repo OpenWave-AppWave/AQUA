@@ -9,6 +9,8 @@ description: >
 argument-hint: "[setup | off | sync <feature id> | status]"
 metadata:
   author: "Antoni Łubisz (Jira extension), https://github.com/lubisz03"
+allowed-tools:
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/aqua-state.py" *)
 ---
 
 # AQUA tracker extension (Jira, Trello)
@@ -34,8 +36,8 @@ directory), then `.aqua/state.json`.
      Trello, which lists stand for to do, in progress, review and done, and
      whether tasks become cards or checklist items on the feature card.
    - whether AQUA may create and update issues without asking each time
-     (`tracker.autoSync`). Without it, show the planned changes and ask
-     before each sync.
+     (`local.permissions.autoSync`, set only on a yes). Without it, show
+     the planned changes and ask before each sync.
 4. Read the project's workflow so transitions use status names that exist.
 5. Write `tracker` to the state file and create one test issue only if the
    user wants a dry run.

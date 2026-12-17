@@ -10,7 +10,7 @@ action.
 
 | Red flag | Default action |
 |----------|----------------|
-| A secret in a tracked file | Rotate it. AQUA does not rewrite history. Goes to `adapt.forUser`. |
+| A secret in a tracked file | Rotate it. AQUA does not rewrite history. Goes to `local.forUser`. |
 | A key pointing at a remote database or service, in a file or in the shell | Blank for every check, now and later, through `checkEnv`. |
 | An env loader that overrides variables already set (`override: true`, `override=True`, `Overload`, `dotenv -o`, compose `env_file`, a Makefile `include .env` with `export`, `set -a; . ./.env` in a script) | `checkEnv` cannot protect the checks it feeds. They run in the copy only when env-scan shows no remote key in an env file git tracks, otherwise not at all. Either way `checks` records them as `not run: env loader overrides checkEnv` until a queued small change stops the override under test. |
 | Tests that reset or migrate a database that is not a dedicated test database | Ask before running them, or mark them `not run: needs a test database`. |
@@ -25,7 +25,7 @@ files git tracks` line, plus at most `git grep -lE '<patterns>'`, which
 prints file names only; never print a match. With `gitleaks` installed,
 `gitleaks git --redact --no-banner <git root>` covers history too, run once
 as its own command. Say which. If it is
-refused, the summary and `adapt.forUser` say that history was not scanned.
+refused, the summary and `local.forUser` say that history was not scanned.
 
 ## How every command runs
 

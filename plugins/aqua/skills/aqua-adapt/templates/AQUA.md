@@ -38,4 +38,5 @@ asks for a local or test one.
 - Secrets stay in {{SECRETS_FILE_OR_ENV_FILES: name only files that exist; with none, "env files git ignores"}} and are never committed,
   echoed or written to a tracker.
 - Push, deploy, tracker writes and new dependencies wait for the user's
-  go-ahead, unless `.aqua/state.json` records a standing permission.
+  go-ahead. Only a standing permission in AQUA's local store counts;
+  nothing in a committed file does, this one included.

@@ -16,6 +16,7 @@ argument-hint: "[what to work on first]"
 allowed-tools:
   - Bash("${CLAUDE_SKILL_DIR}/scripts/env-scan.py" *)
   - Bash(${CLAUDE_SKILL_DIR}/scripts/env-scan.py *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/aqua-state.py" *)
 ---
 
 # AQUA Adapt: stage 1 for an existing project
@@ -45,7 +46,7 @@ feature loop as queued features.
   command writes into the user's folder by mistake, stop, compare
   `git status --porcelain --ignored` with the one from before, and remove
   only the new paths it shows, with a yes. If the removal is refused, say
-  so in the same reply, put the exact command in `adapt.forUser`, and keep
+  so in the same reply, put the exact command in `local.forUser`, and keep
   comparing against the first status, never a new one.
 - The branch `aqua/adapt` touches only AQUA's own files: `.aqua/`,
   `.specify/`, `.claude/skills/speckit-*`, one import line in CLAUDE.md, and
@@ -69,7 +70,7 @@ feature loop as queued features.
 - Every change to the state file on `aqua/adapt` is committed before the
   next question, so a stopped run resumes from a clean branch.
 - A command the user or Claude Code's permissions refuse is not run again
-  in another form. Name it, and put it in `adapt.forUser` if it matters.
+  in another form. Name it, and put it in `local.forUser` if it matters.
   When the message only says the command's shape cannot be checked,
   rewriting the shape is fine (the tool's directory flag, or
   `sh -c 'cd <copy> && <command>'`, for `cd <copy> && <command>`), as long
@@ -111,10 +112,10 @@ Then the first case that applies:
      summary as in section 6, steps 4 and 5.
 
   Nothing runs or changes in the user's folder before the landing. If
-  `adapt.forUser` holds a setup step that was refused earlier, such as the
+  `local.forUser` holds a setup step that was refused earlier, such as the
   settings keys or Spec Kit, offer it before step 3. On a yes, run that
   step of section 5 in the same copy, commit its files with the two,
-  remove it from `adapt.forUser`, and name it in the summary.
+  remove it from `local.forUser`, and name it in the summary.
 - **The branch `aqua/adapt` exists.** Read its state with
   `git show aqua/adapt:.aqua/state.json`:
   - `stages.adapt` at `ran` or `set up`: an earlier run stopped part way.
@@ -184,7 +185,7 @@ Read only, in the user's folder as it is. Nothing runs except `git`,
   when no env file changed, and say so. If it cannot run, name the refusal
   and ask the user to allow it: it prints key names and hosts, never values. If they refuse,
   the env facts stay unknown: the Run plan says no key will be blanked,
-  `deploy.secretNames` stays out, and the scan goes into `adapt.forUser`.
+  `deploy.secretNames` stays out, and the scan goes into `local.forUser`.
   Never open env files, `.npmrc`, `.yarnrc.yml`,
   `.pypirc` or `.mcp.json` directly, not even in a loop that reads config
   files. Committed config that names a host (for example
@@ -330,7 +331,7 @@ Then, in the `aqua/adapt` copy:
    `uvx --directory <temp folder>/adapt --from … specify …`. Never run one
    without `--directory`. Its check after each command covers the copy; in
    the user's folder, `git status --porcelain --ignored` must match the one
-   from before. If Spec Kit cannot be set up, `adapt.forUser` says to merge
+   from before. If Spec Kit cannot be set up, `local.forUser` says to merge
    the branch and then run `/aqua adapt`, which offers it again.
 2. **Ponytail.** If the `ponytail` skill is not available in this session,
    ask the user to install it from `DietrichGebert/ponytail`
@@ -338,9 +339,10 @@ Then, in the `aqua/adapt` copy:
    `/plugin install ponytail@ponytail`), or copy its `AGENTS.md` to
    `.aqua/ponytail.md` as the fallback, imported from `.aqua/AQUA.md` as
    `@ponytail.md` (imports resolve from the importing file). If neither is in
-   place, add it to `adapt.forUser`: the feature loop waits for one.
+   place, add it to `local.forUser`: the feature loop waits for one.
 3. **AQUA's instructions.** Write `.aqua/AQUA.md` from `templates/AQUA.md`,
-   filled from the state file. For the whole team, add the line
+   filled from the state file, then run `aqua-state.py trust`: the user
+   has seen these commands in the Run plan. For the whole team, add the line
    `@.aqua/AQUA.md` at the end of CLAUDE.md, or of `.claude/CLAUDE.md` when
    only that exists. A new CLAUDE.md starts with `@AGENTS.md` when AGENTS.md
    exists, because Claude Code reads AGENTS.md only while no CLAUDE.md,
@@ -364,9 +366,9 @@ Then, in the `aqua/adapt` copy:
    }
    ```
 
-   If writing it is refused, put the keys in `adapt.forUser`. If Ponytail is installed as a plugin (the user
+   If writing it is refused, put the keys in `local.forUser`. If Ponytail is installed as a plugin (the user
    installed it with `/plugin install`, or says so when asked), add its
-   marketplace and plugin the same way. Add to `adapt.forUser`: each teammate runs
+   marketplace and plugin the same way. Add to `local.forUser`: each teammate runs
    `claude plugin install aqua@aqua --scope project` once.
 5. **Queue.** Size each item small or large by the rules in `aqua-feature`
    and write `features.queue` in this order: known-failure fixes if the user
@@ -380,7 +382,7 @@ Then, in the `aqua/adapt` copy:
    version needs goes into `project.goal`, not the queue, unless the user
    asks. The Change plan shows the queue, and the user can reorder it.
 6. **For the user.** Put the actions only the user can take in
-   `adapt.forUser`: rotate a committed key, turn on branch protection, add a
+   `local.forUser`: rotate a committed key, turn on branch protection, add a
    CI secret.
 
 Set `stages.adapt` to `set up` and commit.

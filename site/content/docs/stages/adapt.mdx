@@ -49,7 +49,7 @@ Each red flag is shown in one line with its default action.
 
 | Red flag | Default action |
 |----------|----------------|
-| A secret in a tracked file | Rotate it. AQUA does not rewrite history. Goes to `adapt.forUser`. |
+| A secret in a tracked file | Rotate it. AQUA does not rewrite history. Goes to `forUser`. |
 | A key pointing at a remote database or service, in a file or in the shell | Blanked for every check, now and later, through `checkEnv`. |
 | An env loader that overrides variables already set, such as dotenv with `override: true`, compose `env_file` or a Makefile that includes and exports `.env` | `checkEnv` cannot protect those checks. They run in the copy only when no env file git tracks holds a remote key. Either way they are recorded as `not run: env loader overrides checkEnv` until a queued small change stops the override under test. |
 | Tests that reset or migrate a database that is not a dedicated test database | Asks before running them, or marks them `not run: needs a test database`. |
@@ -100,7 +100,7 @@ AQUA shows the Run plan first: each command, its source, what it reaches (networ
 - **Shared caches**: Turborepo's cache is pointed into the copy, so your own `.turbo/` stays untouched.
 - **Change detection**: `git status --porcelain` in the copy before and after each command marks a check that changes tracked files as `mutating`. `git status --porcelain --ignored` in your folder before and after the run catches anything written there by mistake, which is reported and removed only with a yes.
 - **The app itself**: `dev` never runs as a check. Starting the app is an optional plan line, on a port nothing listens on yet. AQUA stops it before the run ends and never stops a process that was listening before.
-- **Refused commands** are not retried in another form. AQUA names them and adds them to `adapt.forUser` when they matter.
+- **Refused commands** are not retried in another form. AQUA names them and adds them to `forUser` when they matter.
 
 ### Check statuses
 
@@ -160,9 +160,9 @@ The first commit, after the Run plan, records what the run established. Answers 
 | `parts` | Each part's path and role, only when there are several |
 | `deploy` | Deploy as found |
 | `git` | `defaultBranch`, `remote` (a name such as `origin`, never a URL), `landing`, `conventions` |
-| `adapt` | `date`, `branch`, `who` (`me` or `team`), `import`, `forUser` |
+| `adapt` | `date`, `branch`, `who` (`me` or `team`), `import` |
 | `features.queue` | The queued fixes, tooling and first piece of work |
-| `decisions` | Every answer, failing check names, and the results of the secret scan and app start |
+| `decisions` | Every answer, failing check names, which secret scan ran (what it found goes to the [local store](/docs/concepts/state#the-local-store)), and the app start |
 | `stages` | `adapt` moves through `ran`, `set up` and `done` |
 
 An example of the Adapt-specific part, with made-up values:
@@ -181,12 +181,13 @@ An example of the Adapt-specific part, with made-up values:
     "date": "2026-12-14",
     "branch": "aqua/adapt",
     "who": "team",
-    "import": "",
-    "forUser": ["Rotate the key committed in config/settings.py"]
+    "import": ""
   },
   "stages": { "adapt": "done", "discover": "done", "init": "skipped: adapted" }
 }
 ```
+
+Actions only you can take, such as rotating a key, go to the `forUser` list in the [local store](/docs/concepts/state#the-local-store), not to the state file.
 
 The presence of `adapt` is how every later stage knows the project was adapted.
 
@@ -197,7 +198,7 @@ AQUA writes this file from [`templates/AQUA.md`](https://github.com/OpenWave-App
 - **Workflow**: every change goes through `/aqua <change>`, Ponytail is always on, the security gate runs before a change closes, and how changes land here.
 - **Commands**, one line each.
 - **Checks**, with their status, and the rule that every project command runs as `env CI=true KEY= <command>`, with the same prefix in allow rules.
-- **Hard rules**: where secrets stay, and that push, deploy, tracker writes and new dependencies wait for your go-ahead unless the state file records a standing permission.
+- **Hard rules**: where secrets stay, and that push, deploy, tracker writes and new dependencies wait for your go-ahead unless you gave a standing permission. Only a permission in AQUA's local store counts, never one written in a committed file, this one included.
 
 The file says that where its rules and the project's own rules disagree, the project's rules win.
 
@@ -208,7 +209,7 @@ How it is loaded depends on who works through AQUA:
 
 ### Spec Kit
 
-AQUA sets up [Spec Kit](/docs/concepts/spec-kit) in the `aqua/adapt` copy. Every `specify` command names the copy with `uvx --directory <temp folder>/adapt`, so nothing lands in your folder. An existing constitution, specs and templates are kept. If Spec Kit cannot be set up, `adapt.forUser` tells you to merge the branch and run `/aqua adapt`, which offers it again.
+AQUA sets up [Spec Kit](/docs/concepts/spec-kit) in the `aqua/adapt` copy. Every `specify` command names the copy with `uvx --directory <temp folder>/adapt`, so nothing lands in your folder. An existing constitution, specs and templates are kept. If Spec Kit cannot be set up, `forUser` tells you to merge the branch and run `/aqua adapt`, which offers it again.
 
 ### Ponytail
 
@@ -219,7 +220,7 @@ If the `ponytail` skill is not available, AQUA asks you to install it from [Diet
 /plugin install ponytail@ponytail
 ```
 
-The fallback is a copy of Ponytail's `AGENTS.md` at `.aqua/ponytail.md`, imported from `.aqua/AQUA.md`. If neither is in place, it goes to `adapt.forUser`: the feature loop waits for one.
+The fallback is a copy of Ponytail's `AGENTS.md` at `.aqua/ponytail.md`, imported from `.aqua/AQUA.md`. If neither is in place, it goes to `forUser`: the feature loop waits for one.
 
 ### Settings
 
@@ -234,7 +235,7 @@ For the whole team, AQUA merges these keys into `.claude/settings.json`, keeping
 }
 ```
 
-If Ponytail is installed as a plugin, its marketplace and plugin are added the same way. If writing the file is refused, the keys go to `adapt.forUser`. Each teammate runs `claude plugin install aqua@aqua --scope project` once.
+If Ponytail is installed as a plugin, its marketplace and plugin are added the same way. If writing the file is refused, the keys go to `forUser`. Each teammate runs `claude plugin install aqua@aqua --scope project` once.
 
 ### The queue
 
@@ -255,7 +256,7 @@ Small changes for checks behind an overriding env loader or a missing need come 
 2. **Two questions, asked together.** How the branch lands: merge now (only when `git.landing` is `direct`), open a pull request (when it is `pr` and a remote is set), or leave it. And whether the Toolkit and Agents stages run next (they stay `pending`) or later (`skipped: later`, run any time with `/aqua toolkit` or `/aqua agents`).
 3. **Just me.** The import line in `CLAUDE.local.md` and the exclude entry.
 4. **Land it.** `stages.adapt` is set to `done` and committed. The worktrees and the temporary folder are removed. Then AQUA merges with `git merge --ff-only --no-overwrite-ignore aqua/adapt` (when your folder has the default branch checked out; otherwise it gives you the command), opens the pull request after your yes, or leaves the branch with the commands to land it. If the default branch moved since the run, AQUA rebases `aqua/adapt` onto it in a fresh temporary copy before merging.
-5. **Summary.** One line per part, the checks with their status and what fails, the keys `checkEnv` blanks (or that none are), what was added, the queue and `adapt.forUser`.
+5. **Summary.** One line per part, the checks with their status and what fails, the keys `checkEnv` blanks (or that none are), what was added, the queue and `forUser`.
 
 The summary ends with two lines and is the last message of the stage. The Toolkit and Agents stages never start in the same turn.
 
@@ -314,7 +315,7 @@ Summary
 
 The `blank for checks` line becomes `checkEnv`. The `possible secrets in files git tracks` line feeds the red flags. The script always exits with 0; the findings are in the output.
 
-If you refuse to let it run, the env facts stay unknown: the Run plan says no key will be blanked, and the scan goes into `adapt.forUser`.
+If you refuse to let it run, the env facts stay unknown: the Run plan says no key will be blanked, and the scan goes into `forUser`.
 
 ### join-repos.sh
 

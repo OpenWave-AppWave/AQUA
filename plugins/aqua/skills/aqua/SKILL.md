@@ -9,6 +9,8 @@ description: >
   existing code, or discover, deploy, init, then toolkit, agents, feature
   loop, finalize.
 argument-hint: "[status | next | <stage> | <project idea or change>]"
+allowed-tools:
+  - Bash("${CLAUDE_SKILL_DIR}/scripts/aqua-state.py" *)
 ---
 
 # AQUA
@@ -19,7 +21,13 @@ project being built. This skill only routes. The work lives in the stage skills.
 
 Before anything else, read `references/protocol.md` in this skill's directory.
 It defines how AQUA asks questions, researches, handles secrets and reports.
-`references/state.md` defines the state file.
+`references/state.md` defines the state file and the local store.
+
+Then run `"${CLAUDE_SKILL_DIR}/scripts/aqua-state.py" preflight` as its own
+command (without python3:
+`uv run --no-project python "${CLAUDE_SKILL_DIR}/scripts/aqua-state.py" preflight`)
+and settle its `ASK` and `ALERT` lines with the user before routing, as
+`state.md` describes. With `status`, only report them.
 
 ## Stages
 
@@ -71,8 +79,9 @@ to the user, number stages along their own path; state keys are stage names.
    - `status`: print each stage with its status as stored, the feature
      queue (with `git.landing` `pr`, an item that already has a branch is
      in review), the count of large features since the last full e2e run,
-     and tracker status. In an adapted project also print `adapt.forUser`
-     and every check in `checks` that is not `pass`. End with what `next`
+     and tracker status. Also print `local.forUser`, every open item of
+     `local.securityDebt` by id, severity and where (never in a file), the
+     standing permissions that are on, and in an adapted project every check in `checks` that is not `pass`. End with what `next`
      would run, by the rule below: never `finalize`, which runs only when
      named or when a feature calls for it.
    - a stage name: run that stage skill, even if it was done before (re-running

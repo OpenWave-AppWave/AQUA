@@ -7,6 +7,8 @@ description: >
   for the user to choose from. Use at the start of a new AQUA project or to
   revisit the project definition or stack.
 argument-hint: "[project idea]"
+allowed-tools:
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/aqua-state.py" *)
 ---
 
 # AQUA stage 1: discover
@@ -66,8 +68,10 @@ else. Fewer moving parts beats a fashionable stack.
 
 ## 3. Record
 
-Write to the state file: `project`, `language`, and `stack` with
-`status: "proposed"`. The stack becomes final in stage 3, after the deployment
+Write to the state file: `project` (without constraints), `language`, and
+`stack` with `status: "proposed"`. The constraints go to `local.constraints`
+through `aqua-state.py` (see `state.md`): they often name clients, budgets
+or systems the team keeps private. The stack becomes final in stage 3, after the deployment
 target is known, because hosting can change the answer.
 
 In an adapted project, write only `project`, keep `stack` as it is, and stop

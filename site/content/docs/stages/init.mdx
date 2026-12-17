@@ -123,7 +123,7 @@ AQUA shows you the result of each step. If any step fails, it fixes the cause an
 
 ## First commit and remote
 
-AQUA commits the scaffold. Then it asks whether to create a remote repository and push, and if so which provider, what visibility and what name. The answer goes into `git` in the state file, including whether AQUA may push on its own later (`git.autoPush`). With a remote, AQUA also asks whether changes reach the default branch directly or through pull requests (`git.landing`). Without one, they land directly.
+AQUA commits the scaffold. Then it asks whether to create a remote repository and push, and if so which provider, what visibility and what name. The answer goes into `git` in the state file. AQUA also asks whether it may push on its own later; a yes becomes the `autoPush` permission in the [local store](/docs/concepts/state#the-local-store). With a remote, AQUA also asks whether changes reach the default branch directly or through pull requests (`git.landing`). Without one, they land directly.
 
 After the first push, AQUA sets `origin/HEAD` to your default branch and verifies it. A repository started with `git init` has no `origin/HEAD` until then, and `/security-review` in the feature loop fails without it. See [Git](/docs/concepts/git).
 
