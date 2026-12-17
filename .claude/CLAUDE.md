@@ -41,6 +41,14 @@ claude plugin eval plugins/aqua --scaffold --allow-tools Bash Write Edit --trust
 
 Results go to `plugins/aqua/evals/results/`, which git ignores. Run them again after a new Claude model is released.
 
+On macOS the eval sandbox blocks `/usr/bin/git` (an `xcrun` shim), so cases that need git fail for the wrong reason. Put the real binary first: `PATH="$(xcode-select -p)/usr/bin:$PATH" claude plugin eval ...`.
+
+When a change touches a script in `plugins/aqua/skills/`, also run its tests (CI runs them in `validate.yml`):
+
+```
+python3 -B -m unittest discover -s tests/scripts
+```
+
 CI runs the same two checks on every pull request (`validate.yml`). A pull request that changes `site/` also runs `site.yml`: `npm ci`, `npm audit`, `eslint`, `npm run lint:classes`, `tsc --noEmit` and `next build`, on the Node version in `site/.nvmrc`. Run them in `site/` before you push.
 
 ## Releases
