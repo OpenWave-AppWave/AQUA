@@ -473,7 +473,7 @@ class Rest(unittest.TestCase):
         self.run_figma("fetch", "AbC123xyz0")
         for _ in range(figma.LOW_FILE_PER_MONTH + 2):
             self.assertIn("unchanged", self.run_figma("fetch", "AbC123xyz0").stdout)
-        self.assertIn("rest: 1 of {} file downloads this month".format(figma.LOW_FILE_PER_MONTH),
+        self.assertIn("rest: 1 of {} file downloads in the last 30 days".format(figma.LOW_FILE_PER_MONTH),
                       self.run_figma("budget").stdout)
         os.makedirs(self.store(), exist_ok=True)
         t = figma.now().isoformat(timespec="seconds")
@@ -550,10 +550,10 @@ class Rest(unittest.TestCase):
             self.assertEqual(self.run_figma("budget", "add", "mcp", "get_design_context").returncode, 0)
         self.run_figma("budget", "add", "mcp", "whoami")
         self.run_figma("budget", "add", "mcp", "get_design_context", "get_screenshot")
-        self.assertIn("mcp: 5 of 60 this day", self.run_figma("budget").stdout)
+        self.assertIn("mcp: 5 of 60 today", self.run_figma("budget").stdout)
 
     def test_low_seat_gets_a_monthly_limit(self):
-        self.assertIn("a month", self.run_figma("budget", "seat", "view").stdout)
+        self.assertIn("every 30 days", self.run_figma("budget", "seat", "view").stdout)
         for _ in range(figma.LOW_MCP_PER_MONTH):
             self.assertEqual(self.run_figma("budget", "add", "mcp", "get_screenshot").returncode, 0)
         r = self.run_figma("budget", "add", "mcp", "get_screenshot")

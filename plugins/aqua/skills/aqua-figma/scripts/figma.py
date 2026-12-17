@@ -253,6 +253,15 @@ def rest_unit(window):
     return "file downloads" if window == "month" else "requests"
 
 
+def span(window):
+    """The period a count covers: the calendar day, or a rolling 30 days."""
+    return "in the last 30 days" if window == "month" else "today"
+
+
+def per(window):
+    return "every 30 days" if window == "month" else "a day"
+
+
 def counted(window, endpoint):
     """Whether a REST request counts against the budget of this window."""
     return window == "day" or endpoint in MONTHLY_ENDPOINTS
@@ -296,7 +305,7 @@ def cmd_budget(root, args):
         with open(os.path.join(d, "seat"), "w", encoding="utf-8") as f:
             f.write(kind)
         window, rest_max, mcp_max = limits(d)
-        print("seat: {}; limits: {} {} and {} MCP calls a {}".format(kind, rest_max, rest_unit(window), mcp_max, window))
+        print("seat: {}; limits: {} {} and {} MCP calls {}".format(kind, rest_max, rest_unit(window), mcp_max, per(window)))
         return
     if len(args) >= 3 and args[:2] == ["add", "mcp"]:
         tools = [re.sub(r"[^a-z_]", "", t.lower())[:40] for t in args[2:]]
@@ -304,18 +313,18 @@ def cmd_budget(root, args):
         with locked(d):
             c = counts(read_log(d), window)
             if c["mcp"] + len(paid) > mcp_max:
-                fail("MCP budget reached: {} of {} Figma MCP calls this {}. Stop and tell the user; "
-                     "no call was made.".format(c["mcp"], mcp_max, window), 2)
+                fail("MCP budget reached: {} of {} Figma MCP calls {}. Stop and tell the user; "
+                     "no call was made.".format(c["mcp"], mcp_max, span(window)), 2)
             for t in paid:
                 append_log(d, {"kind": "mcp", "tool": t, "status": "sent"})
-        print("mcp {} of {} this {}".format(c["mcp"] + len(paid), mcp_max, window))
+        print("mcp {} of {} {}".format(c["mcp"] + len(paid), mcp_max, span(window)))
         return
     if args:
         fail("Usage: figma.py budget [seat KIND | add mcp TOOL...]")
     c = counts(entries, window)
     print("seat: " + (seat(d) or "unknown"))
-    print("rest: {} of {} {} this {}".format(c["rest"], rest_max, rest_unit(window), window))
-    print("mcp: {} of {} this {}".format(c["mcp"], mcp_max, window))
+    print("rest: {} of {} {} {}".format(c["rest"], rest_max, rest_unit(window), span(window)))
+    print("mcp: {} of {} {}".format(c["mcp"], mcp_max, span(window)))
     b = blocked_until(entries)
     print("blocked until: " + b if b else "blocked: no")
 
@@ -340,8 +349,8 @@ def request(d, token, path, kind_path):
             fail("Figma asked AQUA to wait (429) until {}. No request was sent.".format(b), 2)
         window, rest_max, _ = limits(d)
         if counted(window, kind_path) and counts(entries, window)["rest"] >= rest_max:
-            fail("REST budget reached: {} {} this {}. No request was sent.".format(
-                rest_max, rest_unit(window), window), 2)
+            fail("REST budget reached: {} {} {}. No request was sent.".format(
+                rest_max, rest_unit(window), span(window)), 2)
         append_log(d, {"kind": "rest", "endpoint": kind_path, "status": "sent"})
     req = urllib.request.Request(API + path, headers={"X-Figma-Token": token, "Accept": "application/json",
                                                       "User-Agent": "aqua-figma"})
