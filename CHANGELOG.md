@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2](https://github.com/OpenWave-AppWave/AQUA/compare/v0.3.1...v0.3.2) (2026-12-20)
+
+
+### Bug Fixes
+
+* **plugin:** state in the README what AQUA sends over the network ([#111](https://github.com/OpenWave-AppWave/AQUA/issues/111)) ([c31eec3](https://github.com/OpenWave-AppWave/AQUA/commit/c31eec3f18d5216db4373f3212defd2cd3523971))
+
 ## [0.3.1](https://github.com/OpenWave-AppWave/AQUA/compare/v0.3.0...v0.3.1) (2026-12-20)
 
 
