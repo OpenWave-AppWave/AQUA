@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/OpenWave-AppWave/AQUA/compare/v0.3.0...v0.3.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **plugin:** show AppWave as the plugin author ([#107](https://github.com/OpenWave-AppWave/AQUA/issues/107)) ([5573da8](https://github.com/OpenWave-AppWave/AQUA/commit/5573da873b144c3f36165c0fb02417c752120f50))
+
 ## [0.3.0](https://github.com/OpenWave-AppWave/AQUA/compare/v0.2.0...v0.3.0) (2026-12-17)
 
 
