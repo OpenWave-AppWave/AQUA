@@ -1,6 +1,6 @@
 {
   "name": "aqua",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "AQUA - AI-powered Quality & Unified Application Engineering. A staged workflow that takes a new project from idea, or an existing codebase, to shipped features: adaptation of existing code or stack research, deployment setup and cold start, toolkit and agents, then a feature loop built on GitHub Spec Kit, Ponytail and security skills.",
   "author": {
     "name": "AppWave",
