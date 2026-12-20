@@ -27,6 +27,30 @@ Then run `/aqua` in your project.
 - `aqua-tracker` (extension): optional Jira or Trello sync
 - `aqua-figma` (extension): optional, reads a Figma design and builds and checks screens against it, never writes to it
 
+## Data and network
+
+AQUA collects nothing. It has no telemetry, no analytics and no server of its
+own. What it keeps stays in your project, in `.aqua/` and `.git/aqua/`.
+
+A stage reaches the network only when you ask for the step that needs it, and
+anything that leaves your machine waits for your yes first. These are all the
+places it can reach:
+
+- GitHub (`github.com`): Spec Kit is fetched at a pinned release, and your
+  project's own remote is used for pushes and pull requests when it has one.
+- PyPI, through `uvx`: the packages Spec Kit needs, and `git-filter-repo` at a
+  pinned version, which `aqua-adapt` uses only to merge several repositories.
+- npm, through `npx skills@<pinned version>`: looking up and installing skills
+  for `aqua-toolkit`.
+- Figma (`api.figma.com` and Figma's image storage): only with `aqua-figma`,
+  read-only, with a token you provide. The token never goes into the state
+  file, a log or a commit, and every request is counted in a local file.
+- Jira or Trello: only with `aqua-tracker`, through the MCP server you
+  connected yourself. Issues carry feature titles, goals and acceptance
+  criteria.
+- Your hosting provider: `aqua-deploy` writes the deployment setup. Creating
+  an account or deploying is a step you take, or approve, yourself.
+
 ## More
 
 - Full README: https://github.com/OpenWave-AppWave/AQUA#readme
