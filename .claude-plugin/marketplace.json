@@ -3,8 +3,8 @@
   "name": "aqua",
   "description": "AQUA - AI-powered Quality & Unified Application Engineering",
   "owner": {
-    "name": "Mateusz Cieśliński",
-    "url": "https://github.com/PyMati"
+    "name": "AppWave",
+    "url": "https://appwave.dev"
   },
   "plugins": [
     {

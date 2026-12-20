@@ -3,8 +3,8 @@
   "version": "0.3.0",
   "description": "AQUA - AI-powered Quality & Unified Application Engineering. A staged workflow that takes a new project from idea, or an existing codebase, to shipped features: adaptation of existing code or stack research, deployment setup and cold start, toolkit and agents, then a feature loop built on GitHub Spec Kit, Ponytail and security skills.",
   "author": {
-    "name": "Mateusz Cieśliński",
-    "url": "https://github.com/PyMati"
+    "name": "AppWave",
+    "url": "https://appwave.dev"
   },
   "homepage": "https://aqua.appwave.dev",
   "repository": "https://github.com/OpenWave-AppWave/AQUA",
@@ -22,6 +22,10 @@
       {
         "name": "Antoni Łubisz",
         "url": "https://github.com/lubisz03"
+      },
+      {
+        "name": "Mateusz Cieśliński",
+        "url": "https://github.com/PyMati"
       }
     ]
   }
