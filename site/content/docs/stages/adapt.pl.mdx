@@ -157,6 +157,14 @@ Każda pozycja dostaje decyzję: **zostaw**, z tym, co z niej korzysta, **przepi
 
 Po twoim „tak” AQUA taguje domyślną gałąź jako `archive/pre-aqua-<data>`, żeby każde usunięcie dało się cofnąć, i robi sprzątanie w osobnym commicie na `aqua/adapt`. Adapt nie jest skończony, dopóki nie przejdzie ośmiu kontroli: instrukcje opisują tylko proces AQUA, wszystko, co robi wtyczka, istnieje raz, stan nie ma nieznanych kluczy ani danych lokalnych, dokumenty procesu są generowane, a nie pisane ręcznie, w kodzie nie ma starych znaczników, gałęzie to tylko produkcyjna, integracyjna i robocze, każda zasada zespołu jest zapisana, zanim zniknie jej źródło, a toolkit i agenci zgadzają się z twoimi decyzjami. Krok, który możesz wykonać tylko ty, na przykład wymiana klucza, zostaje na twojej liście, a preflight przypomina o nim za każdym razem.
 
+## Struktura
+
+Adapt wprowadza [reguły struktury](/pl/docs/concepts/structure), nie ruszając ani jednej linii twojego kodu. Czyta, jak projekt jest ułożony (według ról, jak `controllers/` i `models/`, czy według funkcji), wybiera najbliższy profil i dodaje do planu zmian część o strukturze: manifest `.aqua/structure.json`, stan wyjściowy plików, które do niego nie pasują, i hooki projektu. Projekt z kilkoma częściami, na przykład API w Pythonie i front-end w TypeScripcie, dostaje po jednym korzeniu na część, z własnymi regułami.
+
+W planie są trzy obietnice: żaden plik źródłowy się nie przenosi, kontrole startują w trybie `warn`, a manifest i jego stan wyjściowy zmieniają się tylko za twoją zgodą. Stan wyjściowy zapisuje, jak jest dziś, więc liczą się tylko nowe naruszenia. Maleje, gdy ludzie dotykają starego kodu, a przeniesienie funkcji do standardowego układu to zwykłe zadanie w kolejce, nigdy część Adapt.
+
+Narzędzie sprawdzające importy dodaje zależność deweloperską, więc ma własne pytanie. Przy odmowie działają same reguły rozmieszczenia, a podsumowanie mówi o tym wprost.
+
 ## Co zapisuje
 
 Wszystkie pliki AQUA trafiają na gałąź `aqua/adapt`, tworzoną w drugim worktree, `<temp folder>/adapt`, z głównej gałęzi. Gałąź zmienia tylko te miejsca:

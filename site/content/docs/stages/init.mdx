@@ -40,8 +40,9 @@ AQUA sets up the repository in this order:
    - secret scanning with `gitleaks`, as a pre-commit hook or a CI job,
    - a README stub that says how to install, run and test.
 4. The Deploy decisions: a multi-stage `Dockerfile` that runs as a non-root user on a pinned base image, `.dockerignore`, `compose.yaml` with the backing services, a health check, and the CI pipeline or platform config for your target. If you declined Docker, AQUA writes the config for the path you chose instead.
-5. Spec Kit, Ponytail and, for UI projects, a `DESIGN.md` placeholder. See below.
-6. The exact commands for install, dev, build, lint, typecheck, unit, smoke and e2e, written to `commands` in the state file. Every later stage and every agent reads them from there.
+5. [The project structure](/docs/concepts/structure): the zones as folders, one feature folder with an entry file for each capability from Discover, the manifest `.aqua/structure.json` in `warn` mode, the project's hooks, and the stack's boundary tool at a pinned release with its config generated from the manifest. A stack with no such tool gets the placement rules only, and AQUA says so.
+6. Spec Kit, Ponytail and, for UI projects, a `DESIGN.md` placeholder. See below.
+7. The exact commands for install, dev, build, lint, typecheck, unit, smoke, e2e and, when there is one, the boundary check, written to `commands` in the state file. Every later stage and every agent reads them from there.
 
 ### Spec Kit
 
@@ -108,6 +109,13 @@ Run the unit tests. Then AQUA writes the first smoke test from what it just chec
 </Step>
 <Step>
 
+### Prove the structure rules
+
+AQUA adds a deliberate violation: a file in a folder the manifest does not declare and, with a boundary tool, one feature importing another's internals. Both checks must fail on it. Then it removes the violation and they must pass.
+
+</Step>
+<Step>
+
 ### Shut down
 
 Stop everything and confirm it shuts down cleanly.
@@ -136,6 +144,8 @@ The exact tree depends on your stack and your deploy choices. These are the file
 <Files>
   <Folder name=".aqua" defaultOpen>
     <File name="state.json" />
+    <File name="structure.json" />
+    <Folder name="hooks" />
   </Folder>
   <Folder name=".specify" defaultOpen>
     <Folder name="memory" defaultOpen>

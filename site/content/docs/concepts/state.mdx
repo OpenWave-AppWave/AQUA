@@ -39,7 +39,7 @@ The state file is at version 2.
 | `stack` | The chosen stack, whether it is `proposed` or `final`, and why. |
 | `deploy` | Whether the app runs in containers, the kind of host (such as `vps` or `fly`), environments, the secrets file and the names of secret variables. |
 | `git` | The remote's name, the default branch, `landing` and the commit conventions. See [Git and pull requests](/docs/concepts/git). |
-| `commands` | One exact command each for install, dev, build, lint, typecheck, unit, smoke, e2e, audit and contract, and optionally e2eScoped and visual. |
+| `commands` | One exact command each for install, dev, build, lint, typecheck, unit, smoke, e2e, audit and contract, and optionally e2eScoped, visual and boundaries. |
 | `parts` | Only when the project has several parts, such as a frontend and a backend: each part's path and role. |
 | `checks` | Adapted projects only: how each command behaved when AQUA first ran it. See [Testing](/docs/concepts/testing). |
 | `checkEnv` | Adapted projects only: the keys every project command runs with blanked. |

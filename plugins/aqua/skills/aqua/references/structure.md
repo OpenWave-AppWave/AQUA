@@ -145,6 +145,9 @@ checker, the project's hooks, the boundary tool's config and
   existing project, or when the user asks. Never use it to hide a violation
   you just made.
 - `manifest` checks the manifest itself.
+- `scan` works without a manifest and reads only: where the source lives,
+  how each top-level folder is named (by role or by feature), and the
+  framework it recognises. `aqua-adapt` starts from it.
 - `config eslint` and `config importlinter` print the boundary tool's config
   for the manifest, so the rules live in one place. Write the output to the
   tool's config file and run the tool; a change to the manifest means
@@ -172,7 +175,8 @@ current layout as the baseline, and only new violations count.
 
 ## The project's hooks
 
-`structure-guard.py install` copies `structure-guard.py` and
+`structure-guard.py install` (`--local` for `.claude/settings.local.json`,
+`--root DIR` for another folder, such as the copy adapt works in) copies `structure-guard.py` and
 `structure-check.py` into `.aqua/hooks/` and adds three hooks to the
 project's `.claude/settings.json`, keeping every other key. They are the
 project's, not the plugin's: they work for teammates who do not have the

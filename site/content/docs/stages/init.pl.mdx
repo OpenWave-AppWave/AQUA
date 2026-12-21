@@ -40,8 +40,9 @@ AQUA przygotowuje repozytorium w tej kolejności:
    - skanowanie sekretów przez `gitleaks`, jako hook pre-commit albo zadanie w CI,
    - szkic README z instrukcją instalacji, uruchomienia i testów.
 4. Decyzje z etapu Deploy: wieloetapowy `Dockerfile` działający jako użytkownik bez roota na przypiętym obrazie bazowym, `.dockerignore`, `compose.yaml` z usługami w tle, health check oraz pipeline CI albo konfiguracja platformy pod twój cel wdrożenia. Jeśli odrzuciłeś Dockera, AQUA zapisuje konfigurację dla ścieżki, którą wybrałeś.
-5. Spec Kit, Ponytail i w projektach z UI zaślepka `DESIGN.md`. Szczegóły niżej.
-6. Dokładne polecenia do instalacji, trybu dev, buildu, lintu, sprawdzania typów oraz testów unit, smoke i e2e, zapisane w `commands` w pliku stanu. Czyta je stamtąd każdy późniejszy etap i każdy agent.
+5. [Struktura projektu](/pl/docs/concepts/structure): strefy jako foldery, jeden folder funkcji z plikiem wejściowym dla każdej możliwości z etapu Discover, manifest `.aqua/structure.json` w trybie `warn`, hooki projektu oraz narzędzie do granic dla twojej technologii w przypiętej wersji, z konfiguracją wygenerowaną z manifestu. Technologia bez takiego narzędzia dostaje tylko reguły rozmieszczenia, a AQUA mówi o tym wprost.
+6. Spec Kit, Ponytail i w projektach z UI zaślepka `DESIGN.md`. Szczegóły niżej.
+7. Dokładne polecenia do instalacji, trybu dev, buildu, lintu, sprawdzania typów oraz testów unit, smoke i e2e, a jeśli jest, także sprawdzenia granic, zapisane w `commands` w pliku stanu. Czyta je stamtąd każdy późniejszy etap i każdy agent.
 
 ### Spec Kit
 
@@ -104,6 +105,13 @@ AQUA otwiera stronę albo wywołuje endpoint i sprawdza odpowiedź, razem z jedn
 ### Testy jednostkowe i pierwszy test smoke
 
 AQUA uruchamia testy jednostkowe. Potem z tego, co przed chwilą sprawdziła ręcznie, pisze pierwszy test smoke i go uruchamia.
+
+</Step>
+<Step>
+
+### Sprawdzenie reguł struktury
+
+AQUA dodaje celowe naruszenie: plik w folderze, którego manifest nie deklaruje, a przy narzędziu do granic także jedną funkcję sięgającą do wnętrza innej. Oba sprawdzenia muszą je wykryć. Potem AQUA usuwa naruszenie i oba muszą przejść.
 
 </Step>
 <Step>

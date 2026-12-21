@@ -84,6 +84,11 @@ else. Fewer moving parts beats a fashionable stack.
 
 ## 3. Record
 
+Also record the product's main capabilities, in the user's own words, as one
+`decisions` entry (question "Main capabilities", answer a short list such as
+"booking, payments, reminders"). They become the first feature folders in
+init, so ask nothing about folders: the user's business words are enough.
+
 Write to the state file: `project` (without constraints), `language`, and
 `stack` with `status: "proposed"`. The constraints go to `local.constraints`
 through `aqua-state.py` (see `state.md`): they often name clients, budgets
