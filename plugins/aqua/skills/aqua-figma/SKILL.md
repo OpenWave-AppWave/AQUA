@@ -129,9 +129,9 @@ Run once per project, when a link first appears or with `setup`.
 
      A developer may set `FIGMA_TOKEN` instead. The user can answer later:
      the next stage carries on, and Refresh runs when they say "done".
-   - **Connecting the MCP server.** Tell the user to type
-     `/plugin install figma@claude-plugins-official` here, then `/mcp`,
-     pick figma and sign in in the browser, restart Claude Code, and type
+   - **Connecting the MCP server.** Tell the user to open the `/plugin` list
+     here, find Figma's own plugin and install it, then type `/mcp`, pick
+     figma and sign in in the browser, restart Claude Code, and type
      `/aqua` to carry on where it stopped.
 3. **Read the design** with Refresh.
 
