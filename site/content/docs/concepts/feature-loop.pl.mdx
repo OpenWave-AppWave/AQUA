@@ -71,6 +71,8 @@ Każdy krok ma swoje zadanie:
 7. **Przegląd pod kątem nadmiaru.** Na diffie rusza `ponytail-review`, a AQUA usuwa kod, opcje i abstrakcje, których specyfikacja nie wymaga. Praca nad UI dostaje też przegląd designu i dostępności.
 8. **Testy i zamknięcie.** AQUA porównuje wynik z kryteriami akceptacji, robi commit i podsumowuje, co powstało i co odłożono.
 
+Pętla jest wymuszana, nie tylko opisana. Na gałęzi dużej funkcji wtyczka blokuje zmiany w plikach projektu i commity z nimi, dopóki plan nie został pokazany, a przy włączonym trackerze zadania nie trafiły do niego. Pozycja w kolejce zapisuje każdy krok, a podsumowanie na koniec wymienia kroki, których brakuje albo które pominięto.
+
 Przy projekcie z Figmy [rozszerzenie Figma](/pl/docs/stages/figma) buduje według niego każdą funkcję z interfejsem: najpierw tokeny, potem komponenty, potem kolejne ekrany. Przed zamknięciem funkcji wynik jest porównywany z projektem. Z podłączoną Jirą albo Trello [rozszerzenie Tracker](/pl/docs/stages/tracker) zakłada zgłoszenie na starcie funkcji i aktualizuje je aż do zamknięcia.
 
 ## Kiedy idą testy

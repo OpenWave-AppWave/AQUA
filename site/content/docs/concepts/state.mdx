@@ -75,7 +75,7 @@ Answers of the [Deploy stage](/docs/stages/deploy), and any answer that names a 
 
 ### Features
 
-`features.queue` lists the work still to do, in order: an id, a title, a size (`small` or `large`), and `spec` when the item continues an existing Spec Kit spec folder. The id is a short kebab-case slug of the title, and the item's branch name ends with it. When the work starts, the item also gets its `branch` and its `base`, the commit it started from. Every diff and review of the feature starts from `base`. See [the feature's branch](/docs/stages/feature#the-features-branch).
+`features.queue` lists the work still to do, in order: an id, a title, a size (`small` or `large`), and `spec` when the item continues an existing Spec Kit spec folder. The id is a short kebab-case slug of the title, and the item's branch name ends with it. When the work starts, the item also gets its `branch` and its `base`, the commit it started from. Every diff and review of the feature starts from `base`. See [the feature's branch](/docs/stages/feature#the-features-branch). A large item also carries `steps`: which steps of the loop ran, each as `true` or as skipped with a reason. The plugin holds back code and commits until the plan is shown. Items without `steps` need no migration.
 
 `features.history` keeps one entry per finished feature with its spec path, branch, pull request link when there is one, tracker key, test results and date.
 

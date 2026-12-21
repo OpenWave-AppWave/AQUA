@@ -194,6 +194,137 @@ class Agents(unittest.TestCase):
             p.close()
 
 
+class Invocation(unittest.TestCase):
+    """A commit is a command the shell runs, never words that are only data."""
+
+    def setUp(self):
+        self.p = Project()
+        self.token = "ghp_" + "A1b2C3d4" * 5
+        self.p.write("src/config.js", "const t = '{}';\n".format(self.token))
+        self.p.git("add", "-A")
+
+    def tearDown(self):
+        self.p.close()
+
+    def test_words_inside_data_are_not_a_commit(self):
+        for cmd in ("gh issue create --title t --body 'Run git commit then push'",
+                    "gh pr create --body \"git commit -m x\"",
+                    "echo '{\"cmd\": \"git commit -m x\"}'",
+                    "cat <<'EOF' > notes.md\ngit commit -m x\nEOF\nls",
+                    "gh pr create --body-file - <<EOF\nuse git commit here\nEOF",
+                    "echo done # git commit"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.p.hook(cmd)[0], 0)
+
+    def test_every_way_to_run_a_commit_is_checked(self):
+        for cmd in ("git commit -m x", "cd . && git commit -m 'a git commit'", "git -c user.name=t commit -m x",
+                    "FOO=1 git commit -m x", "bash -c 'git commit -m x'", "echo $(git commit -m x)",
+                    "cat <<EOF\nnote\nEOF\ngit commit -m x", "git -C . commit -m x"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.p.hook(cmd)[0], 2)
+
+    def test_other_git_commands_are_not_commits(self):
+        for cmd in ("git status && git log", "git commit-tree HEAD^{tree}", "git push origin main"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.p.hook(cmd)[0], 0)
+
+
+def state_with(queue, tracker="none", landing="pr"):
+    s = json.loads(json.dumps(V2))
+    s["git"]["landing"] = landing
+    s["tracker"] = {"type": tracker}
+    s["features"] = {"largeSinceE2E": 0, "queue": queue, "history": []}
+    return s
+
+
+class FeatureGate(unittest.TestCase):
+    """Code and commits of a large feature wait for its shown plan."""
+
+    def setUp(self):
+        self.p = Project()
+        self.p.git("checkout", "-q", "-b", "feat/export")
+
+    def tearDown(self):
+        self.p.close()
+
+    def set_queue(self, steps=None, tracker="none", size="large", branch="feat/export"):
+        item = {"id": "export", "title": "Export", "size": size, "branch": branch}
+        if steps is not None:
+            item["steps"] = steps
+        self.p.write(".aqua/state.json", json.dumps(state_with([item], tracker)))
+
+    def edit(self, rel, tool="Write"):
+        data = {"tool_name": tool, "tool_input": {"file_path": os.path.join(self.p.dir, rel)},
+                "cwd": self.p.dir, "hook_event_name": "PreToolUse"}
+        r = subprocess.run([sys.executable, GUARD], input=json.dumps(data), capture_output=True, text=True)
+        return r.returncode, r.stderr
+
+    def test_source_edit_waits_for_the_plan(self):
+        self.set_queue()
+        code, err = self.edit("src/export.js")
+        self.assertEqual(code, 2)
+        self.assertIn("export has no recorded planShown", err)
+        self.assertIn("aqua-state.py step export", err)
+        for tool in ("Edit", "MultiEdit"):
+            self.assertEqual(self.edit("src/export.js", tool)[0], 2)
+
+    def test_spec_state_and_outside_files_stay_writable(self):
+        self.set_queue()
+        for rel in ("specs/export/plan.md", ".specify/memory/constitution.md", ".aqua/state.json"):
+            self.assertEqual(self.edit(rel)[0], 0, rel)
+        self.assertEqual(self.edit("../elsewhere/notes.md")[0], 0)
+
+    def test_recorded_or_skipped_plan_opens_the_gate(self):
+        self.set_queue({"planShown": True})
+        self.assertEqual(self.edit("src/export.js")[0], 0)
+        self.set_queue({"planShown": {"skipped": "owner said go"}})
+        self.assertEqual(self.edit("src/export.js")[0], 0)
+        self.set_queue({"planShown": {"skipped": ""}})
+        self.assertEqual(self.edit("src/export.js")[0], 2)
+
+    def test_tracker_needs_synced_tasks(self):
+        self.set_queue({"planShown": True}, tracker="jira")
+        code, err = self.edit("src/export.js")
+        self.assertEqual(code, 2)
+        self.assertIn("tasksSynced", err)
+        self.set_queue({"planShown": True, "tasksSynced": True}, tracker="jira")
+        self.assertEqual(self.edit("src/export.js")[0], 0)
+
+    def test_only_the_features_own_large_branch_is_held(self):
+        self.set_queue(size="small")
+        self.assertEqual(self.edit("src/export.js")[0], 0)
+        self.set_queue(branch="feat/other")
+        self.assertEqual(self.edit("src/export.js")[0], 0)
+        self.set_queue(branch="")
+        self.assertEqual(self.edit("src/export.js")[0], 0)
+
+    def test_commit_of_source_waits_and_commit_of_specs_does_not(self):
+        self.set_queue()
+        self.p.write("specs/export/spec.md", "# spec\n")
+        self.p.git("add", "specs")
+        self.assertEqual(self.p.hook("git commit -m 'docs: spec'")[0], 0)
+        self.p.write("src/export.js", "export {}\n")
+        self.p.git("add", "src")
+        code, err = self.p.hook("git commit -m 'feat: export'")
+        self.assertEqual(code, 2)
+        self.assertIn("blocked this commit", err)
+        self.set_queue({"planShown": True})
+        self.p.git("add", ".aqua")
+        self.assertEqual(self.p.hook("git commit -m 'feat: export'")[0], 0)
+
+    def test_commit_words_in_data_do_not_trip_the_gate(self):
+        self.set_queue()
+        self.p.write("src/export.js", "export {}\n")
+        self.p.git("add", "src")
+        self.assertEqual(self.p.hook("gh issue create --body 'about git commit'")[0], 0)
+
+    def test_a_broken_state_file_never_blocks(self):
+        self.p.write(".aqua/state.json", "{ not json")
+        self.assertEqual(self.edit("src/export.js")[0], 0)
+        self.p.write(".aqua/state.json", json.dumps({"version": 2, "features": {"queue": "x"}}))
+        self.assertEqual(self.edit("src/export.js")[0], 0)
+
+
 class OutsideAqua(unittest.TestCase):
     def test_does_nothing_outside_aqua_projects(self):
         p = Project(aqua=False)
@@ -203,6 +334,9 @@ class OutsideAqua(unittest.TestCase):
             self.assertEqual(p.hook("git commit -m x")[0], 0)
             self.assertEqual(p.hook("semgrep scan .")[0], 0)
             self.assertEqual(p.hook("git push", agent="security-reviewer")[0], 0)
+            data = {"tool_name": "Write", "tool_input": {"file_path": os.path.join(p.dir, "src/a.js")}, "cwd": p.dir}
+            r = subprocess.run([sys.executable, GUARD], input=json.dumps(data), capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0)
         finally:
             p.close()
 

@@ -75,7 +75,7 @@ Odpowiedzi z [etapu Deploy](/pl/docs/stages/deploy) i każda odpowiedź, która 
 
 ### Funkcje
 
-`features.queue` to praca do zrobienia, po kolei. Każda pozycja ma identyfikator, tytuł, rozmiar (`small` albo `large`) i pole `spec`, gdy kontynuuje istniejący folder specyfikacji Spec Kit. Identyfikator to krótki slug tytułu, małymi literami i z myślnikami, a nazwa gałęzi pozycji kończy się nim. Gdy praca się zaczyna, pozycja dostaje też `branch`, czyli swoją gałąź, i `base`, czyli commit, od którego wystartowała. Każdy diff i każdy przegląd funkcji liczy się od `base`. Zobacz [gałąź funkcji](/pl/docs/stages/feature#gałąź-funkcji).
+`features.queue` to praca do zrobienia, po kolei. Każda pozycja ma identyfikator, tytuł, rozmiar (`small` albo `large`) i pole `spec`, gdy kontynuuje istniejący folder specyfikacji Spec Kit. Identyfikator to krótki slug tytułu, małymi literami i z myślnikami, a nazwa gałęzi pozycji kończy się nim. Gdy praca się zaczyna, pozycja dostaje też `branch`, czyli swoją gałąź, i `base`, czyli commit, od którego wystartowała. Każdy diff i każdy przegląd funkcji liczy się od `base`. Zobacz [gałąź funkcji](/pl/docs/stages/feature#gałąź-funkcji). Duża pozycja ma też `steps`: które kroki pętli się odbyły, każdy jako `true` albo jako pominięty z powodem. Wtyczka wstrzymuje kod i commity, dopóki plan nie zostanie pokazany. Pozycje bez `steps` nie wymagają migracji.
 
 `features.history` ma jeden wpis na każdą skończoną funkcję: ścieżkę specyfikacji, gałąź, link do pull requesta, jeśli powstał, klucz w trackerze, wyniki testów i datę.
 

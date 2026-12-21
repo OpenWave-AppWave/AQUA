@@ -65,6 +65,9 @@ Then:
   started earlier. Name the items you skipped. An item with `spec` continues
   that existing spec: skip 3.1, 3.2 and 3.4 (3.3 still opens the tracker
   issue), run `speckit-analyze` on it, and implement its unchecked tasks.
+  Record the skipped steps as `research`, `questions` and `specify` with
+  `--skip "continues <spec>"`. Showing the plan and tasks (`planShown`) is
+  still required.
 
 ## 1. Size it
 
@@ -105,6 +108,14 @@ Before the first edit, on both paths:
    request as the first item if it is not in the queue. `base` is the commit
    the feature starts from (`git rev-parse HEAD`). The feature's diff is
    `git diff <base>` plus the untracked files `git status --short` lists.
+
+A large item also records each step it completes, with
+`python3 "${CLAUDE_SKILL_DIR}/../aqua/scripts/aqua-state.py" step <id> <name>`
+(`<name>` is in the sections below). A step the user tells you to skip is
+recorded with `--skip "<reason>"`. Never skip one on your own: the plugin's
+guard blocks edits to project files and commits on the feature's branch
+until `planShown` (and `tasksSynced` with a tracker on) are recorded. Spec
+files, `.aqua/` and `.specify/` stay writable.
 
 ## 2. Small change: lean path
 
@@ -162,7 +173,8 @@ anything else that must not end up in a search query.
   `contract.md` describes
 
 Give the user a short brief: the recommended approach, the alternatives worth
-knowing, the packages and skills you propose to use, and the risks.
+knowing, the packages and skills you propose to use, and the risks. Record
+`research`.
 
 ### 3.2 Questions (minimum 3)
 
@@ -176,6 +188,8 @@ Ask at least 3 questions about this feature, grounded in the research:
 - acceptance: how the user will judge that it works
 - rollout: feature flag, migration order, backward compatibility
 
+Record `questions` once they are answered.
+
 With a user who is not technical (`local.technical` is `false`), ask only
 about what users see and do, the content, and how they will judge that it
 works. Decide the approach, packages and rollout yourself and say them in
@@ -185,7 +199,7 @@ one plain line.
 
 If `tracker.type` is not `none`, follow `aqua-tracker`, through the
 `tracker-sync` agent where it exists, to create the feature's
-parent issue now and move it to in progress.
+parent issue now and move it to in progress. Record `trackerOpen`.
 
 ### 3.4 Specify
 
@@ -214,12 +228,13 @@ Run the full Spec Kit flow. Do not skip the gates on a large feature.
 7. `speckit-analyze` before any code is written. Resolve what it finds in the
    spec, plan or tasks, not later in code.
 
-Show the user the plan summary and the task list before implementing.
+Record `specify` when `speckit-analyze` is clean. Show the user the plan
+summary and the task list before implementing, then record `planShown`.
 
 ### 3.5 Tracker: tasks
 
 If a tracker is on, sync the tasks from `tasks.md` as child issues through
-`aqua-tracker`, using the `tracker-sync` agent where it exists.
+`aqua-tracker`, using the `tracker-sync` agent where it exists. Record `tasksSynced`.
 
 ### 3.6 Implement
 
@@ -251,7 +266,8 @@ Trail of Bits `semgrep` skill asks the user to approve its scan plan, and a
 subagent cannot ask the user anything. `/security-review` is the independent
 second pass, so it does not run in the agent that did the first.
 
-Fix every high and critical finding and re-run the check that found it.
+Record `securityGate` when the gate has run. Fix every high and critical
+finding and re-run the check that found it.
 For each lower finding the user decides: fix now, defer, or accept with a
 reason. A deferred or accepted finding goes to the local store, and to an
 advisory draft or a private tracker only with the user's yes, as "Where
@@ -264,7 +280,7 @@ possible before.
 
 Run `ponytail-review` on the diff. Remove code, options and abstractions the
 spec does not require. For UI, run the design review and accessibility pass
-from the design stack reference.
+from the design stack reference. Record `excessReview`.
 
 ### 3.9 Tests
 
@@ -280,7 +296,7 @@ exists:
    reached 3 or no further large feature is queued, then reset it.
    Otherwise defer and say "full e2e deferred, N of 3".
 
-Nothing is closed on a red run.
+Record `tests` on a green run. Nothing is closed on a red run.
 
 ### 3.10 Close
 
@@ -303,14 +319,16 @@ Nothing is closed on a red run.
    whether to wait for the merge or to start from that feature's branch.
 3. Update the state file: remove the item from the queue, add the history
    entry with weight, spec path, branch, pull request link, tracker key,
-   test results and the item's `screens` when it has them. Security findings stay out of the history entry; the local
-   store holds them.
+   test results, the item's `steps` and its `screens` when it has them.
+   Security findings stay out of the history entry; the local store holds
+   them.
 4. Tracker: move the issues to done or review and add the summary comment.
 5. If the feature introduced a convention, a command or a new part of the
    architecture, update the project's instructions through `aqua-finalize`.
 6. Summarise for the user: what was built, test results, security findings
    with their status and where each one is recorded, what was deferred, what
-   is next in the queue. Open entries in the local store's `securityDebt`
+   is next in the queue, and every step of the loop that is missing or was
+   skipped, with its reason. Open entries in the local store's `securityDebt`
    are listed in every feature summary until they are fixed or accepted,
    and so are `proposed` rows of `design/deviations.md`.
 

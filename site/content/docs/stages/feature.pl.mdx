@@ -145,13 +145,15 @@ AQUA przechodzi pełny przepływ Spec Kit i przy dużej funkcji nie pomija żadn
 6. `speckit-tasks` pisze listę zadań. Każde zachowanie widoczne dla użytkownika dostaje zadanie testowe, a pokrycie e2e jest częścią listy, chyba że projekt nie ma jeszcze narzędzia do e2e.
 7. `speckit-analyze` rusza, zanim powstanie jakikolwiek kod. To, co znajdzie, poprawia się w specyfikacji, planie albo zadaniach, a nie później w kodzie.
 
-Przed implementacją AQUA pokazuje ci podsumowanie planu i listę zadań.
+Przed implementacją AQUA pokazuje ci podsumowanie planu i listę zadań i zapisuje, że to zrobiła.
 
 ### 3.5 Tracker: zadania
 
-Jeśli tracker jest włączony, zadania z `tasks.md` trafiają do niego jako zgłoszenia podrzędne.
+Jeśli tracker jest włączony, zadania z `tasks.md` trafiają do niego jako zgłoszenia podrzędne, a AQUA zapisuje, że to zrobiła.
 
 ### 3.6 Implementacja
+
+Wtyczka nie pozwala zacząć kodu za wcześnie. Na gałęzi dużej funkcji blokuje zmiany w plikach projektu i commity z nimi, dopóki plan nie został pokazany, a przy włączonym trackerze zadania nie trafiły do niego. Pliki specyfikacji i własne pliki AQUA zostają do edycji. Możesz kazać AQUA pominąć krok, a ona zapisze powód.
 
 W przejętym projekcie AQUA najpierw uruchamia [kontrole wstępne](#kontrole-wstępne-w-przejętym-projekcie). Potem uruchamia `speckit-implement` z włączonym Ponytailem i rozdziela pracę między agentów projektu, jeśli istnieją: implementer bierze zadania, designer UI. Przy projekcie z Figmy zadania z interfejsem powstają według niego, tak jak opisuje [Figma](/pl/docs/stages/figma), i przed zamknięciem funkcji są z nim porównywane. Równolegle idą tylko zadania oznaczone jako niezależne.
 
@@ -190,10 +192,10 @@ Przy czerwonym przebiegu nic nie zostaje zamknięte. AQUA usuwa przyczynę i nie
 
 1. AQUA porównuje wynik z kryteriami akceptacji ze specyfikacji i mówi, które są spełnione. Jeśli kod i specyfikacja się rozjechały, uruchamia `speckit-converge`.
 2. Robi ostatni commit i zamyka [gałąź funkcji](#gałąź-funkcji). Z pull requestem funkcja czeka na review, dopóki nie zostanie on scalony.
-3. Aktualizuje plik stanu: pozycja znika z kolejki, a wpis w historii zapisuje ścieżkę specyfikacji, gałąź, link do pull requesta, klucz w trackerze i wyniki testów.
+3. Aktualizuje plik stanu: pozycja znika z kolejki, a wpis w historii zapisuje ścieżkę specyfikacji, gałąź, link do pull requesta, klucz w trackerze, wyniki testów i to, które kroki się odbyły.
 4. Zgłoszenia w trackerze przechodzą do „done” albo „review” z komentarzem podsumowującym.
 5. Jeśli funkcja wprowadziła konwencję, polecenie albo nowy element architektury, AQUA aktualizuje instrukcje projektu przez [etap Finalize](/pl/docs/stages/finalize).
-6. Dostajesz podsumowanie: co powstało, wyniki testów, znaleziska bezpieczeństwa i ich status, co odłożono i co jest następne w kolejce.
+6. Dostajesz podsumowanie: co powstało, wyniki testów, znaleziska bezpieczeństwa i ich status, co odłożono, co jest następne w kolejce i który krok pętli brakuje albo został pominięty.
 
 ## Kontrole wstępne w przejętym projekcie
 

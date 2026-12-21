@@ -25,6 +25,13 @@ Usage: python3 aqua-state.py [--root DIR] <command> [args]
                          Merge JSON into the item of the list at KEY whose
                          "id" is ID.
   local del KEY          Remove a dotted key.
+  step ID NAME [--skip REASON]
+                         Record a step of the large feature ID in the queue
+                         as done, or as skipped with the user's yes and the
+                         reason. NAME is one of the steps in STEPS. The
+                         guard holds back code and commits of a large
+                         feature until planShown (and, with a tracker on,
+                         tasksSynced) are recorded.
   migrate                Migrate a v1 state file (preflight does this).
   history                List commits whose state file or docs/aqua.md hold
                          data that belongs in the local store. Prints commit
@@ -53,6 +60,9 @@ LOCAL_VERSION = 1
 STATE_REL = os.path.join(".aqua", "state.json")
 AQUA_MD_REL = os.path.join(".aqua", "AQUA.md")
 PRE_GIT_REL = os.path.join(".aqua", "local.json")
+# The steps of a large feature, in order (aqua-feature, section 3).
+STEPS = ("research", "questions", "trackerOpen", "specify", "planShown", "tasksSynced",
+         "securityGate", "excessReview", "tests")
 PERMISSIONS = ("autoPush", "autoSync", "autoDeploy")
 # v1 field -> permission name in the local store
 V1_PERMISSIONS = {
@@ -649,6 +659,33 @@ def cmd_local(root, args):
     print("local: {} {}".format(op, rest[0]))
 
 
+def cmd_step(root, args):
+    skip = None
+    if "--skip" in args:
+        at = args.index("--skip")
+        skip = " ".join(args[at + 1:]).strip()
+        args = args[:at]
+        if not skip:
+            raise StateError("--skip needs the reason")
+    if len(args) != 2 or args[1] not in STEPS:
+        raise StateError("usage: step ID NAME [--skip REASON]; NAME is one of {}".format(", ".join(STEPS)))
+    item_id, name = args
+    path, state = load_state(root)
+    if state is None:
+        raise StateError("no {}".format(STATE_REL))
+    if state.get("version") != STATE_VERSION:
+        raise StateError("{} is not version {}; run preflight".format(STATE_REL, STATE_VERSION))
+    queue = (state.get("features") or {}).get("queue")
+    items = [i for i in queue if isinstance(i, dict) and str(i.get("id")) == item_id] if isinstance(queue, list) else []
+    if not items:
+        raise StateError("no item with id {} in features.queue".format(item_id))
+    if not isinstance(items[0].get("steps"), dict):
+        items[0]["steps"] = {}
+    items[0]["steps"][name] = True if skip is None else {"skipped": skip}
+    write_json(path, ordered(state), private=False)
+    print("step: {} {}{}".format(item_id, name, "" if skip is None else " (skipped)"))
+
+
 def main(argv):
     root = None
     if len(argv) >= 2 and argv[0] == "--root":
@@ -671,6 +708,8 @@ def main(argv):
             print(" ".join(blank_keys(root, state, local)))
         elif cmd == "local":
             cmd_local(root, args)
+        elif cmd == "step":
+            cmd_step(root, args)
         elif cmd == "migrate" and not args:
             cmd_migrate(root)
         elif cmd == "history" and not args:
