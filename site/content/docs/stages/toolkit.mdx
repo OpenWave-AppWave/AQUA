@@ -21,7 +21,7 @@ AQUA runs the research as parallel threads where it can.
 
 1. What is already installed in your session and matches the stack.
 2. More candidates from the `find-skills` skill (`npx skills@1.11.0 find <query>`) if it is available, the Claude Code plugin marketplaces, the framework vendor's own skills or MCP server, and a web search for the stack name plus "agent skill".
-3. The areas it always covers: the [security stack](/docs/concepts/security), the [design stack](/docs/concepts/web-apps) for UI projects, a documentation source for your framework (a vendor MCP server or a docs skill), a browser or e2e driver for web apps, and tooling for your database.
+3. The areas it always covers: the [security stack](/docs/concepts/security), the [design stack](/docs/concepts/web-apps) for UI projects, a documentation source for your framework (a vendor MCP server or a docs skill), a browser or e2e driver for web apps, and tooling for your database. With [structure rules](/docs/concepts/structure) it also covers the stack's boundary tool, pinned, and offers a vertical-slice or Feature-Sliced Design skill only as an optional extra after reading its source.
 
 Third-party skills and plugins run with the agent's permissions. Before proposing one, AQUA reads its source, names the original repository, and notes anything it runs: hooks, scripts, network calls. It drops anything it could not inspect, and it does not install from mirrors or forks when an original exists.
 

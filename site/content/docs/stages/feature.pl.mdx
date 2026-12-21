@@ -190,12 +190,13 @@ Przy czerwonym przebiegu nic nie zostaje zamknięte. AQUA usuwa przyczynę i nie
 
 ### 3.10 Zamknięcie
 
-1. AQUA porównuje wynik z kryteriami akceptacji ze specyfikacji i mówi, które są spełnione. Jeśli kod i specyfikacja się rozjechały, uruchamia `speckit-converge`. Przy dużej funkcji sprawdza też ślad Spec Kit poleceniem `aqua-state.py trace`: istnieją pliki specyfikacji, planu i zadań, wymagania i zadania mają numery ze Spec Kit (plan albo lista zadań napisane ręcznie, bez umiejętności Spec Kit, ich nie mają), a żadne zadanie nie zostaje otwarte. Luka nigdy nie blokuje zamknięcia. AQUA wymienia ją w podsumowaniu i zapisuje we wpisie historii jako `traceGaps`.
-2. Robi ostatni commit i zamyka [gałąź funkcji](#gałąź-funkcji). Z pull requestem funkcja czeka na review, dopóki nie zostanie on scalony.
-3. Aktualizuje plik stanu: pozycja znika z kolejki, a wpis w historii zapisuje ścieżkę specyfikacji, gałąź, link do pull requesta, klucz w trackerze, wyniki testów i to, które kroki się odbyły.
-4. Zgłoszenia w trackerze przechodzą do „done” albo „review” z komentarzem podsumowującym.
-5. Jeśli funkcja wprowadziła konwencję, polecenie albo nowy element architektury, AQUA aktualizuje instrukcje projektu przez [etap Finalize](/pl/docs/stages/finalize).
-6. Dostajesz podsumowanie: co powstało, wyniki testów, znaleziska bezpieczeństwa i ich status, co odłożono, co jest następne w kolejce i który krok pętli brakuje albo został pominięty.
+1. W projekcie z [regułami struktury](/pl/docs/concepts/structure) AQUA uruchamia sprawdzenie struktury i sprawdzenie granic dla technologii projektu. W trybie `block` nowe naruszenie zatrzymuje zamknięcie. W trybie `warn` każde jest wymienione w podsumowaniu. Naruszenia nigdy nie naprawia się, luzując manifest, jego stan wyjściowy ani konfigurację narzędzia.
+2. AQUA porównuje wynik z kryteriami akceptacji ze specyfikacji i mówi, które są spełnione. Jeśli kod i specyfikacja się rozjechały, uruchamia `speckit-converge`. Przy dużej funkcji sprawdza też ślad Spec Kit poleceniem `aqua-state.py trace`: istnieją pliki specyfikacji, planu i zadań, wymagania i zadania mają numery ze Spec Kit (plan albo lista zadań napisane ręcznie, bez umiejętności Spec Kit, ich nie mają), a żadne zadanie nie zostaje otwarte. Luka nigdy nie blokuje zamknięcia. AQUA wymienia ją w podsumowaniu i zapisuje we wpisie historii jako `traceGaps`.
+3. Robi ostatni commit i zamyka [gałąź funkcji](#gałąź-funkcji). Z pull requestem funkcja czeka na review, dopóki nie zostanie on scalony.
+4. Aktualizuje plik stanu: pozycja znika z kolejki, a wpis w historii zapisuje ścieżkę specyfikacji, gałąź, link do pull requesta, klucz w trackerze, wyniki testów i to, które kroki się odbyły.
+5. Zgłoszenia w trackerze przechodzą do „done” albo „review” z komentarzem podsumowującym.
+6. Jeśli funkcja wprowadziła konwencję, polecenie albo nowy element architektury, AQUA aktualizuje instrukcje projektu przez [etap Finalize](/pl/docs/stages/finalize).
+7. Dostajesz podsumowanie: co powstało, wyniki testów, znaleziska bezpieczeństwa i ich status, co odłożono, co jest następne w kolejce i który krok pętli brakuje albo został pominięty.
 
 ## Kontrole wstępne w przejętym projekcie
 

@@ -15,6 +15,11 @@ Also use: {{SKILLS}}.
 2. Write the code and its tests together. Risky logic ships with a test.
 3. Run `{{CMD_LINT}}`, `{{CMD_TYPECHECK}}` and `{{CMD_UNIT}}`. Fix failures at
    the cause. Never weaken or skip a test to pass.
+   When `.aqua/structure.json` exists, put code where the plan says (a
+   feature folder, never a catch-all one), then run
+   `python3 .aqua/hooks/structure-check.py files <the files you touched>` and
+   fix what it reports. Never edit the manifest, its baseline or a boundary
+   tool's config to make it pass.
 4. {{AUTONOMY_RULE}}
 
 Do not add dependencies the plan does not name. Do not push, deploy or read

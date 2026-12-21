@@ -10,6 +10,7 @@ description: >
 argument-hint: "<feature description> | queue <feature; feature; ...> | next"
 allowed-tools:
   - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/aqua-state.py" *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/structure-check.py" *)
   - Bash("${CLAUDE_SKILL_DIR}/../aqua-figma/scripts/figma.py" *)
 ---
 
@@ -17,7 +18,8 @@ allowed-tools:
 
 First read, relative to this skill's directory:
 `../aqua/references/protocol.md`, `../aqua/references/testing.md`,
-`../aqua/references/security-stack.md`, for UI work
+`../aqua/references/security-stack.md`, `../aqua/references/structure.md`
+when `.aqua/structure.json` exists, for UI work
 `../aqua/references/design-stack.md` (and, when `design` is set, the
 sections Rules, Refresh and Building from the design of
 `../aqua-figma/SKILL.md`, running its script as
@@ -125,7 +127,10 @@ No Spec Kit, no research phase, no minimum question count.
    touches and every place it must reach. In an adapted project, run the
    before-checks `testing.md` asks for now, before the first edit.
 2. Make the smallest change that fully solves it. Add or adjust a test when
-   the change touches logic that can break.
+   the change touches logic that can break. With a structure manifest, put
+   new code where `structure.md` says (an existing feature's folder, or a new
+   `features/<name>/` named in domain language), never in a catch-all folder,
+   and run `structure-check.py files` on what you touched.
 3. Security: if the change touches untrusted input, auth, secrets, file or
    network access, or dependencies, run the gate from section 3.7. Otherwise
    run `/security-review` on the feature's diff. The security stack
@@ -136,7 +141,7 @@ No Spec Kit, no research phase, no minimum question count.
 5. Run lint, typecheck, unit and smoke, plus what the weight adds. All
    must pass as `testing.md` defines.
 6. Commit with a message that says what changed and why, and close the
-   branch as 3.10 step 2 describes. Add a line to `features.history`, with
+   branch as 3.10 step 3 describes. Add a line to `features.history`, with
    the item's `screens` when it has them. If a
    tracker is on and the change came from an issue, update that issue. Do
    not create new issues for small changes.
@@ -215,7 +220,10 @@ Run the full Spec Kit flow. Do not skip the gates on a large feature.
 3. `speckit-clarify` to close remaining ambiguity. Its questions go to the
    user.
 4. `speckit-checklist` to validate the requirements.
-5. `speckit-plan` with the stack and the chosen packages. Where the
+5. `speckit-plan` with the stack and the chosen packages. The plan names the
+   feature folder (new or existing) and any dependency on another feature; a
+   new pair goes into `crossFeature` only with the user's yes, and the
+   plan never reaches into another feature's internals. Where the
    `architect` agent exists, ask it for the design first and give its
    answer to `speckit-plan`, which this session runs. Ponytail applies to
    the plan: every new dependency, abstraction, service or table in the plan
@@ -300,16 +308,20 @@ Record `tests` on a green run. Nothing is closed on a red run.
 
 ### 3.10 Close
 
-1. Check the result against the spec's acceptance criteria and say which are
+1. With a structure manifest, run `structure-check.py full` and the project's
+   `commands.boundaries`. In `block` mode a new violation stops the close;
+   in `warn` mode list each in the summary. Never fix one by loosening the
+   manifest, its baseline or a tool's config.
+2. Check the result against the spec's acceptance criteria and say which are
    met. Run `speckit-converge` if the code and the spec drifted apart. On a
    large feature, run `aqua-state.py trace`: it finds a missing spec, plan or
    task file, requirements and tasks without Spec Kit's numbers (a plan or
    task list written by hand instead of with the skills), and tasks still
-   open. Never block the close on it. Name each gap in the summary (step 6)
+   open. Never block the close on it. Name each gap in the summary (step 7)
    and put it in the history entry's `traceGaps`, so the next person sees that
    the trace is incomplete. Fix a gap that is cheap and true, such as a
    task that was done and not ticked; do not invent a trace afterwards.
-2. Final commit, then close the branch the way the project lands changes:
+3. Final commit, then close the branch the way the project lands changes:
    - `pr`: push the branch and open a pull request with the project's
      template filled in, if `local.permissions.autoPush` allows it or the
      user says so. The description says what the feature does; security
@@ -324,15 +336,15 @@ Record `tests` on a green run. Nothing is closed on a red run.
    Then switch back to the default branch, so the next item starts from it.
    If the next item builds on a feature that is not merged yet, ask the user
    whether to wait for the merge or to start from that feature's branch.
-3. Update the state file: remove the item from the queue, add the history
+4. Update the state file: remove the item from the queue, add the history
    entry with weight, spec path, branch, pull request link, tracker key,
    test results, the item's `steps` and its `screens` when it has them.
    Security findings stay out of the history entry; the local store holds
    them.
-4. Tracker: move the issues to done or review and add the summary comment.
-5. If the feature introduced a convention, a command or a new part of the
+5. Tracker: move the issues to done or review and add the summary comment.
+6. If the feature introduced a convention, a command or a new part of the
    architecture, update the project's instructions through `aqua-finalize`.
-6. Summarise for the user: what was built, test results, security findings
+7. Summarise for the user: what was built, test results, security findings
    with their status and where each one is recorded, what was deferred, what
    is next in the queue, and every step of the loop that is missing or was
    skipped, with its reason. Open entries in the local store's `securityDebt`

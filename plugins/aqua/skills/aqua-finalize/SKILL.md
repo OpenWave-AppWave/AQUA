@@ -38,7 +38,11 @@ an agent works in this repo. Aim for under 100 lines.
 - the stack with versions
 - commands: install, dev, build, lint, typecheck, unit, smoke, e2e, exactly
   as in `commands`
-- the layout: where source, tests, specs and migrations live
+- the layout: with `.aqua/structure.json`, what each zone is for and the
+  rules in a few lines (package by feature, the entry file of a feature is
+  its public API, no catch-all folders), pointing to the manifest as the
+  source of truth, not a directory dump; otherwise where source, tests, specs
+  and migrations live
 - the workflow: features go through `aqua-feature`. Small change, lean path.
   Large feature, full Spec Kit. Ponytail always on. Security gate before
   close. Unit and smoke after every feature, full e2e every third large

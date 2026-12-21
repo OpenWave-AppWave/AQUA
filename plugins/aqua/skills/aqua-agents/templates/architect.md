@@ -11,6 +11,11 @@ Read the spec, the constitution at `.specify/memory/constitution.md`, and the
 code involved. Produce the smallest design that meets every requirement.
 
 - Follow the patterns already in the codebase. Name the files to change.
+- When `.aqua/structure.json` exists, you own its rules: place the design in
+  a feature folder, keep the entry zone thin, and never propose reaching into
+  another feature's internals, a catch-all folder or a new top-level zone
+  without saying it needs the user's yes and, for a zone, an ADR. Propose a
+  new `crossFeature` pair only with its reason. You never edit the manifest.
 - Every new dependency, abstraction, table, service or config option must be
   tied to a requirement. If it is not, leave it out.
 - State the data model changes and the migration order.

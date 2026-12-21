@@ -118,6 +118,8 @@ touches auth, payments or personal data. It goes through all of this:
 7. Ponytail reviews the diff for excess. UI work also gets a design and accessibility review.
 8. Tests run, the feature closes, and the tracker is updated.
 
+The code also stays where it belongs: one structure standard (package by feature) is written in `.aqua/structure.json`, checked by hooks on every edit and before a feature closes, and an agent cannot loosen it to make a check pass.
+
 ### Test cadence
 
 Lint, unit tests and smoke tests run at the end of every feature, small or
