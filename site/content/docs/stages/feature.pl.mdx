@@ -153,7 +153,7 @@ Jeśli tracker jest włączony, zadania z `tasks.md` trafiają do niego jako zg�
 
 ### 3.6 Implementacja
 
-Wtyczka nie pozwala zacząć kodu za wcześnie. Na gałęzi dużej funkcji blokuje zmiany w plikach projektu i commity z nimi, dopóki plan nie został pokazany, a przy włączonym trackerze zadania nie trafiły do niego. Pliki specyfikacji i własne pliki AQUA zostają do edycji. Możesz kazać AQUA pominąć krok, a ona zapisze powód.
+Wtyczka nie pozwala zacząć kodu za wcześnie. Na gałęzi dużej funkcji blokuje zmiany w plikach projektu i commity z nimi, dopóki plan nie został pokazany, a przy włączonym trackerze zadania nie trafiły do niego. Pliki specyfikacji i własne pliki AQUA zostają do edycji. Możesz kazać AQUA pominąć krok, a ona zapisze powód. Gdy zmiany trafiają prosto na domyślną gałąź, to ona jest gałęzią funkcji, więc każda zmiana na niej czeka na plan: dokończ plan albo powiedz, żeby pominąć krok.
 
 W przejętym projekcie AQUA najpierw uruchamia [kontrole wstępne](#kontrole-wstępne-w-przejętym-projekcie). Potem uruchamia `speckit-implement` z włączonym Ponytailem i rozdziela pracę między agentów projektu, jeśli istnieją: implementer bierze zadania, designer UI. Przy projekcie z Figmy zadania z interfejsem powstają według niego, tak jak opisuje [Figma](/pl/docs/stages/figma), i przed zamknięciem funkcji są z nim porównywane. Równolegle idą tylko zadania oznaczone jako niezależne.
 

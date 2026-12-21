@@ -22,8 +22,8 @@ its root) and blocks:
 - on the branch of a large feature in the queue, any edit to project files and
   any commit of them until the feature's plan has been shown (and, with a
   tracker on, its tasks synced): `steps.planShown` and `steps.tasksSynced`
-  in the queue item, set by `aqua-state.py step`. Spec files, `.aqua/` and
-  `.specify/` stay writable.
+  in the queue item, set by `aqua-state.py step`. Spec files, `.aqua/`,
+  `.specify/`, Spec Kit's skills, CLAUDE.md and AGENTS.md stay writable.
 
 A commit is recognised by parsing the shell line, so the words "git commit"
 inside a heredoc, a quoted message, an issue body or a JSON value are data and
@@ -70,9 +70,11 @@ SCANNERS = ("semgrep", "gitleaks")
 RUNNERS = ("uvx", "npx", "pipx", "bunx", "pnpx", "uv", "docker", "poetry", "pdm", "python", "python3")
 LIMITED_AGENTS = ("security-reviewer", "test-runner")
 EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
-OPEN_PATHS = (".aqua/", ".specify/", "specs/")  # writable before the plan is shown
+# Writable before the plan is shown: AQUA's own files, the spec, and what Spec Kit writes.
+OPEN_PATHS = (".aqua/", ".specify/", "specs/", ".claude/skills/speckit-", "CLAUDE.md", "AGENTS.md")
 SHELLS = ("bash", "sh", "zsh", "dash")
-WRAPPERS = ("env", "command", "sudo", "time", "nohup", "exec", "builtin", "!", "{", "do", "then", "else")
+WRAPPERS = ("env", "command", "sudo", "time", "nohup", "exec", "builtin", "nice", "ionice", "timeout",
+            "!", "{", "do", "then", "else")
 GIT_VALUE_OPTIONS = ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path")
 
 
@@ -97,12 +99,61 @@ def git(cwd, *args):
 HEREDOC = re.compile(r"<<(-?)\s*(?:'([^']*)'|\"([^\"]*)\"|\\?([^\s;&|()<>]+))")
 
 
+def skip_double(command, i):
+    """Index of the closing quote of the double-quoted text that starts after
+    position i - 1. A `$( ... )` inside it, a heredoc message included, may
+    hold quotes of its own."""
+    n = len(command)
+    while i < n and command[i] != '"':
+        if command[i] == "\\":
+            i += 2
+        elif command.startswith("$(", i):
+            i = skip_substitution(command, i + 2)
+        else:
+            i += 1
+    return i
+
+
+def skip_substitution(command, i):
+    """Index just after the `)` that closes a `$(` whose text starts at i."""
+    n, depth, pending = len(command), 1, []
+    while i < n and depth:
+        c = command[i]
+        if c == "\\":
+            i += 2
+        elif c == "'":
+            j = command.find("'", i + 1)
+            i = n if j < 0 else j + 1
+        elif c == '"':
+            i = skip_double(command, i + 1) + 1
+        elif c == "<" and command.startswith("<<", i) and not command.startswith("<<<", i) \
+                and HEREDOC.match(command, i):
+            m = HEREDOC.match(command, i)
+            pending.append((m.group(2) or m.group(3) or m.group(4), bool(m.group(1))))
+            i = m.end()
+        elif c == "\n":
+            i += 1
+            while pending:
+                delim, dash = pending.pop(0)
+                while i < n:
+                    j = command.find("\n", i)
+                    j = n if j < 0 else j
+                    line = command[i:j]
+                    i = j + 1
+                    if (line.lstrip("\t") if dash else line) == delim:
+                        break
+        else:
+            depth += (c == "(") - (c == ")")
+            i += 1
+    return i
+
+
 def split_commands(command):
     """The commands in a shell line, each as a list of words with quotes taken
     off. Heredoc bodies and comments are dropped, so text that is only data
     (an issue body, a JSON value, a commit message) is never read as a command.
     A command substitution or a backtick starts a command of its own."""
-    cmds, words, buf = [], [], []
+    cmds, words, buf, nested = [], [], [], []
     have = False
     pending = []  # heredoc delimiters waiting for the next newline
     i, n = 0, len(command)
@@ -134,9 +185,12 @@ def split_commands(command):
             have = True
             i = j + 1
         elif c == '"':
-            j = i + 1
-            while j < n and command[j] != '"':
-                j += 2 if command[j] == "\\" else 1
+            j = skip_double(command, i + 1)
+            k = command.find("$(", i + 1, j)
+            while k >= 0:  # a command substitution in quotes still runs
+                end = skip_substitution(command, k + 2)
+                nested += split_commands(command[k + 2:end - 1])
+                k = command.find("$(", end, j)
             buf.append(re.sub(r'\\(["\\$`])', r"\1", command[i + 1:j]))
             have = True
             i = j + 1
@@ -172,7 +226,7 @@ def split_commands(command):
             have = True
             i += 1
     end_command()
-    return cmds
+    return cmds + nested
 
 
 def invocations(command, depth=0):
@@ -182,7 +236,10 @@ def invocations(command, depth=0):
     for words in split_commands(command):
         i = 0
         while i < len(words) and (re.fullmatch(r"[A-Za-z_]\w*=.*", words[i]) or words[i] in WRAPPERS):
+            wrapper = words[i] in WRAPPERS
             i += 1
+            while wrapper and i < len(words) and re.fullmatch(r"-\S*|\d+[smhd]?", words[i]):
+                i += 1  # the wrapper's own options and numbers: nice -n 5, timeout 30
         if i >= len(words):
             continue
         prog = os.path.basename(words[i])
@@ -429,7 +486,7 @@ def gate_findings(root):
         queue = state["features"]["queue"]
     except (OSError, ValueError, KeyError, TypeError):
         return []
-    items = [i for i in queue if isinstance(i, dict) and i.get("size") == "large" and i.get("branch")]
+    items = [i for i in queue if isinstance(i, dict) and str(i.get("size")).lower() == "large" and i.get("branch")]
     if not items:
         return []
     branch = (git(root, "rev-parse", "--abbrev-ref", "HEAD") or "").strip()
@@ -444,7 +501,7 @@ def gate_findings(root):
     command = "python3 {} step {} <name>".format(os.path.join(HERE, "aqua-state.py"), item.get("id"))
     return ["the large feature {} has no recorded {}: show the user the plan and the task list{}, then "
             "record each with `{}`. With the user's yes, skip one with `--skip \"<reason>\"`. Spec files, "
-            ".aqua/ and .specify/ stay writable.".format(
+            ".aqua/, .specify/, Spec Kit's skills, CLAUDE.md and AGENTS.md stay writable.".format(
                 item.get("id"), " and ".join(missing), " and sync the tasks to the tracker" if tracker else "", command)]
 
 

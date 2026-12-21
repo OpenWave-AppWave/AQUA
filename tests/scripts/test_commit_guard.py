@@ -223,6 +223,19 @@ class Invocation(unittest.TestCase):
             with self.subTest(cmd=cmd):
                 self.assertEqual(self.p.hook(cmd)[0], 2)
 
+    def test_a_quoted_heredoc_message_is_read_as_the_shell_reads_it(self):
+        message = "git commit -m \"$(cat <<'EOF'\nfeat: x \"quoted\" and git commit later\n\nbody\nEOF\n)\""
+        self.assertEqual(self.p.hook(message)[0], 2)
+        body = "gh pr create --body \"$(cat <<'EOF'\nPlease git commit \"x\" now\nEOF\n)\" && echo ok"
+        self.assertEqual(self.p.hook(body)[0], 0)
+
+    def test_substitutions_and_wrappers_still_run_a_commit(self):
+        for cmd in ('echo "$(git commit -m x)"', 'echo "a $(echo $(git commit -m x)) b"',
+                    "timeout 30 git commit -m x", "nice -n 5 git commit -m x", "sudo -E git commit -m x",
+                    "env -i FOO=1 git commit -m x", 'echo "$(date)" && git commit -m x'):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.p.hook(cmd)[0], 2)
+
     def test_other_git_commands_are_not_commits(self):
         for cmd in ("git status && git log", "git commit-tree HEAD^{tree}", "git push origin main"):
             with self.subTest(cmd=cmd):
@@ -325,7 +338,8 @@ class FeatureGate(unittest.TestCase):
 
     def test_spec_state_and_outside_files_stay_writable(self):
         self.set_queue()
-        for rel in ("specs/export/plan.md", ".specify/memory/constitution.md", ".aqua/state.json"):
+        for rel in ("specs/export/plan.md", ".specify/memory/constitution.md", ".aqua/state.json",
+                    ".claude/skills/speckit-plan/SKILL.md", "CLAUDE.md", "AGENTS.md"):
             self.assertEqual(self.edit(rel)[0], 0, rel)
         self.assertEqual(self.edit("../elsewhere/notes.md")[0], 0)
 
@@ -344,6 +358,10 @@ class FeatureGate(unittest.TestCase):
         self.assertIn("tasksSynced", err)
         self.set_queue({"planShown": True, "tasksSynced": True}, tracker="jira")
         self.assertEqual(self.edit("src/export.js")[0], 0)
+
+    def test_size_is_read_without_regard_to_case(self):
+        self.set_queue(size="Large")
+        self.assertEqual(self.edit("src/export.js")[0], 2)
 
     def test_only_the_features_own_large_branch_is_held(self):
         self.set_queue(size="small")

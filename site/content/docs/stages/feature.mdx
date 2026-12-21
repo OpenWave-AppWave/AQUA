@@ -153,7 +153,7 @@ If a tracker is on, the tasks in `tasks.md` are synced as child issues, and AQUA
 
 ### 3.6 Implement
 
-The plugin does not let code start early. On the branch of a large feature, it blocks edits to project files and commits of them until the plan has been shown and, with a tracker on, the tasks are synced. Spec files and AQUA's own files stay writable. You can tell AQUA to skip a step, and it then records the reason.
+The plugin does not let code start early. On the branch of a large feature, it blocks edits to project files and commits of them until the plan has been shown and, with a tracker on, the tasks are synced. Spec files and AQUA's own files stay writable. You can tell AQUA to skip a step, and it then records the reason. When changes land directly on the default branch, that branch is the feature's branch, so every edit on it waits for the plan: finish the plan, or say to skip the step.
 
 In an adapted project, AQUA first runs the [before-checks](#before-checks-in-an-adapted-project). Then it runs `speckit-implement` with Ponytail on and delegates to the project agents where they exist: the implementer for tasks, the designer for UI. With a Figma design, UI tasks are built from it as [Figma](/docs/stages/figma) describes, and checked against it before the feature closes. Tasks run in parallel only when they are marked independent.
 
