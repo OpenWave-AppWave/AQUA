@@ -1,0 +1,421 @@
+#!/usr/bin/env python3
+"""AQUA's placement checker: does the code live where .aqua/structure.json
+says it may?
+
+Usage: python3 structure-check.py [--root DIR] <command> [args]
+
+  files PATH...   Check the given files (the fast mode for editor hooks).
+  full            Check every source file of the project, and every feature
+                  folder for its entry file.
+  baseline        Record the violations that exist now in
+                  .aqua/structure-baseline.json. Later runs count only
+                  violations that are not in it. Run it when the user asks,
+                  or when adapting an existing project, never to hide a
+                  violation the agent just made.
+  manifest        Check the manifest itself and print what is wrong.
+
+Rules checked here (the standard is in references/structure.md):
+  R1  placement: a source file lives in a declared zone, and feature code
+      lives in a feature folder.
+  R3  a feature folder has an entry file (full mode only).
+  R7  no folder named utils, helpers, misc, common, stuff or services at
+      zone level.
+  R8  a source file over maxFileLines lines is a warning, never a block.
+
+Imports (R2, R3 isolation, R4) are checked by the stack's own boundary tool,
+which knows how the language resolves them. This script does not parse
+imports and never runs a command from the manifest: a committed file must
+not run commands on a teammate's machine. The agent runs the manifest's
+boundaryTool commands as project checks.
+
+Output: one line per violation, `RULE path: why. Fix: how`. Exit 0 when the
+code is clean, when the mode is "warn", or when there is no manifest; exit 2
+when the mode is "block" and a violation outside the baseline exists. R8
+never counts. The script fails open: a manifest it cannot read, or any
+error of its own, prints a note on stderr and exits 0.
+
+Python 3 standard library only.
+"""
+
+import json
+import os
+import re
+import subprocess
+import sys
+
+sys.dont_write_bytecode = True
+
+MANIFEST = os.path.join(".aqua", "structure.json")
+BASELINE_DEFAULT = os.path.join(".aqua", "structure-baseline.json")
+SOURCE_EXT = {
+    ".py", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts", ".vue", ".svelte", ".astro",
+    ".go", ".java", ".kt", ".kts", ".scala", ".cs", ".fs", ".rb", ".php", ".rs", ".swift", ".dart",
+    ".ex", ".exs", ".c", ".cc", ".cpp", ".h", ".hpp", ".m", ".lua", ".clj",
+}
+SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", "target", ".next",
+             ".nuxt", ".svelte-kit", "vendor", "coverage", ".turbo", ".gradle", "bin", "obj"}
+DEFAULT_BANNED = ["utils", "helpers", "misc", "common", "stuff", "services"]
+MANIFEST_KEYS = {"version", "profile", "mode", "roots", "bannedZoneNames", "maxFileLines", "boundaryTool", "baseline"}
+ROOT_KEYS = {"path", "entry", "features", "featureEntry", "shared", "platform", "allowedTopLevel",
+             "crossFeature", "ignore"}
+PROFILES = {"feature", "frontend-fsd", "service", "monorepo"}
+ERROR_RULES = {"R1", "R3", "R7"}
+
+
+class Problem(Exception):
+    pass
+
+
+def note(text):
+    print("structure: " + text, file=sys.stderr)
+
+
+def glob_regex(pattern):
+    """A path glob: ** crosses folders, * and ? do not."""
+    out, i = "", 0
+    while i < len(pattern):
+        c = pattern[i]
+        if pattern.startswith("**/", i):
+            out += "(?:.*/)?"
+            i += 3
+        elif pattern.startswith("**", i):
+            out += ".*"
+            i += 2
+        elif c == "*":
+            out += "[^/]*"
+            i += 1
+        elif c == "?":
+            out += "[^/]"
+            i += 1
+        else:
+            out += re.escape(c)
+            i += 1
+    return re.compile("^" + out + "$")
+
+
+def matches(pattern, path):
+    return bool(glob_regex(pattern).match(path))
+
+
+def find_root(start):
+    d = os.path.abspath(start)
+    while True:
+        if os.path.exists(os.path.join(d, MANIFEST)):
+            return d
+        parent = os.path.dirname(d)
+        if parent == d:
+            return None
+        d = parent
+
+
+def load_manifest(root):
+    path = os.path.join(root, MANIFEST)
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError) as e:
+        raise Problem("cannot read {}: {}".format(MANIFEST, e if isinstance(e, ValueError) else e.strerror))
+    if not isinstance(data, dict):
+        raise Problem("{} must hold one JSON object".format(MANIFEST))
+    return data
+
+
+def strings(value):
+    return isinstance(value, list) and all(isinstance(x, str) and x for x in value)
+
+
+def manifest_problems(m):
+    """What is wrong with the manifest, one sentence each."""
+    out = ["unknown key `{}`".format(k) for k in sorted(set(m) - MANIFEST_KEYS)]
+    if m.get("version") != 1:
+        out.append("`version` must be 1")
+    if "profile" in m and m["profile"] not in PROFILES:
+        out.append("`profile` must be one of {}".format(", ".join(sorted(PROFILES))))
+    if "mode" in m and m["mode"] not in ("warn", "block"):
+        out.append("`mode` must be \"warn\" or \"block\"")
+    if "maxFileLines" in m and not (isinstance(m["maxFileLines"], int) and not isinstance(m["maxFileLines"], bool)
+                                    and m["maxFileLines"] > 0):
+        out.append("`maxFileLines` must be a positive whole number")
+    if "baseline" in m and not (isinstance(m["baseline"], str) and m["baseline"] and not m["baseline"].startswith("/")
+                                and ".." not in m["baseline"].split("/")):
+        out.append("`baseline` must be a path inside the project")
+    if "bannedZoneNames" in m and not strings(m["bannedZoneNames"]):
+        out.append("`bannedZoneNames` must be a list of names")
+    roots = m.get("roots")
+    if not isinstance(roots, list) or not roots:
+        out.append("`roots` must list at least one root")
+        return out
+    seen = set()
+    for n, r in enumerate(roots):
+        tag = "roots[{}]".format(n)
+        if not isinstance(r, dict):
+            out.append("{} must be an object".format(tag))
+            continue
+        out += ["{} has unknown key `{}`".format(tag, k) for k in sorted(set(r) - ROOT_KEYS)]
+        p = r.get("path")
+        if not isinstance(p, str) or not p or p.startswith("/") or ".." in p.split("/"):
+            out.append("{}.path must be a folder inside the project, such as \"src\"".format(tag))
+        elif p in seen:
+            out.append("{}.path `{}` appears twice".format(tag, p))
+        else:
+            seen.add(p)
+        if not isinstance(r.get("features"), str) or not r.get("features"):
+            out.append("{}.features must be a folder pattern, such as \"features/*\"".format(tag))
+        for key in ("entry", "featureEntry", "shared", "platform", "allowedTopLevel", "ignore"):
+            if key in r and not strings(r[key]):
+                out.append("{}.{} must be a list of names".format(tag, key))
+        if "crossFeature" in r and not (isinstance(r["crossFeature"], list) and all(
+                isinstance(x, list) and len(x) == 2 and strings(x) for x in r["crossFeature"])):
+            out.append("{}.crossFeature must be a list of [from, to] pairs".format(tag))
+        top = r.get("allowedTopLevel")
+        if strings(top):
+            for key in ("entry", "shared", "platform"):
+                for name in r.get(key) or []:
+                    if name not in top:
+                        out.append("{}.{} names `{}`, which is not in allowedTopLevel".format(tag, key, name))
+    return out
+
+
+class Rules:
+    def __init__(self, root, manifest):
+        self.root = root
+        self.mode = manifest.get("mode", "warn")
+        self.banned = set(manifest.get("bannedZoneNames") or DEFAULT_BANNED)
+        self.max_lines = manifest.get("maxFileLines", 400)
+        self.roots = []
+        for r in manifest["roots"]:
+            base = r["path"].strip("/")
+            features = r["features"].strip("/")
+            parent = features.rsplit("/", 1)[0] if "/" in features else ""
+            self.roots.append({
+                "base": base,
+                "features": features,
+                "parent": parent,
+                "entryFiles": r.get("featureEntry") or [],
+                "top": set(r.get("allowedTopLevel") or []),
+                "zones": {k: set(r.get(k) or []) for k in ("shared", "platform")},
+                "ignore": [glob_regex(g) for g in r.get("ignore") or []],
+            })
+        baseline = manifest.get("baseline")
+        if not isinstance(baseline, str) or not baseline or baseline.startswith("/") or ".." in baseline.split("/"):
+            baseline = BASELINE_DEFAULT
+        self.baseline_path = os.path.join(root, baseline)
+        self.baseline = self.read_baseline()
+
+    def read_baseline(self):
+        try:
+            with open(self.baseline_path, encoding="utf-8") as f:
+                return {(v["rule"], v["path"]) for v in json.load(f).get("violations", [])}
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            return set()
+
+    def rel(self, path):
+        full = os.path.abspath(path)  # relative paths are relative to where the command runs
+        try:
+            rel = os.path.relpath(os.path.realpath(full), os.path.realpath(self.root))
+        except ValueError:
+            return None
+        return None if rel.startswith("..") else rel.replace(os.sep, "/")
+
+    def which_root(self, rel):
+        best = None
+        for r in self.roots:
+            if rel == r["base"] or rel.startswith(r["base"] + "/"):
+                if best is None or len(r["base"]) > len(best["base"]):
+                    best = r
+        return best
+
+    def check_file(self, rel, read_lines=True):
+        """Violations of one file: [(rule, path, why, fix)]."""
+        if os.path.splitext(rel)[1].lower() not in SOURCE_EXT:
+            return []
+        r = self.which_root(rel)
+        if r is None:
+            return []
+        inside = rel[len(r["base"]):].lstrip("/")
+        if any(g.match(inside) for g in r["ignore"]):
+            return []
+        parts = inside.split("/")
+        out = []
+        top = parts[0]
+        if r["top"] and top not in r["top"]:
+            if len(parts) == 1:
+                out.append(("R1", rel, "`{}` sits directly in {} and is not a declared entry file".format(top, r["base"]),
+                            "move it into a declared zone ({}) or declare it in allowedTopLevel with the user's yes".format(
+                                ", ".join(sorted(r["top"])))))
+            else:
+                out.append(("R1", rel, "`{}/` is not a declared zone of {}".format(top, r["base"]),
+                            "put the code in a feature folder under {}/, or in shared/ if it has no domain knowledge; "
+                            "a new top-level folder needs an ADR and a manifest change".format(r["features"].split("/")[0])))
+        dirs = parts[:-1]
+        in_feature = False
+        for depth in range(1, len(dirs) + 1):
+            if matches(r["features"], "/".join(dirs[:depth])):
+                in_feature = True
+                break
+        if not in_feature and r["parent"] != "" and matches(r["parent"], "/".join(dirs)):
+            out.append(("R1", rel, "feature code sits in `{}/`, outside any feature folder".format(r["parent"]),
+                        "create {}/<feature-name>/ in domain language and put the file there".format(r["parent"])))
+        for name in self.zone_level_folders(r, dirs):
+            if name[1] in self.banned:
+                out.append(("R7", "/".join(name[0]), "`{}` is a catch-all name at zone level".format(name[1]),
+                            "name the folder for what it holds (a feature, or a specific shared module), "
+                            "or move the code into the feature that uses it"))
+        if read_lines and self.max_lines:
+            try:
+                with open(os.path.join(self.root, rel), "rb") as f:
+                    lines = sum(1 for _ in f)
+            except OSError:
+                lines = 0
+            if lines > self.max_lines:
+                out.append(("R8", rel, "{} lines, over the {} the manifest allows".format(lines, self.max_lines),
+                            "split the slice: one file, one reason to change"))
+        seen, unique = set(), []
+        for v in out:
+            if (v[0], v[1]) not in seen:
+                seen.add((v[0], v[1]))
+                unique.append(v)
+        return unique
+
+    def zone_level_folders(self, r, dirs):
+        """(path parts, name) of each folder at zone level on this file's path:
+        the top level of the root, and the direct children of features, shared
+        and platform."""
+        found = []
+        if dirs:
+            found.append(([r["base"], dirs[0]], dirs[0]))
+        parents = [r["parent"]] if r["parent"] else []
+        parents += sorted(r["zones"]["shared"] | r["zones"]["platform"])
+        for p in parents:
+            depth = len(p.split("/"))
+            if len(dirs) > depth and matches(p, "/".join(dirs[:depth])):
+                found.append(([r["base"]] + dirs[:depth + 1], dirs[depth]))
+        return found
+
+    def feature_entries(self, source_files):
+        """R3 (entry file): each feature folder holds one of its entry files."""
+        out = []
+        for r in self.roots:
+            if not r["entryFiles"]:
+                continue
+            folders = set()
+            for rel in source_files:
+                if self.which_root(rel) is not r:
+                    continue
+                dirs = rel[len(r["base"]):].lstrip("/").split("/")[:-1]
+                for depth in range(1, len(dirs) + 1):
+                    if matches(r["features"], "/".join(dirs[:depth])):
+                        folders.add("/".join(dirs[:depth]))
+                        break
+            for folder in sorted(folders):
+                if not any(os.path.exists(os.path.join(self.root, r["base"], folder, e)) for e in r["entryFiles"]):
+                    out.append(("R3", "{}/{}".format(r["base"], folder),
+                                "feature has no entry file ({})".format(" or ".join(r["entryFiles"])),
+                                "add the file that exports what other code may use; nothing else imports the feature"))
+        return out
+
+
+def source_files(root):
+    names = None
+    r = subprocess.run(["git", "-C", root, "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+                       capture_output=True, text=True)
+    if r.returncode == 0:
+        names = [n for n in r.stdout.split("\0") if n]
+    if names is None:
+        names = []
+        for dp, dns, fns in os.walk(root):
+            dns[:] = [d for d in dns if d not in SKIP_DIRS]
+            for fn in fns:
+                names.append(os.path.relpath(os.path.join(dp, fn), root).replace(os.sep, "/"))
+    return [n for n in names if os.path.splitext(n)[1].lower() in SOURCE_EXT
+            and not (set(n.split("/")[:-1]) & SKIP_DIRS)]
+
+
+def report(rules, violations, show_known=False):
+    new, known = [], 0
+    for v in violations:
+        if v[0] in ERROR_RULES and (v[0], v[1]) in rules.baseline:
+            known += 1
+        else:
+            new.append(v)
+    for rule, path, why, fix in new:
+        print("{} {}: {}. Fix: {}".format(rule, path, why, fix))
+    errors = [v for v in new if v[0] in ERROR_RULES]
+    if known:
+        print("structure: {} known violation(s) in the baseline are not counted".format(known))
+    if not new:
+        print("structure: clean")
+    elif not errors:
+        print("structure: {} warning(s)".format(len(new)))
+    else:
+        print("structure: {} violation(s), mode {}".format(len(errors), rules.mode))
+    return 2 if errors and rules.mode == "block" else 0
+
+
+def run(argv):
+    root_arg = None
+    if argv[:1] == ["--root"] and len(argv) > 1:
+        root_arg, argv = argv[1], argv[2:]
+    if not argv or argv[0] in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0
+    cmd, args = argv[0], argv[1:]
+    root = find_root(root_arg or os.getcwd())
+    if root is None:
+        return 0
+    try:
+        manifest = load_manifest(root)
+    except Problem as e:
+        note("{}; skipping the check".format(e))
+        return 0
+    problems = manifest_problems(manifest)
+    if cmd == "manifest":
+        for p in problems:
+            print("MANIFEST " + p)
+        print("manifest: ok" if not problems else "manifest: {} problem(s)".format(len(problems)))
+        return 0 if not problems else 1
+    if problems:
+        note("{} has {} problem(s), for example: {}; run `manifest`; skipping the check".format(
+            MANIFEST, len(problems), problems[0]))
+        return 0
+    rules = Rules(root, manifest)
+    if cmd == "files":
+        found = []
+        for p in args:
+            rel = rules.rel(p)
+            if rel is not None:
+                found += rules.check_file(rel)
+        return report(rules, found)
+    files = source_files(root)
+    found = []
+    for rel in files:
+        found += rules.check_file(rel)
+    found += rules.feature_entries(files)
+    found = sorted(set(found))
+    if cmd == "full":
+        return report(rules, found)
+    if cmd == "baseline":
+        items = [{"rule": r, "path": p} for r, p, _, _ in found if r in ERROR_RULES]
+        path = rules.baseline_path
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            json.dump({"version": 1, "violations": items}, f, indent=2)
+            f.write("\n")
+        print("baseline: {} violation(s) recorded in {}".format(len(items), os.path.relpath(path, root)))
+        return 0
+    print("usage: structure-check.py [--root DIR] files PATH... | full | baseline | manifest", file=sys.stderr)
+    return 1
+
+
+def main():
+    try:
+        return run(sys.argv[1:])
+    except BrokenPipeError:
+        return 0
+    except Exception as e:  # fail open: a checker bug must never stop the agent
+        note("internal error ({}: {}); skipping the check".format(type(e).__name__, e))
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

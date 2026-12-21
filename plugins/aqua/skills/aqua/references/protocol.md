@@ -122,6 +122,14 @@ user's yes, as `--skip "<reason>"`. A command line is read as a shell reads
 it, so the words "git commit" inside a quoted message, a heredoc or an
 issue body are not a commit.
 
+## Structure
+
+Every stage that writes code places it as `structure.md` says, by the
+project's `.aqua/structure.json`, when that file exists. Violations are fixed,
+not suppressed. The manifest, its baseline and a boundary tool's config change
+only with the user's yes, and a loosened config is never the fix for a
+violation.
+
 ## Secrets
 
 Read `secrets.md` before asking for or touching any credential.
