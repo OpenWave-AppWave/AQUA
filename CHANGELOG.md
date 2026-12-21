@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.4.0](https://github.com/OpenWave-AppWave/AQUA/compare/v0.3.3...v0.4.0) (2026-12-21)
+
+
+### Features
+
+* **adapt:** add a cleanup plan for what earlier setups left behind ([#129](https://github.com/OpenWave-AppWave/AQUA/issues/129)) ([49089c6](https://github.com/OpenWave-AppWave/AQUA/commit/49089c6c1d65ebf7a980bd874d9791f146d85d05))
+* **adapt:** bring the structure rules into init, adapt and discover ([#136](https://github.com/OpenWave-AppWave/AQUA/issues/136)) ([2993147](https://github.com/OpenWave-AppWave/AQUA/commit/29931477a660a90a6a3ce4f501c00698634af21e))
+* **feature:** hold a large feature's code until its plan is shown ([#125](https://github.com/OpenWave-AppWave/AQUA/issues/125)) ([0e1541d](https://github.com/OpenWave-AppWave/AQUA/commit/0e1541d2e6b7fea8dabb95880ab9fd76acfdc4dc))
+* **feature:** place new code by the structure rules and check it before close ([#137](https://github.com/OpenWave-AppWave/AQUA/issues/137)) ([6afc9ea](https://github.com/OpenWave-AppWave/AQUA/commit/6afc9eacb1233030c6f92278355f37bbdc80c4b5))
+* **figma:** move an existing Figma pipeline under aqua-figma ([#132](https://github.com/OpenWave-AppWave/AQUA/issues/132)) ([0b57066](https://github.com/OpenWave-AppWave/AQUA/commit/0b5706601312fbf42c5d275a60001251ab828692))
+* **finalize:** check docs references and the Spec Kit trace ([#133](https://github.com/OpenWave-AppWave/AQUA/issues/133)) ([d155751](https://github.com/OpenWave-AppWave/AQUA/commit/d155751957f0e2214ff98b027d73201e502963cc))
+* **protocol:** add the structure hooks and generated boundary configs ([#135](https://github.com/OpenWave-AppWave/AQUA/issues/135)) ([943cbb7](https://github.com/OpenWave-AppWave/AQUA/commit/943cbb742709e7df36decb1f9e82f5f37a68aa98))
+* **protocol:** add the structure standard and its placement checker ([#134](https://github.com/OpenWave-AppWave/AQUA/issues/134)) ([bb5c6f4](https://github.com/OpenWave-AppWave/AQUA/commit/bb5c6f4feaae0622d75c00eb514c461a0bd47e12))
+* **protocol:** preflight reports leftovers and checks the state schema ([#128](https://github.com/OpenWave-AppWave/AQUA/issues/128)) ([2ed62da](https://github.com/OpenWave-AppWave/AQUA/commit/2ed62da2fe9423c63f6ab8accedf62653b022154))
+* **toolkit:** reconcile toolkit and agents with the design access decision ([#130](https://github.com/OpenWave-AppWave/AQUA/issues/130)) ([b4cc882](https://github.com/OpenWave-AppWave/AQUA/commit/b4cc8823b7991011bb8d3be38885b423d67e855d))
+
+
+### Bug Fixes
+
+* **feature:** read quoted heredoc messages and let Spec Kit's files through the gate ([#131](https://github.com/OpenWave-AppWave/AQUA/issues/131)) ([38fa6d4](https://github.com/OpenWave-AppWave/AQUA/commit/38fa6d4299935a6a909c39cd1cd451a705ef0c27))
+* **protocol:** stop the commit guard raising false alarms ([#127](https://github.com/OpenWave-AppWave/AQUA/issues/127)) ([b4e2706](https://github.com/OpenWave-AppWave/AQUA/commit/b4e27069269a3f8b02d2944793d3341f6b542fbf))
+
 ## [0.3.3](https://github.com/OpenWave-AppWave/AQUA/compare/v0.3.2...v0.3.3) (2026-12-21)
 
 
