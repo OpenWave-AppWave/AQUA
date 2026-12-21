@@ -78,7 +78,8 @@ copy:
 3. Preflight prints no `ALERT schema` and no `ALERT state`: hosts, secrets and
    open findings live only in the local store.
 4. Process documents are not written by hand. `docs/aqua.md`, when it exists,
-   is the one `aqua-finalize` generates from the state.
+   is the one `aqua-finalize` generates from the state, and
+   `aqua-state.py docs-check` finds no reference to a section it lacks.
 5. No old work-mode marker is left in the code (`--marker` finds none).
 6. Branches are the production, integration and work-in-progress ones only.
 7. Every team rule of the old setup is recorded before its source is gone.

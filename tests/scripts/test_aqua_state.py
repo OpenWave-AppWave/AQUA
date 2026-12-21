@@ -517,3 +517,84 @@ class LocalCopies(unittest.TestCase):
         self.addCleanup(repo.close)
         self.skill(repo, "speckit-plan")
         self.assertNotIn("ALERT copies", repo.run("preflight").stdout)
+
+
+class DocsAndTrace(unittest.TestCase):
+    def setUp(self):
+        self.repo = Repo(v2())
+        self.addCleanup(self.repo.close)
+
+    def write(self, rel, text):
+        path = os.path.join(self.repo.dir, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def test_docs_check_finds_anchors_and_quoted_titles_that_do_not_exist(self):
+        self.write("docs/aqua.md", "# Decisions\n\n## Stack\n\n```\n## not a heading\n```\n\n## Feature history\n")
+        self.write("CLAUDE.md", "See docs/aqua.md#feature-history and section \"Stack\" of docs/aqua.md.\n"
+                   "CI reads docs/aqua.md#deploy-notes and the section \"Deploy\" in docs/aqua.md.\n"
+                   "The docs/aqua.md file as a whole is fine, and so is \"quoted\" text without a section.\n")
+        self.repo.git("add", "-A")
+        r = self.repo.run("docs-check", ok=False)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("CLAUDE.md:2 anchor `deploy-notes`", r.stdout)
+        self.assertIn("CLAUDE.md:2 title `Deploy`", r.stdout)
+        self.assertNotIn("CLAUDE.md:1", r.stdout)
+        self.assertNotIn("CLAUDE.md:3", r.stdout)
+        self.write("CLAUDE.md", "section \"not a heading\" of docs/aqua.md\n")
+        self.repo.git("add", "-A")
+        self.assertIn("title `not a heading`", self.repo.run("docs-check", ok=False).stdout)
+
+    def test_docs_check_passes_when_every_reference_exists(self):
+        self.write("docs/aqua.md", "## Feature history\n\n## Stack and why\n")
+        self.write("README.md", "[history](docs/aqua.md#feature-history), section \"Stack and why\" of docs/aqua.md\n")
+        self.repo.git("add", "-A")
+        r = self.repo.run("docs-check")
+        self.assertIn("all found", r.stdout)
+
+    def test_docs_check_with_no_file_and_no_references_is_fine_but_a_dangling_one_is_not(self):
+        self.write("README.md", "Nothing here.\n")
+        self.repo.git("add", "-A")
+        self.assertIn("no docs/aqua.md, no references", self.repo.run("docs-check").stdout)
+        self.write("CI.md", "CI quotes docs/aqua.md#security\n")
+        self.repo.git("add", "-A")
+        r = self.repo.run("docs-check", ok=False)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("does not exist", r.stderr)
+
+    def spec(self, spec="FR-001 users can export.\n", plan="# Plan\n", tasks="- [x] T001 a\n- [x] T002 b\n"):
+        for name, text in (("spec.md", spec), ("plan.md", plan), ("tasks.md", tasks)):
+            if text is not None:
+                self.write("specs/csv/" + name, text)
+
+    def test_a_complete_spec_kit_trace_is_clean(self):
+        self.spec()
+        self.assertIn("trace: clean", self.repo.run("trace", "specs/csv").stdout)
+
+    def test_gaps_are_named_and_never_block(self):
+        self.spec(spec="Users can export.\n", plan=None, tasks="Do the export.\n- [ ] export it\n")
+        r = self.repo.run("trace", "specs/csv")
+        self.assertEqual(r.returncode, 0)
+        self.assertIn("GAP plan.md is missing", r.stdout)
+        self.assertIn("GAP spec.md has no numbered requirements", r.stdout)
+        self.assertIn("GAP tasks.md has no numbered tasks", r.stdout)
+        self.assertIn("3 gap(s)", r.stdout)
+
+    def test_open_tasks_are_counted_once(self):
+        self.spec(tasks="- [x] T001 a\n- [ ] T002 b\n- [ ] T003 [P] c\n- [ ] T002 again\n")
+        out = self.repo.run("trace", "specs/csv").stdout
+        self.assertIn("GAP 2 task(s) still open: T002, T003", out)
+
+    def test_trace_defaults_to_the_spec_of_the_item_on_this_branch(self):
+        self.repo.git("commit", "-q", "--allow-empty", "-m", "init")
+        self.repo.git("checkout", "-q", "-b", "feat/csv")
+        state = v2()
+        state.setdefault("features", {})["queue"] = [{"id": "csv", "title": "CSV", "size": "large", "spec": "specs/csv",
+                                       "branch": "feat/csv"}]
+        self.repo.write_state(state)
+        self.spec()
+        self.assertIn("trace: clean", self.repo.run("trace").stdout)
+        self.assertEqual(self.repo.run("trace", "specs/missing", ok=False).returncode, 1)
+        self.repo.git("checkout", "-q", "-b", "other")
+        self.assertIn("no queue item on this branch has a spec", self.repo.run("trace", ok=False).stderr)

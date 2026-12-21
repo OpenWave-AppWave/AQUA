@@ -36,6 +36,20 @@ Usage: python3 aqua-state.py [--root DIR] <command> [args]
                          npm scripts, files holding a work-mode marker, and
                          merged local branches. Never prints contents.
                          aqua-adapt's cleanup plan starts from it.
+  docs-check             Check that every reference to a section of
+                         docs/aqua.md (`docs/aqua.md#anchor`, or the file
+                         named with a quoted section title on the same
+                         line) names a heading that exists, across the
+                         tracked text files. Prints file:line and the
+                         reference, never contents. Exit 1 on a miss.
+  trace [SPEC_DIR]       Check a large feature's Spec Kit trace: spec.md,
+                         plan.md and tasks.md exist, the tasks carry Spec
+                         Kit's task numbers (T001), the spec its
+                         requirement numbers (FR-001), and no task is left
+                         open. SPEC_DIR defaults to the spec of the queue
+                         item on the current branch. Prints one GAP line
+                         per finding. Exit 0 whatever it finds: a gap is
+                         named in the summary, never a block.
   tidy                   Move every key outside the state schema (see
                          schema_problems) to the local store's `unmapped`
                          and rewrite the state file.
@@ -89,7 +103,7 @@ ITEM_KEYS = {
     "decisions": {"stage", "question", "answer", "date"},
     "features.queue": {"id", "title", "size", "weight", "spec", "branch", "base", "screens", "steps"},
     "features.history": {"id", "title", "size", "weight", "spec", "branch", "pr", "tracker", "tests",
-                         "screens", "steps", "date"},
+                         "screens", "steps", "traceGaps", "date"},
 }
 PERMISSIONS = ("autoPush", "autoSync", "autoDeploy")
 # v1 field -> permission name in the local store
@@ -740,6 +754,138 @@ def cmd_legacy(root, args):
     print("legacy: clean" if not inventory else "legacy: {} group(s) left".format(len(inventory)))
 
 
+DOC_TEXT = (".md", ".mdx", ".txt", ".yml", ".yaml", ".json", ".sh", ".py", ".js", ".mjs", ".ts")
+DOC_REF = re.compile(r"docs/aqua\.md(?:#([\w%-]+))?")
+SECTION_WORD = r"(?:section|sekcj\w*|rozdzia\w*|§)"
+QUOTE = r"[\"“„]([^\"”“„\n]{3,60})[\"”“]"
+TITLED = re.compile(r"\b" + SECTION_WORD + r"\s*:?\s*" + QUOTE + "|" + QUOTE + r"\s+" + SECTION_WORD + r"\b", re.I)
+
+
+def slug(heading):
+    """The anchor GitHub makes from a heading."""
+    text = re.sub(r"[`*_]", "", heading.strip().lower())
+    return re.sub(r"\s", "-", re.sub(r"[^\w\s-]", "", text, flags=re.UNICODE))
+
+
+def doc_headings(root):
+    path = os.path.join(root, "docs", "aqua.md")
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            lines = f.read().splitlines()
+    except OSError:
+        return None
+    heads, fenced = [], False
+    for line in lines:
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+        elif not fenced:
+            m = re.match(r"#{1,6}\s+(.+?)\s*#*\s*$", line)
+            if m:
+                heads.append(m.group(1))
+    return heads
+
+
+def docs_references(root):
+    """[(file, line number, kind, value)] for every reference to a section of
+    docs/aqua.md in the tracked text files: kind "anchor" or "title"."""
+    refs = []
+    names = git(root, "ls-files") or ""
+    for name in names.splitlines()[:5000]:
+        if not name.endswith(DOC_TEXT) or name == "docs/aqua.md":
+            continue
+        try:
+            with open(os.path.join(root, name), encoding="utf-8", errors="strict") as f:
+                text = f.read(300_000)
+        except (OSError, UnicodeDecodeError):
+            continue
+        for n, line in enumerate(text.splitlines(), 1):
+            found = list(DOC_REF.finditer(line))
+            for m in found:
+                if m.group(1):
+                    refs.append((name, n, "anchor", m.group(1)))
+            if found:
+                for a, b in TITLED.findall(line):
+                    refs.append((name, n, "title", (a or b).strip()))
+    return refs
+
+
+def cmd_docs_check(root):
+    heads = doc_headings(root)
+    refs = docs_references(root)
+    if heads is None:
+        if refs:
+            for name, n, kind, value in refs:
+                print("MISSING {}:{} refers to docs/aqua.md {}, and the file does not exist".format(name, n, value))
+            raise StateError("docs/aqua.md does not exist, but {} reference(s) point into it".format(len(refs)))
+        print("docs: no docs/aqua.md, no references")
+        return
+    anchors = {slug(h) for h in heads}
+    titles = {h.strip().lower() for h in heads} | {re.sub(r"[`*_]", "", h).strip().lower() for h in heads}
+    missing = []
+    for name, n, kind, value in refs:
+        known = (kind == "anchor" and value.lower() in anchors) or (kind == "title" and value.lower() in titles)
+        if not known:
+            missing.append("MISSING {}:{} {} `{}` is not a heading of docs/aqua.md".format(name, n, kind, value))
+    for line in missing:
+        print(line)
+    if missing:
+        raise StateError("{} reference(s) to docs/aqua.md name a section that does not exist".format(len(missing)))
+    print("docs: {} reference(s) to {} section(s), all found".format(len(refs), len(heads)))
+
+
+TASK_LINE = re.compile(r"^\s*[-*]\s+\[( |x|X)\]\s+(T\d{2,4})\b", re.M)
+
+
+def trace_gaps(spec_dir):
+    gaps = []
+    texts = {}
+    for name in ("spec.md", "plan.md", "tasks.md"):
+        try:
+            with open(os.path.join(spec_dir, name), encoding="utf-8", errors="replace") as f:
+                texts[name] = f.read(2_000_000)
+        except OSError:
+            texts[name] = None
+        if texts[name] is None:
+            gaps.append("{} is missing".format(name))
+        elif not texts[name].strip():
+            gaps.append("{} is empty".format(name))
+    spec, tasks = texts.get("spec.md"), texts.get("tasks.md")
+    if spec and not re.search(r"\bFR-\d{2,4}\b", spec):
+        gaps.append("spec.md has no numbered requirements (FR-001): it was not written with speckit-specify")
+    if tasks:
+        found = TASK_LINE.findall(tasks)
+        if not found:
+            gaps.append("tasks.md has no numbered tasks (T001): it was not written with speckit-tasks")
+        else:
+            open_tasks = sorted({t for mark, t in found if mark == " "})
+            if open_tasks:
+                gaps.append("{} task(s) still open: {}".format(len(open_tasks), ", ".join(open_tasks[:8]) +
+                                                              (", ..." if len(open_tasks) > 8 else "")))
+    return gaps
+
+
+def cmd_trace(root, args):
+    if len(args) > 1:
+        raise StateError("usage: trace [SPEC_DIR]")
+    if args:
+        spec = args[0]
+    else:
+        _, state = load_state(root)
+        branch = git(root, "rev-parse", "--abbrev-ref", "HEAD") or ""
+        queue = ((state or {}).get("features") or {}).get("queue") or []
+        item = next((i for i in queue if isinstance(i, dict) and i.get("branch") == branch and i.get("spec")), None)
+        if item is None:
+            raise StateError("no queue item on this branch has a spec; name the folder: trace specs/<id>")
+        spec = item["spec"]
+    path = spec if os.path.isabs(spec) else os.path.join(root, spec)
+    if not os.path.isdir(path):
+        raise StateError("{} is not a folder".format(spec))
+    gaps = trace_gaps(path)
+    for gap in gaps:
+        print("GAP " + gap)
+    print("trace: clean" if not gaps else "trace: {} gap(s); name them in the summary and the history entry".format(len(gaps)))
+
+
 # ---- commands ----------------------------------------------------------
 
 def cmd_preflight(root):
@@ -920,6 +1066,10 @@ def main(argv):
             cmd_local(root, args)
         elif cmd == "legacy":
             cmd_legacy(root, args)
+        elif cmd == "docs-check" and not args:
+            cmd_docs_check(root)
+        elif cmd == "trace":
+            cmd_trace(root, args)
         elif cmd == "tidy" and not args:
             cmd_tidy(root)
         elif cmd == "step":

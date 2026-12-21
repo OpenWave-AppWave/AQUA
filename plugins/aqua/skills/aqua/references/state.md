@@ -144,6 +144,10 @@ Notes:
   (and, when `tracker.type` is not `none`, `tasksSynced`) are recorded. The
   history entry keeps the item's `steps`. An item or entry without them
   needs no migration: every step then counts as not recorded.
+- `traceGaps` on a history entry lists the gaps `aqua-state.py trace` found
+  when a large feature closed (a file missing, requirements or tasks without
+  Spec Kit's numbers, tasks left open), one short sentence each. An entry
+  without it needs no migration: it means no gap was recorded.
 - `design` exists only when the project is built from a Figma design. Its
   fields, and the local store's `design.files` that hold the file keys, are
   defined in `aqua-figma/references/figma.md`. A project without it needs no

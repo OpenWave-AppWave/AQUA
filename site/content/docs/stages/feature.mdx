@@ -190,7 +190,7 @@ Nothing is closed on a red run. AQUA fixes the cause and does not delete, skip o
 
 ### 3.10 Close
 
-1. AQUA checks the result against the spec's acceptance criteria and tells you which are met. If code and spec drifted apart, it runs `speckit-converge`.
+1. AQUA checks the result against the spec's acceptance criteria and tells you which are met. If code and spec drifted apart, it runs `speckit-converge`. On a large feature it also checks the Spec Kit trace with `aqua-state.py trace`: the spec, plan and task files exist, requirements and tasks carry Spec Kit's numbers (a plan or task list written by hand instead of with the skills has none), and no task is left open. A gap never blocks the close. AQUA names it in the summary and records it in the history entry as `traceGaps`.
 2. It makes the final commit and closes [the feature's branch](#the-features-branch). With a pull request, the feature is in review until the pull request is merged.
 3. It updates the state file: the item leaves the queue, and a history entry records the spec path, branch, pull request link, tracker key, test results and which steps ran.
 4. Tracker issues move to done or review, with a summary comment.

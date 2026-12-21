@@ -82,6 +82,8 @@ flowchart TD
 
 When a deferred full run fails, the failure may belong to any feature since the last green run. AQUA bisects by feature, fixes the cause, runs the full suite again, and notes in `features.history` which feature caused it. Results go to `features.lastE2E` and to the feature's history entry.
 
+Before AQUA treats a red e2e run as a regression, it rules out the machine. It re-runs each failing test alone. A test that passes alone failed on load, a rate limit or a shared resource, and AQUA names it as flaky. A test that still fails is run again on the default branch in a clean worktree: if it fails there too, it was already red and AQUA reports it as existing, not as the feature's fault. Only a test that passes on the default branch and fails alone on the feature counts as a regression. AQUA never skips, weakens or retries a test until it is green.
+
 ## What gets a test
 
 Ponytail's rule applies: risky logic ships with a test. That covers branching business rules, money, permissions, data transformations, parsers, and anything that was once a bug. AQUA does not write tests that restate the framework.
