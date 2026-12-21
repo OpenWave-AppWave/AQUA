@@ -119,6 +119,10 @@ W przejętym projekcie implementer i test runner respektują też [znane błędy
 
 Jeśli `.claude/agents/<name>.md` już istnieje, a nie napisała go AQUA, dostaniesz pytanie: nazwać agenta AQUA `aqua-<name>` czy go pominąć. Twojego pliku AQUA nigdy nie nadpisuje.
 
+## Decyzje idą pierwsze
+
+Przy każdym uruchomieniu, także w przejętych projektach, AQUA sprawdza agentów względem twoich decyzji. Gdy projekt czyta Figmę tylko przez REST API (`design.access.mcp` ma wartość `none`), żaden agent nie dostaje skilla ani narzędzia MCP do Figmy: designer buduje z kontekstu ekranu, który czyta główna sesja. Agent napisany wcześniej przez AQUA, który to łamie, jest przepisywany po twoim „tak”, a agenta napisanego przez ciebie AQUA tylko wymienia w podsumowaniu. Każdy agent, którego instrukcje wywołują skill, dostaje też narzędzie `Skill` i ten skill wczytany z góry.
+
 ## Test dymny
 
 Zanim AQUA zamknie etap, sprawdza, czy każdy plik się parsuje: poprawny frontmatter i lista narzędzi, które istnieją. Potem daje jednemu agentowi małe, prawdziwe zadanie, na przykład prosi test runnera o uruchomienie testów unit. Prosi też jednego agenta ze skillami, żeby wywołał jeden z nich. Tak sprawdza, czy narzędzie `Skill` do niego dotarło.

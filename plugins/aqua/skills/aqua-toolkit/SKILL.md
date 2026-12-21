@@ -20,10 +20,22 @@ this project. A long list is a failure of this stage.
 In an adapted project (`adapt` in the state), the code already has its
 packages. Install none here: every package candidate goes to "add when the
 feature that needs it arrives". Cover skills, plugins and MCP servers, and
-keep what the project's `.claude/` and `.mcp.json` already hold. The
+keep what the project's `.claude/` and `.mcp.json` already hold, except
+what a decision rules out (below). The
 minimum in section 3 does not apply: ask only questions whose answer
 changes what gets installed now, and nothing the project already settles,
 such as its dependency policy, or that a queued feature will decide.
+
+**Decisions come first, on every run, a take-over included.** Read
+`decisions` and, when the state has `design`, `design.access`. With
+`access.mcp` at `none` the project reads Figma through the REST API only:
+propose no Figma MCP server and no skill that needs one, and the toolkit
+lists none. A Figma MCP server already in `toolkit` or in the project's MCP
+configuration contradicts that decision. Name it, and remove it from
+`toolkit` and from the project (`claude mcp remove <name>`, in the scope it
+was added) after the user's yes. The same goes for any item another
+decision rules out. Never open `.mcp.json` to find it: the names come from
+`env-scan.py`.
 
 ## 1. Research
 

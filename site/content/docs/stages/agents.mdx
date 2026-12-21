@@ -119,6 +119,10 @@ In an adapted project, the implementer and test runner also respect the [known f
 
 If `.claude/agents/<name>.md` already exists and AQUA did not write it, AQUA asks whether to name its own agent `aqua-<name>` or skip it. It never overwrites your file.
 
+## Decisions come first
+
+On every run, taken-over projects included, AQUA checks the agents against your decisions. When the project reads Figma through the REST API only (`design.access.mcp` is `none`), no agent gets an MCP skill or tool for Figma: the designer builds from the screen context the main session reads. An agent AQUA wrote earlier that breaks this is rewritten after your yes, and an agent you wrote yourself is only named in the summary. Every agent whose instructions invoke a skill also gets the `Skill` tool and that skill preloaded.
+
 ## Smoke test
 
 Before it marks the stage done, AQUA checks that each file parses: valid frontmatter and a tool list that exists. Then it gives one agent a small real task, for example asking the test runner to run the unit suite. It also asks one agent that uses skills to invoke one, to confirm the `Skill` tool reached it.

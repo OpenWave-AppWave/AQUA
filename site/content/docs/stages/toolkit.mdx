@@ -91,7 +91,9 @@ AQUA commits and continues to [Agents](/docs/stages/agents), which builds the pr
 
 ## In an adapted project
 
-In a project brought in through [Adapt](/docs/stages/adapt), the code already has its packages, so Toolkit installs none. Every package candidate goes into the "add when the feature that needs it arrives" group. The stage covers skills, plugins and MCP servers, and keeps what the project's `.claude/` folder and `.mcp.json` already hold.
+In a project brought in through [Adapt](/docs/stages/adapt), the code already has its packages, so Toolkit installs none. Every package candidate goes into the "add when the feature that needs it arrives" group. The stage covers skills, plugins and MCP servers, and keeps what the project's `.claude/` folder and `.mcp.json` already hold, except what a decision rules out.
+
+On every run, taken-over projects included, AQUA reads your decisions first. When the project reads Figma through the REST API only (`design.access.mcp` is `none` in the [state file](/docs/concepts/state)), it proposes no Figma MCP server and no skill that needs one. A Figma MCP server that is already there contradicts that decision, so AQUA names it and removes it after your yes.
 
 The minimum of 5 questions does not apply there. AQUA asks only questions whose answer changes what gets installed now. It does not ask about anything the project already settles, such as its dependency policy, or anything a queued feature will decide.
 
