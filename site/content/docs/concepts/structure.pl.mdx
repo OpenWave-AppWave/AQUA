@@ -1,0 +1,62 @@
+---
+title: Struktura projektu
+seoTitle: "Struktura kodu dla agentów AI: pakiety według funkcji, sprawdzane automatycznie"
+description: Jak AQUA pilnuje porządku w folderach projektu. Jedna konwencja zapisana w manifeście i sprawdzana skryptem przy każdej zmianie.
+icon: FolderTree
+---
+
+Zostawiony sam sobie agent kładzie każdy nowy plik tam, gdzie akurat było wygodnie. Pomocnicze funkcje lądują w `utils/`, funkcje sięgają do swoich wnętrz, a po kilku funkcjach nikt nie wie, gdzie która leży. Akapit w `CLAUDE.md` tego nie zatrzyma, bo agent może go zignorować. AQUA zapisuje konwencję raz, w pliku, który potrafi przeczytać skrypt, i ją sprawdza.
+
+## Konwencja
+
+AQUA używa **pakietów według funkcji**: foldery najwyższego poziomu nazywają to, co robi produkt (`orders/`, `billing/`), a nie role techniczne (`controllers/`, `models/`). Wszystko, czego potrzebuje jedna funkcja, leży w jej folderze, razem z testami. Działa to w każdym języku.
+
+```
+src/
+  app/        miejsce, gdzie startuje framework: routing, spinanie. Cienkie.
+  features/   jeden folder na możliwość produktu, nazwany zwykłymi słowami
+    cart/
+      index.ts    jedyny plik, z którego może korzystać reszta kodu
+  shared/     kod bez wiedzy o biznesie: biblioteka UI, ogólne biblioteki
+  platform/   opcjonalnie: baza danych, logi, kolejki
+```
+
+Przewaga nad folderami według warstw jest taka: przy warstwach jedna funkcja dotyka każdego folderu, więc jedna zmiana rozlewa się po całym drzewie, a agenci pracujący nad różnymi funkcjami wchodzą sobie w drogę. Przy folderach funkcji agent potrzebuje tylko folderu, w którym pracuje.
+
+## Zasady
+
+| | Zasada |
+|---|---|
+| R1 | Każdy plik źródłowy leży w zadeklarowanej strefie, a kod funkcji w folderze funkcji. |
+| R2 | Zależności idą w jedną stronę: `app` do funkcji, funkcje do `platform` i `shared`. |
+| R3 | Funkcja nie sięga do wnętrza innej funkcji, tylko do jej pliku wejściowego, i tylko dla pary, na którą się zgodziłeś. |
+| R4 | `shared` nie zawiera reguł biznesowych. |
+| R5 | `app` składa i kieruje ruchem. Nie zawiera logiki biznesowej. |
+| R6 | Testy, style i dane testowe leżą obok kodu, do którego należą. |
+| R7 | Żadnego folderu `utils`, `helpers`, `misc`, `common`, `stuff` ani `services` na poziomie strefy. Wewnątrz funkcji wolno. |
+| R8 | Plik dłuższy niż 400 linii to sygnał, że funkcję trzeba podzielić. Nigdy nie blokuje. |
+
+Układ narzucony przez framework zawsze wygrywa w strefie wejściowej: folder `app/` w Next.js, projekt Django, `cmd/` w Go.
+
+## Manifest i sprawdzanie
+
+Konwencja leży w `.aqua/structure.json`, zapisanym w repozytorium razem z projektem. Podaje foldery, profil, pary funkcji, które mogą ze sobą rozmawiać, i tryb: `warn` wypisuje naruszenie, a `block` nie pozwala zamknąć funkcji z nowym. Domyślny jest `warn`.
+
+Skrypt `structure-check.py` czyta manifest i sprawdza, gdzie leżą pliki (R1, R7, R8) oraz czy każda funkcja ma plik wejściowy (R3). Działa dość szybko, żeby uruchamiać go przy każdej zmianie. Importy (R2, R3, R4) sprawdza narzędzie stworzone dla danej technologii, na przykład `eslint-plugin-boundaries` dla TypeScriptu albo `import-linter` dla Pythona. Gdy go nie ma, reguły rozmieszczenia nadal działają, a AQUA mówi o tym wprost.
+
+Skrypt nigdy nie uruchamia polecenia z manifestu, bo plik w repozytorium nie może uruchamiać poleceń na komputerze współpracownika. Jeśli nie umie przeczytać manifestu albo trafi na własny błąd, mówi o tym i pozwala pracować dalej.
+
+## Istniejące projekty
+
+[Adapt](/pl/docs/stages/adapt) nie przenosi twojego kodu. Zapisuje dzisiejszy układ jako stan wyjściowy, a liczą się tylko nowe naruszenia. Stan wyjściowy i manifest zmieniają się tylko za twoją zgodą, a agent nigdy nie luzuje konfiguracji narzędzia do sprawdzania granic po to, żeby kontrola przeszła.
+
+## Profile
+
+| Profil | Dla |
+|---|---|
+| `feature` | każda aplikacja, każdy język. Domyślny. |
+| `frontend-fsd` | front-endy zbudowane na warstwach Feature-Sliced Design |
+| `service` | backendy: `modules/<moduł>/features/<wycinek>` |
+| `monorepo` | kilka aplikacji albo pakietów, każdy z własnym profilem |
+
+Jeśli nie piszesz kodu, AQUA dobiera profil razem z technologią i mówi ci o tym jednym zdaniem. O foldery nikt cię nie pyta.

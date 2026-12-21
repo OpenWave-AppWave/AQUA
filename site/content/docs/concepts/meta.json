@@ -2,5 +2,15 @@
   "title": "How it works",
   "icon": "Cog",
   "defaultOpen": true,
-  "pages": ["feature-loop", "state", "testing", "security", "spec-kit", "web-apps", "api-contract", "git"]
+  "pages": [
+    "feature-loop",
+    "state",
+    "testing",
+    "security",
+    "spec-kit",
+    "structure",
+    "web-apps",
+    "api-contract",
+    "git"
+  ]
 }

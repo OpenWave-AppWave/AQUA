@@ -1,0 +1,62 @@
+---
+title: Project structure
+seoTitle: "Code structure for AI coding agents: package by feature, checked automatically"
+description: How AQUA keeps a project's folders in order. One convention, written in a manifest, checked by a script on every change.
+icon: FolderTree
+---
+
+Left alone, an agent puts each new file wherever was convenient in that turn. Helpers pile up in `utils/`, features import each other's insides, and after a few features nobody can say where a feature lives. A paragraph in `CLAUDE.md` does not stop this, because the agent can ignore it. AQUA writes the convention down once, in a file a script can read, and checks it.
+
+## The convention
+
+AQUA uses **package by feature**: top-level folders name what the product does (`orders/`, `billing/`), not technical roles (`controllers/`, `models/`). Everything one feature needs lives in its folder, tests included. It works in any language.
+
+```
+src/
+  app/        where the framework starts: routing, wiring. Thin.
+  features/   one folder per capability, named in plain words
+    cart/
+      index.ts    the only file other code may use
+  shared/     code with no business knowledge: UI kit, generic libraries
+  platform/   optional: database, logging, queues
+```
+
+One reason to prefer it over folders per layer: with layers, a single feature touches every folder, so one change spreads across the tree and agents working on different features collide. With feature folders, an agent needs only the folder it works in.
+
+## The rules
+
+| | Rule |
+|---|---|
+| R1 | Every source file lives in a declared zone, and feature code in a feature folder. |
+| R2 | Dependencies point one way: `app` to features, features to `platform` and `shared`. |
+| R3 | A feature never uses another feature's insides, only its entry file, and only for a pair you allowed. |
+| R4 | `shared` holds no business rules. |
+| R5 | `app` composes and routes. It holds no business logic. |
+| R6 | Tests, styles and fixtures sit next to the code they belong to. |
+| R7 | No folder named `utils`, `helpers`, `misc`, `common`, `stuff` or `services` at zone level. Inside a feature they are fine. |
+| R8 | A file over 400 lines is a warning that the feature needs splitting. It never blocks. |
+
+The framework's own layout always wins for the entry zone: the `app/` folder of Next.js, a Django project, `cmd/` in Go.
+
+## The manifest and the check
+
+The convention lives in `.aqua/structure.json`, committed with the project. It names the folders, the profile, the pairs of features allowed to talk, and a mode: `warn` lists a violation, `block` stops a feature from closing with a new one. `warn` is the default.
+
+A script, `structure-check.py`, reads it and checks where files sit (R1, R7, R8) and that each feature has an entry file (R3). It is fast enough to run on every edit. Imports (R2, R3, R4) are checked by the tool made for the stack, such as `eslint-plugin-boundaries` for TypeScript or `import-linter` for Python. Without one, the placement rules still apply, and AQUA says so.
+
+The script never runs a command from the manifest, since a committed file must not run commands on a teammate's machine. If it cannot read the manifest or hits an error of its own, it says so and lets the work go on.
+
+## Existing projects
+
+[Adapt](/docs/stages/adapt) does not move your code. It records today's layout as a baseline, and only new violations count. The baseline and the manifest change only with your yes, and an agent never loosens a boundary tool's config to make a check pass.
+
+## Profiles
+
+| Profile | For |
+|---|---|
+| `feature` | any app, any language. The default. |
+| `frontend-fsd` | front ends built with Feature-Sliced Design layers |
+| `service` | backends: `modules/<module>/features/<slice>` |
+| `monorepo` | several apps or packages, one profile each |
+
+If you do not write code, AQUA picks the profile with the stack and tells you in one line. You are never asked about folders.
