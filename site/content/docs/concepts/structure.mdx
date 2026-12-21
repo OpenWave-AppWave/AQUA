@@ -46,6 +46,18 @@ A script, `structure-check.py`, reads it and checks where files sit (R1, R7, R8)
 
 The script never runs a command from the manifest, since a committed file must not run commands on a teammate's machine. If it cannot read the manifest or hits an error of its own, it says so and lets the work go on.
 
+## How it is enforced
+
+AQUA adds three hooks to the project's own `.claude/settings.json`, so they work for teammates who do not have the plugin, and they let work go on if anything is missing or broken.
+
+- **Before an edit,** the hook refuses changes to the manifest, its baseline, the hook scripts and the boundary tools' config files (such as `eslint.config.mjs` or `.importlinter`). Agents loosen lint configs instead of fixing the code, so these files change only when you allow it. In `block` mode it also refuses a new file outside the declared folders.
+- **After an edit,** it checks the file and tells the agent what is wrong, so the agent fixes it in the same turn.
+- **When the agent finishes,** in `block` mode, a violation that is not in the baseline stops it once and sends it back to fix.
+
+To allow a change to a protected file, run `! python3 .aqua/hooks/structure-guard.py allow` yourself in Claude Code. A command typed with `!` does not go through the agent, so the agent cannot allow itself, and the hook refuses if it tries. The allowance lasts 30 minutes.
+
+AQUA also writes the boundary tool's config from the manifest, for ESLint (`eslint-plugin-boundaries`) and Python (`import-linter`), so the rules live in one place. Change the manifest and generate the config again.
+
 ## Existing projects
 
 [Adapt](/docs/stages/adapt) does not move your code. It records today's layout as a baseline, and only new violations count. The baseline and the manifest change only with your yes, and an agent never loosens a boundary tool's config to make a check pass.
