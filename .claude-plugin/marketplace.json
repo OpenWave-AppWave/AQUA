@@ -14,8 +14,8 @@
         "source": "git-subdir",
         "url": "https://github.com/OpenWave-AppWave/AQUA.git",
         "path": "plugins/aqua",
-        "ref": "v0.3.2",
-        "sha": "6bc11c85f57d38a318fdf8c84f49de6af171ec8c"
+        "ref": "v0.3.3",
+        "sha": "4a11375719a6ea2a2d02f4eaefe15cbb80e414b5"
       },
       "category": "productivity"
     }
