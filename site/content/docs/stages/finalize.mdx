@@ -50,7 +50,9 @@ AQUA keeps one source of truth. The shared content goes into `AGENTS.md`, follow
 
 ### docs/aqua.md
 
-The decision record is generated from `decisions` and `features.history` in the state file.
+The decision record is generated from `decisions` and `features.history` in the state file. Finalize is its only author, and its first line says it is generated, so nobody edits it by hand.
+
+Other files in the project sometimes point into it, for example a CI check that quotes a section. After writing it, Finalize runs `aqua-state.py docs-check`, which lists every such reference to a section that does not exist, and fixes each one.
 
 ## Your own text stays
 

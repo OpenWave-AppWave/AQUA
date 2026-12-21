@@ -301,7 +301,14 @@ Record `tests` on a green run. Nothing is closed on a red run.
 ### 3.10 Close
 
 1. Check the result against the spec's acceptance criteria and say which are
-   met. Run `speckit-converge` if the code and the spec drifted apart.
+   met. Run `speckit-converge` if the code and the spec drifted apart. On a
+   large feature, run `aqua-state.py trace`: it finds a missing spec, plan or
+   task file, requirements and tasks without Spec Kit's numbers (a plan or
+   task list written by hand instead of with the skills), and tasks still
+   open. Never block the close on it. Name each gap in the summary (step 6)
+   and put it in the history entry's `traceGaps`, so the next person sees that
+   the trace is incomplete. Fix a gap that is cheap and true, such as a
+   task that was done and not ticked; do not invent a trace afterwards.
 2. Final commit, then close the branch the way the project lands changes:
    - `pr`: push the branch and open a pull request with the project's
      template filled in, if `local.permissions.autoPush` allows it or the

@@ -132,6 +132,15 @@ When a deferred full run fails, the failure may belong to any feature since
 the last green run. Bisect by feature, fix, re-run the full suite, and note
 in `features.history` which feature caused it.
 
+Before treating a red e2e run as a regression, rule out the machine: re-run
+each failing test alone, and if one still fails, run it again on the base
+commit (the default branch, in a clean worktree). A test that passes alone
+failed on load, a rate limit or a shared resource, and is not the feature's
+fault; say so and name it as flaky. A test that fails on the base commit too
+was already red: report it as existing, not as the feature's. Only a test
+that passes on the base commit and fails alone on the feature is a
+regression. Never skip, weaken or retry-until-green a test to get past this.
+
 Record results in `features.lastE2E` and in the feature's history entry.
 
 ## What to test

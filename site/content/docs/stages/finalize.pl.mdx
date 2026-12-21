@@ -50,7 +50,9 @@ AQUA trzyma jedno źródło prawdy. Wspólna treść trafia do `AGENTS.md`, wed�
 
 ### docs/aqua.md
 
-Rejestr decyzji powstaje z pól `decisions` i `features.history` w pliku stanu.
+Rejestr decyzji powstaje z pól `decisions` i `features.history` w pliku stanu. Finalize jest jego jedynym autorem, a pierwsza linia mówi, że plik jest wygenerowany, więc nikt nie poprawia go ręcznie.
+
+Inne pliki w projekcie czasem odwołują się do jego sekcji, na przykład kontrola w CI, która cytuje rozdział. Po zapisaniu rejestru Finalize uruchamia `aqua-state.py docs-check`. Polecenie wypisuje każde odwołanie do sekcji, której nie ma, a Finalize poprawia je jedno po drugim.
 
 ## Twój tekst zostaje
 

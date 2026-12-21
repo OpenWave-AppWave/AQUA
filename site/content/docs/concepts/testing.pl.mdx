@@ -84,6 +84,8 @@ Kilka zasad tego rytmu:
 
 Gdy odłożony pełny przebieg nie przejdzie, błąd może pochodzić z dowolnej funkcji od ostatniego zielonego przebiegu. AQUA szuka winnej funkcji po kolei, naprawia przyczynę, puszcza pełne testy jeszcze raz i zapisuje w `features.history`, która funkcja to spowodowała. Wyniki trafiają do `features.lastE2E` i do wpisu funkcji w historii.
 
+Zanim AQUA uzna czerwony przebieg e2e za regresję, wyklucza komputer. Puszcza każdy nieprzechodzący test osobno. Test, który przechodzi sam, zawiódł przez obciążenie, limit zapytań albo wspólny zasób, więc AQUA nazywa go niestabilnym. Test, który nadal nie przechodzi, idzie jeszcze raz na domyślnej gałęzi w czystym worktree: jeśli tam też nie przechodzi, był czerwony już wcześniej i AQUA zgłasza go jako istniejący, a nie jako winę funkcji. Regresją jest tylko test, który przechodzi na domyślnej gałęzi, a sam na funkcji nie przechodzi. AQUA nigdy nie pomija testu, nie osłabia go i nie powtarza do skutku.
+
 ## Co dostaje test
 
 Obowiązuje zasada Ponytaila: ryzykowna logika ma test. Chodzi o rozgałęzione reguły biznesowe, pieniądze, uprawnienia, przekształcenia danych, parsery i wszystko, co już raz było błędem. Testów, które powtarzają to, co gwarantuje framework, AQUA nie pisze.
