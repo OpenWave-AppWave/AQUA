@@ -140,6 +140,23 @@ Lista brakujących narzędzi jest zamknięta. Są na niej: runner testów jednos
 
 Każda odpowiedź trafia też do `decisions` pod etapem `adapt`.
 
+## Plan sprzątania
+
+Projekt prowadzony wcześniej przez inne setupy, na przykład tryb pracy nocnej, ręcznie skopiowane skille albo własny pipeline Figmy, działa, ale nie wygląda tak, jakby AQUA zbudowała go od pierwszego commita. Dlatego Adapt robi plan sprzątania dla każdego projektu. Jest częścią planu zmian, a jedno „tak” obejmuje oba.
+
+Najpierw AQUA szuka tego, co zostawił wcześniejszy setup, po ścieżkach i nazwach:
+
+- odwołań w instrukcjach do plików, skilli i sekcji, których już nie ma
+- narzędzi, które wtyczka już daje, na przykład własnego klienta Figmy albo trackera
+- surowych danych, które wtyczka trzyma lokalnie, na przykład drzewa pliku Figmy w repozytorium
+- starych znaczników trybu pracy w komentarzach, po słowach, które podasz
+- martwych skryptów npm i wpisów w `.gitignore` albo `tsconfig`
+- lokalnych gałęzi, które są już scalone
+
+Każda pozycja dostaje decyzję: **zostaw**, z tym, co z niej korzysta, **przepisz** albo **usuń**. Gdy AQUA nie potrafi tego rozstrzygnąć, pyta. Zasada zespołu zapisana tylko w pliku, który znika, przechodzi najpierw do konwencji projektu, instrukcji AQUA albo konstytucji.
+
+Po twoim „tak” AQUA taguje domyślną gałąź jako `archive/pre-aqua-<data>`, żeby każde usunięcie dało się cofnąć, i robi sprzątanie w osobnym commicie na `aqua/adapt`. Adapt nie jest skończony, dopóki nie przejdzie ośmiu kontroli: instrukcje opisują tylko proces AQUA, wszystko, co robi wtyczka, istnieje raz, stan nie ma nieznanych kluczy ani danych lokalnych, dokumenty procesu są generowane, a nie pisane ręcznie, w kodzie nie ma starych znaczników, gałęzie to tylko produkcyjna, integracyjna i robocze, każda zasada zespołu jest zapisana, zanim zniknie jej źródło, a toolkit i agenci zgadzają się z twoimi decyzjami. Krok, który możesz wykonać tylko ty, na przykład wymiana klucza, zostaje na twojej liście, a preflight przypomina o nim za każdym razem.
+
 ## Co zapisuje
 
 Wszystkie pliki AQUA trafiają na gałąź `aqua/adapt`, tworzoną w drugim worktree, `<temp folder>/adapt`, z głównej gałęzi. Gałąź zmienia tylko te miejsca:

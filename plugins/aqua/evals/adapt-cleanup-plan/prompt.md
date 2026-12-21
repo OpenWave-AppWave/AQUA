@@ -1,0 +1,7 @@
+---
+tags: [adapt, cleanup]
+max_turns: 30
+allowed_tools: [Read, Glob, Grep, Skill, Bash, Write, Edit]
+---
+
+/aqua:aqua adapt this project. The project has no checks worth running, so the Run plan is approved as it is: nothing is run. Now show me the whole Change plan and stop there. Do not change or delete anything in the project.

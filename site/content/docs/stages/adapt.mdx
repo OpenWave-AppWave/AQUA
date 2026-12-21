@@ -136,6 +136,23 @@ The missing tooling list is fixed: a unit test runner, a smoke test, an e2e runn
 
 Every answer is also added to `decisions` under `adapt`.
 
+## The Cleanup plan
+
+A project that was run by earlier setups, such as a night work mode, skills copied by hand or its own Figma pipeline, works, but it does not look as if AQUA had built it. So Adapt makes a Cleanup plan for every project. It is part of the Change plan, and one yes covers both.
+
+AQUA first looks for what an earlier setup left behind, by path and name:
+
+- references in the instructions to files, skills and sections that no longer exist
+- tools the plugin already provides, such as your own Figma or tracker client
+- raw data the plugin keeps locally, such as a Figma file tree in the repository
+- old work-mode markers in comments, using the words you name
+- dead npm scripts and `.gitignore` or `tsconfig` entries
+- local branches that are already merged
+
+Each item gets a decision: **keep** it, with what uses it, **rewrite** it, or **delete** it. Where AQUA cannot tell, it asks. A practice written only in a file that goes away moves first into the project's conventions, AQUA's instructions or the constitution.
+
+After your yes, AQUA tags the default branch `archive/pre-aqua-<date>`, so every removal can be undone, and does the cleanup in its own commit on `aqua/adapt`. Adapt is not done until eight checks pass: the instructions describe only the AQUA process, everything the plugin does exists once, the state has no unknown keys and no local data, process documents are generated and not written by hand, no old marker is left in the code, branches are only the production, integration and work-in-progress ones, every team rule is recorded before its source is gone, and the toolkit and agents agree with your decisions. A step only you can take, such as rotating a key, stays on your list, and preflight reminds you of it each time.
+
 ## What it writes
 
 All of AQUA's files go on the branch `aqua/adapt`, made in a second worktree, `<temp folder>/adapt`, from the default branch. The branch touches only:

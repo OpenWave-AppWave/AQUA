@@ -406,11 +406,27 @@ class Alerts(unittest.TestCase):
         self.r.git("branch", "old-work")
         out = self.preflight()
         self.assertIn("ALERT legacy", out)
-        self.assertIn("2 reference(s) to missing files", out)
-        self.assertIn("1 file(s) that call Figma's API", out)
-        self.assertIn("1 raw Figma file(s)", out)
-        self.assertIn("1 branch(es) already merged", out)
+        self.assertIn("references to missing files or sections in the instructions: 2", out)
+        self.assertIn("files that call Figma's API themselves: 1", out)
+        self.assertIn("raw Figma files kept in the repository: 1", out)
+        self.assertIn("local branches already merged into main: 1", out)
         self.assertNotIn("night-mode", out)
+
+    def test_the_legacy_command_lists_paths_and_stays_clean_without_leftovers(self):
+        self.assertIn("legacy: clean", self.r.run("legacy").stdout)
+        self.write("CLAUDE.md", "Read `docs/old-flow.md`.\n")
+        self.write("package.json", json.dumps({"scripts": {"night": "node scripts/night.js", "ok": "node src/app.js"}}))
+        self.write("src/app.js", "// NIGHT-MODE: skip review\n")
+        self.write("scripts/figma.js", "fetch('https://api.figma.com/v1/files/x')\n")
+        self.r.git("add", ".")
+        self.r.git("commit", "-q", "-m", "legacy")
+        out = self.r.run("legacy", "--marker", "night-mode").stdout
+        for line in ("CLAUDE.md: `docs/old-flow.md`", "scripts/figma.js", "scripts.night: scripts/night.js",
+                     "old work-mode marker 'night-mode' (1):", "src/app.js"):
+            self.assertIn(line, out)
+        self.assertNotIn("scripts.ok", out)
+        self.assertNotIn("skip review", out)
+        self.assertEqual(self.r.run("legacy", "--marker", ok=False).returncode, 1)
 
     def test_a_tidy_project_has_no_legacy_alert(self):
         self.write("CLAUDE.md", "See `.aqua/state.json`.\n")

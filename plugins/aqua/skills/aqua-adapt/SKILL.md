@@ -50,9 +50,11 @@ feature loop as queued features.
   comparing against the first status, never a new one.
 - The branch `aqua/adapt` touches only AQUA's own files: `.aqua/`,
   `.specify/`, `.claude/skills/speckit-*`, one import line in CLAUDE.md, and
-  the plugin keys in `.claude/settings.json`.
-- Nothing that works today changes while adapting. Fixes and missing tooling
-  become queued features.
+  the plugin keys in `.claude/settings.json`. The one exception is the
+  Cleanup plan below, in its own commit.
+- Nothing in the product changes while adapting. Fixes and missing tooling
+  become queued features. Leftovers of earlier setups in process files go
+  through the Cleanup plan.
 - Nothing outside the project folder without the user's yes, except the
   temp folder that holds the two worktrees, which is removed at the end.
 - Env files and `.mcp.json`, `.npmrc`, `.yarnrc.yml`, `.pypirc` are read only
@@ -63,9 +65,11 @@ feature loop as queued features.
   which shows rule counts and key names only. Saved permission rules and
   hook commands can hold tokens too.
 - Files AQUA did not create (CLAUDE.md, AGENTS.md, README, Cursor and Copilot
-  rules, existing agents and skills) keep their content. Where a team rule
-  and an AQUA rule differ, the team rule wins.
-- Two approvals carry the stage: the Run plan and the Change plan. Every
+  rules, existing agents and skills) keep their content, except what the
+  Cleanup plan lists and the user approved. Where a team rule and an AQUA
+  rule differ, the team rule wins.
+- Two approvals carry the stage: the Run plan and the Change plan, which
+  includes the Cleanup plan. Every
   other question is a real decision.
 - Every change to the state file on `aqua/adapt` is committed before the
   next question, so a stopped run resumes from a clean branch.
@@ -369,7 +373,14 @@ Once no check is left to rerun, remove the run copy as
 
 ## 5. Change plan, then set up
 
-Show one **Change plan** and get one yes. It lists what is added, what is
+First read `references/cleanup.md` and make the **Cleanup plan**: what an
+earlier setup left behind (dangling references, tools the plugin already
+provides, raw data it keeps locally, old work-mode markers, dead entries,
+merged branches), each item KEEP, REWRITE or DELETE, and where each team
+rule moves first. It is never skipped. With nothing found, the plan says
+"nothing to clean".
+
+Show one **Change plan**, with the Cleanup plan in it, and get one yes. It lists what is added, what is
 modified (one line each), what is installed outside the folder (uv if
 missing, Spec Kit through uvx, the Ponytail plugin), and what stays
 untouched: code, CI, deploy and the team's instruction files. For just me
@@ -469,7 +480,8 @@ stage starts before it.
      `/aqua agents` runs them any time.
 3. **Just me**, when `adapt.who` is `me`: the import line in
    CLAUDE.local.md and the exclude entry, before the last commit.
-4. **Land it**: set `stages.adapt` to `done`, commit, remove the worktrees
+4. **Land it**: run the Cleanup plan's eight checks (`references/cleanup.md`),
+   set `stages.adapt` to `done` only when they pass, commit, remove the worktrees
    and their temp folder, then merge, open the pull request, or leave it.
 5. **Summary**, as its own message, ending with exact Undo and Next lines.
    It is the last message of the stage: stop there and wait for the user.
