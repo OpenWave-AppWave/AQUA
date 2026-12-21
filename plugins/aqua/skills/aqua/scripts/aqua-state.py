@@ -29,6 +29,13 @@ Usage: python3 aqua-state.py [--root DIR] <command> [args]
                          Merge JSON into the item of the list at KEY whose
                          "id" is ID.
   local del KEY          Remove a dotted key.
+  legacy [--marker WORD]...
+                         List what an earlier setup left in the project, by
+                         path and name: references to files that are gone,
+                         code that calls Figma's API, raw Figma files, dead
+                         npm scripts, files holding a work-mode marker, and
+                         merged local branches. Never prints contents.
+                         aqua-adapt's cleanup plan starts from it.
   tidy                   Move every key outside the state schema (see
                          schema_problems) to the local store's `unmapped`
                          and rewrite the state file.
@@ -650,47 +657,87 @@ REF = re.compile(r"`((?:\.claude|docs|\.aqua|specs|scripts)/[\w./-]+|[\w-]+(?:/[
 RAW_FIGMA = re.compile(rb'"type"\s*:\s*"DOCUMENT"')
 
 
-def legacy_traces(root):
-    """Short descriptions of what an earlier setup left in the project: a
-    quick look, not the inventory aqua-adapt makes. Counts only."""
-    out = []
+SCRIPT_PATH = re.compile(r"(?:^|[\s=])((?:\.{1,2}/)?[\w.-]+(?:/[\w.-]+)+\.(?:js|mjs|cjs|ts|py|sh))")
+
+
+def legacy_inventory(root, markers=()):
+    """What an earlier setup left in the project, by category: lists of file
+    paths, reference names and branch names, never contents. A quick look;
+    aqua-adapt's cleanup plan completes it with git grep."""
+    out = {}
     try:
-        dangling = set()
+        dangling = []
         for name in ("CLAUDE.md", "AGENTS.md", os.path.join(".aqua", "AQUA.md")):
             try:
                 with open(os.path.join(root, name), encoding="utf-8", errors="replace") as f:
                     text = f.read(200_000)
             except OSError:
                 continue
-            for ref in REF.findall(text):
+            for ref in sorted(set(REF.findall(text))):
                 if not re.search(r"[<>*{}$~]|://|^/", ref) and not os.path.exists(os.path.join(root, ref)):
-                    dangling.add(ref)
+                    dangling.append("{}: `{}`".format(name, ref))
         if dangling:
-            out.append("{} reference(s) to missing files or sections in the instructions".format(len(dangling)))
+            out["references to missing files or sections in the instructions"] = dangling
         hits = git(root, "grep", "-l", "-I", "-e", "api.figma.com", "--", ".", ":!*.md", ":!*.mdx",
                    ":!node_modules", ":!.aqua", ":!.claude/skills")
         if hits and hits.split():
-            out.append("{} file(s) that call Figma's API themselves".format(len(hits.split())))
-        raw = 0
+            out["files that call Figma's API themselves"] = hits.split()
+        raw = []
         for name in (git(root, "ls-files", "*.json") or "").split()[:3000]:
             try:
                 with open(os.path.join(root, name), "rb") as f:
                     if RAW_FIGMA.search(f.read(400)):
-                        raw += 1
+                        raw.append(name)
             except OSError:
                 continue
         if raw:
-            out.append("{} raw Figma file(s) kept in the repository".format(raw))
+            out["raw Figma files kept in the repository"] = raw
+        try:
+            with open(os.path.join(root, "package.json"), encoding="utf-8") as f:
+                scripts = json.load(f).get("scripts") or {}
+        except (OSError, ValueError, AttributeError):
+            scripts = {}
+        dead = ["scripts.{}: {}".format(k, m) for k, v in scripts.items() if isinstance(v, str)
+                for m in SCRIPT_PATH.findall(v) if not os.path.exists(os.path.join(root, m))]
+        if dead:
+            out["npm scripts that point to a missing file"] = dead
+        for marker in markers:
+            found = (git(root, "grep", "-l", "-I", "-i", "-F", "-e", marker, "--", ".", ":!node_modules", ":!.aqua") or "").split()
+            if found:
+                out["old work-mode marker {!r}".format(marker)] = found
         base = ((load_state(root)[1] or {}).get("git") or {}).get("defaultBranch") or "main"
         if git(root, "rev-parse", "--verify", "--quiet", base) is None:
             base = (git(root, "rev-parse", "--abbrev-ref", "HEAD") or "").strip() or base
         merged = [b.strip("* ") for b in (git(root, "branch", "--merged", base, "--format=%(refname:short)") or "").split()]
         merged = [b for b in merged if b and b != base and not b.startswith("archive/")]
         if merged:
-            out.append("{} branch(es) already merged into {}".format(len(merged), base))
+            out["local branches already merged into {}".format(base)] = merged
     except Exception:  # a quick look must never stop a preflight
         return out
     return out
+
+
+def legacy_traces(root):
+    """The inventory as short counts, for the preflight alert."""
+    return ["{}: {}".format(k, len(v)) for k, v in legacy_inventory(root).items()]
+
+
+def cmd_legacy(root, args):
+    markers = []
+    while args:
+        if args[0] == "--marker" and len(args) > 1:
+            markers.append(args[1])
+            args = args[2:]
+        else:
+            raise StateError("usage: legacy [--marker WORD]...")
+    inventory = legacy_inventory(root, markers)
+    for key, items in inventory.items():
+        print("{} ({}):".format(key, len(items)))
+        for item in items[:25]:
+            print("  " + item)
+        if len(items) > 25:
+            print("  and {} more".format(len(items) - 25))
+    print("legacy: clean" if not inventory else "legacy: {} group(s) left".format(len(inventory)))
 
 
 # ---- commands ----------------------------------------------------------
@@ -870,6 +917,8 @@ def main(argv):
             print(" ".join(blank_keys(root, state, local)))
         elif cmd == "local":
             cmd_local(root, args)
+        elif cmd == "legacy":
+            cmd_legacy(root, args)
         elif cmd == "tidy" and not args:
             cmd_tidy(root)
         elif cmd == "step":
