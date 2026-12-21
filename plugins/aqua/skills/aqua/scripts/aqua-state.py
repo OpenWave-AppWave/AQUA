@@ -759,8 +759,9 @@ def cmd_preflight(root):
             problems = schema_problems(state)
             if problems:
                 print("ALERT schema: .aqua/state.json is outside the schema ({}). `aqua-state.py tidy` "
-                      "moves unknown keys to the local store; fix the rest by hand. The commit guard "
-                      "blocks a state file like this.".format("; ".join(problems[:8])
+                      "moves unknown keys to the local store; fix the rest by hand. If the project was "
+                      "set up with a newer AQUA than this plugin, update the plugin instead. The "
+                      "commit guard blocks a state file like this.".format("; ".join(problems[:8])
                                                               + ("; and {} more".format(len(problems) - 8) if len(problems) > 8 else "")))
             bad = misplaced_fields(state)
             if bad:
