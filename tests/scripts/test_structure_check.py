@@ -249,8 +249,17 @@ class FailOpen(Base):
         self.assertIn("R1 src/lib/a.ts", p.run("--root", p.dir, "files", os.path.join(p.dir, "src", "lib", "a.ts"), cwd="/").stdout)
 
     def test_leaves_no_bytecode(self):
-        here = os.path.dirname(SCRIPT)
-        self.assertFalse(os.path.exists(os.path.join(here, "__pycache__")))
+        p = self.project()
+        p.write("src/lib/a.ts")
+        copy = tempfile.TemporaryDirectory()
+        self.addCleanup(copy.cleanup)
+        target = os.path.join(copy.name, "structure-check.py")
+        with open(SCRIPT, encoding="utf-8") as src, open(target, "w", encoding="utf-8") as dst:
+            dst.write(src.read())
+        for args in (["files", "src/lib/a.ts"], ["full"], ["manifest"]):
+            subprocess.run([sys.executable, target] + args, cwd=p.dir, capture_output=True,
+                           env={"PATH": os.environ["PATH"], "HOME": p.dir})
+        self.assertEqual(os.listdir(copy.name), ["structure-check.py"])
 
 
 class Speed(Base):
