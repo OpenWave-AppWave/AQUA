@@ -229,6 +229,61 @@ class Invocation(unittest.TestCase):
                 self.assertEqual(self.p.hook(cmd)[0], 0)
 
 
+class FalseAlarms(unittest.TestCase):
+    """Names that only look like hosts, and words that only look like commands."""
+
+    def setUp(self):
+        self.p = Project()
+        self.p.local("set", "deploy.details", '{"host": "app-7.internal.salon-eval.example"}')
+        self.p.local("add", "forUser", '"Keep the keys in secrets.env and apps/web/.env.local, not in settings.json"')
+        self.p.local("add", "decisions", '{"stage": "deploy", "question": "q", "answer": "Public site at studio-booking.test, tokens in tokens.css"}')
+
+    def tearDown(self):
+        self.p.close()
+
+    def commit(self, rel, text):
+        self.p.write(rel, text)
+        self.p.git("add", "-A")
+        return self.p.hook("git commit -m x")
+
+    def test_file_names_are_not_hosts(self):
+        code, err = self.commit("docs/notes.md", "Tokens live in tokens.css. Keys go in secrets.env or .env.local.\n")
+        self.assertEqual(code, 0, err)
+
+    def test_a_real_host_is_still_caught(self):
+        code, err = self.commit("docs/notes.md", "Deploy to app-7.internal.salon-eval.example\n")
+        self.assertEqual(code, 2)
+        self.assertIn("local store", err)
+
+    def test_public_values_pass_when_the_user_listed_them(self):
+        text = "The site is live at studio-booking.test.\n"
+        self.assertEqual(self.commit("README.md", text)[0], 2)
+        self.p.local("add", "publicValues", '"studio-booking.test"')
+        self.assertEqual(self.p.hook("git commit -m x")[0], 0)
+
+    def test_the_hint_names_the_way_out(self):
+        code, err = self.commit("README.md", "Live at studio-booking.test\n")
+        self.assertEqual(code, 2)
+        self.assertIn("publicValues", err)
+
+    def test_the_word_scanner_is_not_a_run(self):
+        for cmd in ("git commit -m 'docs: decide to run semgrep in CI'",
+                    "echo semgrep gitleaks > notes.txt",
+                    "jq '.decisions += [{\"answer\": \"semgrep with named rulesets\"}]' .aqua/state.json",
+                    "grep -r semgrep docs", "cat <<EOF > n.md\nrun semgrep scan .\nEOF"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.p.hook(cmd)[0], 0)
+
+    def test_every_real_run_is_still_checked(self):
+        for cmd in ("semgrep scan .", "uvx semgrep scan --config auto .", "npx gitleaks detect",
+                    "cd . && semgrep ci", "bash -c 'semgrep scan .'", "docker run --rm returntocorp/semgrep semgrep scan"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.p.hook(cmd)[0], 2)
+        for cmd in ("uvx semgrep scan --metrics=off .", "gitleaks detect --redact", "which semgrep"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.p.hook(cmd)[0], 0)
+
+
 def state_with(queue, tracker="none", landing="pr"):
     s = json.loads(json.dumps(V2))
     s["git"]["landing"] = landing
