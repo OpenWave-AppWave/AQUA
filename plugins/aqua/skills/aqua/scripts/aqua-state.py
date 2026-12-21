@@ -682,6 +682,8 @@ def legacy_traces(root):
         if raw:
             out.append("{} raw Figma file(s) kept in the repository".format(raw))
         base = ((load_state(root)[1] or {}).get("git") or {}).get("defaultBranch") or "main"
+        if git(root, "rev-parse", "--verify", "--quiet", base) is None:
+            base = (git(root, "rev-parse", "--abbrev-ref", "HEAD") or "").strip() or base
         merged = [b.strip("* ") for b in (git(root, "branch", "--merged", base, "--format=%(refname:short)") or "").split()]
         merged = [b for b in merged if b and b != base and not b.startswith("archive/")]
         if merged:

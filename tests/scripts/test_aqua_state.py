@@ -323,6 +323,7 @@ class Alerts(unittest.TestCase):
         self.r = Repo(v2())
         self.r.git("add", ".")
         self.r.git("commit", "-q", "-m", "init")
+        self.r.git("branch", "-M", "main")
 
     def tearDown(self):
         self.r.close()
