@@ -60,7 +60,11 @@ stack:
    skill".
 3. Always cover: the security stack, the design stack for UI projects, a
    documentation source for the chosen framework (vendor MCP or a docs skill),
-   a browser or e2e driver for web apps, and the database's tooling.
+   a browser or e2e driver for web apps, the database's tooling, and, when
+   `.aqua/structure.json` exists, the stack's boundary tool from
+   `../aqua/references/structure.md` (pinned, with its source repository).
+   A vertical-slice or Feature-Sliced Design skill is an optional extra, only
+   after its source is read in full, and never replaces those rules.
 4. Read the source of each third-party candidate before proposing it. Note
    the original repository and anything it runs: hooks, scripts, network
    calls. Drop anything you could not inspect.

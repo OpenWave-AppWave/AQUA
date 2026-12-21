@@ -63,7 +63,7 @@ When the size is unclear, AQUA asks you one question that would settle it. If it
 
 ## 2. Small change: the lean path
 
-A small change gets no Spec Kit, no research phase and no minimum question count.
+A small change gets no Spec Kit, no research phase and no minimum question count. In a project with [structure rules](/docs/concepts/structure), new code goes where they say: in an existing feature's folder or a new `features/<name>/` named in plain words, never in a catch-all folder like `utils/`.
 
 <Steps>
 <Step>
@@ -190,12 +190,13 @@ Nothing is closed on a red run. AQUA fixes the cause and does not delete, skip o
 
 ### 3.10 Close
 
-1. AQUA checks the result against the spec's acceptance criteria and tells you which are met. If code and spec drifted apart, it runs `speckit-converge`. On a large feature it also checks the Spec Kit trace with `aqua-state.py trace`: the spec, plan and task files exist, requirements and tasks carry Spec Kit's numbers (a plan or task list written by hand instead of with the skills has none), and no task is left open. A gap never blocks the close. AQUA names it in the summary and records it in the history entry as `traceGaps`.
-2. It makes the final commit and closes [the feature's branch](#the-features-branch). With a pull request, the feature is in review until the pull request is merged.
-3. It updates the state file: the item leaves the queue, and a history entry records the spec path, branch, pull request link, tracker key, test results and which steps ran.
-4. Tracker issues move to done or review, with a summary comment.
-5. If the feature introduced a convention, a command or a new part of the architecture, AQUA updates the project's instructions through [Finalize](/docs/stages/finalize).
-6. You get a summary: what was built, test results, security findings and their status, what was deferred, what is next in the queue, and any step of the loop that is missing or was skipped.
+1. In a project with [structure rules](/docs/concepts/structure), AQUA runs the structure check and the stack's boundary check. In `block` mode a new violation stops the close. In `warn` mode each one is listed in the summary. A violation is never fixed by loosening the manifest, its baseline or a tool's config.
+2. AQUA checks the result against the spec's acceptance criteria and tells you which are met. If code and spec drifted apart, it runs `speckit-converge`. On a large feature it also checks the Spec Kit trace with `aqua-state.py trace`: the spec, plan and task files exist, requirements and tasks carry Spec Kit's numbers (a plan or task list written by hand instead of with the skills has none), and no task is left open. A gap never blocks the close. AQUA names it in the summary and records it in the history entry as `traceGaps`.
+3. It makes the final commit and closes [the feature's branch](#the-features-branch). With a pull request, the feature is in review until the pull request is merged.
+4. It updates the state file: the item leaves the queue, and a history entry records the spec path, branch, pull request link, tracker key, test results and which steps ran.
+5. Tracker issues move to done or review, with a summary comment.
+6. If the feature introduced a convention, a command or a new part of the architecture, AQUA updates the project's instructions through [Finalize](/docs/stages/finalize).
+7. You get a summary: what was built, test results, security findings and their status, what was deferred, what is next in the queue, and any step of the loop that is missing or was skipped.
 
 ## Before-checks in an adapted project
 

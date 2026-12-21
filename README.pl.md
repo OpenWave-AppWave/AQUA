@@ -118,6 +118,8 @@ dotyka logowania, płatności lub danych osobowych. Przechodzi całą ścieżkę
 7. Ponytail przegląda diff pod kątem nadmiaru. Praca nad UI dostaje też przegląd designu i dostępności.
 8. Idą testy, funkcja zostaje zamknięta, a tracker zaktualizowany.
 
+Kod zostaje też tam, gdzie jego miejsce: jeden standard struktury (pakiety według funkcji) jest zapisany w `.aqua/structure.json`, sprawdzany hookami przy każdej edycji i przed zamknięciem funkcji, a agent nie może go poluzować, żeby kontrola przeszła.
+
 ### Kiedy idą testy
 
 Lint, testy unit i smoke idą na końcu każdej funkcji, małej i dużej. Duża

@@ -58,6 +58,10 @@ To allow a change to a protected file, run `! python3 .aqua/hooks/structure-guar
 
 AQUA also writes the boundary tool's config from the manifest, for ESLint (`eslint-plugin-boundaries`) and Python (`import-linter`), so the rules live in one place. Change the manifest and generate the config again.
 
+## In the feature loop
+
+The plan of a large feature names the feature folder and any dependency on another feature. A new pair of features that may talk goes into the manifest only with your yes. The implementer places code where the plan says and checks the files it touched. Before a feature closes, AQUA runs the full structure check and the stack's boundary check: in `block` mode a new violation stops the close, in `warn` mode it is listed in the summary. [Finalize](/docs/stages/finalize) writes the layout bullet of `CLAUDE.md` from the manifest, as what each zone is for, not as a folder dump.
+
 ## Existing projects
 
 [Adapt](/docs/stages/adapt) does not move your code. It records today's layout as a baseline, and only new violations count. The baseline and the manifest change only with your yes, and an agent never loosens a boundary tool's config to make a check pass.

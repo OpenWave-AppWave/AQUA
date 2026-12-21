@@ -58,6 +58,10 @@ AQUA dodaje trzy hooki do `.claude/settings.json` projektu, więc działają te�
 
 AQUA zapisuje też konfigurację narzędzia do granic na podstawie manifestu, dla ESLinta (`eslint-plugin-boundaries`) i Pythona (`import-linter`), więc reguły leżą w jednym miejscu. Zmień manifest i wygeneruj konfigurację jeszcze raz.
 
+## W pętli funkcji
+
+Plan dużej funkcji wskazuje folder funkcji i każdą zależność od innej funkcji. Nowa para funkcji, które mogą ze sobą rozmawiać, trafia do manifestu tylko za twoją zgodą. Implementer umieszcza kod tam, gdzie mówi plan, i sprawdza pliki, których dotknął. Przed zamknięciem funkcji AQUA uruchamia pełne sprawdzenie struktury i sprawdzenie granic dla technologii projektu: w trybie `block` nowe naruszenie zatrzymuje zamknięcie, w trybie `warn` trafia do podsumowania. [Finalize](/pl/docs/stages/finalize) pisze punkt o układzie w `CLAUDE.md` na podstawie manifestu, jako opis tego, do czego służy każda strefa, a nie wykaz folderów.
+
 ## Istniejące projekty
 
 [Adapt](/pl/docs/stages/adapt) nie przenosi twojego kodu. Zapisuje dzisiejszy układ jako stan wyjściowy, a liczą się tylko nowe naruszenia. Stan wyjściowy i manifest zmieniają się tylko za twoją zgodą, a agent nigdy nie luzuje konfiguracji narzędzia do sprawdzania granic po to, żeby kontrola przeszła.

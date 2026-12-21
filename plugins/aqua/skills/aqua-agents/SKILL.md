@@ -94,8 +94,8 @@ has it, `skills`. Replace every placeholder with project facts:
 - the stack and the real commands from `commands` in the state file
 - the skills it must use, by exact name, taken from `toolkit.skills`. Name
   only skills that are installed.
-- the project's paths: source, tests, specs, `DESIGN.md`, and each part's
-  path from `parts` when there are several
+- the project's paths: source, tests, specs, `DESIGN.md`, `.aqua/structure.json`
+  when it exists, and each part's path from `parts` when there are several
 - what it must return, in a fixed shape, so the main session can act on it
 
 If `.claude/agents/<name>.md` already exists and AQUA did not write it, ask
