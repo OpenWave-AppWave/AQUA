@@ -82,7 +82,8 @@ on this machine.
       {
         "id": "", "title": "", "size": "small | large",
         "weight": "T0 | T1 | T2 | T3", "spec": "",
-        "branch": "", "base": "", "screens": []
+        "branch": "", "base": "", "screens": [],
+        "steps": { "planShown": true, "tasksSynced": { "skipped": "<reason, the user's yes>" } }
       }
     ],
     "history": [
@@ -90,7 +91,7 @@ on this machine.
         "id": "", "title": "", "size": "", "weight": "", "spec": "specs/<id>",
         "branch": "", "pr": "",
         "tracker": "", "tests": { "unit": "", "smoke": "", "e2e": "" },
-        "screens": [], "date": ""
+        "screens": [], "steps": {}, "date": ""
       }
     ]
   }
@@ -134,6 +135,15 @@ Notes:
   default branch when `git.landing` is `direct`) and the commit it started
   from, which scopes every diff and review of the feature. A history
   entry's `pr` is the pull request link when one was opened.
+- `steps` on a large item records which steps of the feature loop ran, each as
+  `true` or `{ "skipped": "<reason>" }` when the user said to skip it. Names:
+  `research`, `questions`, `trackerOpen`, `specify`, `planShown`,
+  `tasksSynced`, `securityGate`, `excessReview`, `tests`.
+  `aqua-state.py step <id> <name> [--skip <reason>]` writes them. The plugin's
+  guard holds back edits and commits of the item's branch until `planShown`
+  (and, when `tracker.type` is not `none`, `tasksSynced`) are recorded. The
+  history entry keeps the item's `steps`. An item or entry without them
+  needs no migration: every step then counts as not recorded.
 - `design` exists only when the project is built from a Figma design. Its
   fields, and the local store's `design.files` that hold the file keys, are
   defined in `aqua-figma/references/figma.md`. A project without it needs no

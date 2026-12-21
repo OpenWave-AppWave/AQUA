@@ -71,6 +71,8 @@ Each step has a job:
 7. **Review for excess.** `ponytail-review` runs on the diff, and AQUA removes code, options and abstractions the spec does not require. UI work also gets a design and accessibility review.
 8. **Tests and close.** AQUA checks the result against the acceptance criteria, commits, and summarises what was built and what was deferred.
 
+The loop is enforced, not only described. On the branch of a large feature, the plugin blocks edits to project files and commits of them until the plan has been shown and, with a tracker on, the tasks are synced. The feature's queue item records each step, and the closing summary lists any step that is missing or was skipped.
+
 With a Figma design, the [Figma extension](/docs/stages/figma) builds each UI feature from it: tokens first, then components, then each screen, and the result is compared with the design before the feature closes. With Jira or Trello connected, the [Tracker extension](/docs/stages/tracker) opens an issue when the feature starts and keeps it up to date until it closes.
 
 ## Test cadence

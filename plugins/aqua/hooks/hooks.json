@@ -1,9 +1,9 @@
 {
-  "description": "AQUA's guard: blocks a commit that would take in a secret or data kept in AQUA's local store, scanners run without their privacy flags, and pushes or uploads by AQUA's review and test agents. Acts only in AQUA projects.",
+  "description": "AQUA's guard: blocks a commit that would take in a secret or data kept in AQUA's local store, scanners run without their privacy flags, pushes or uploads by AQUA's review and test agents, and code or commits of a large feature before its plan is shown. Acts only in AQUA projects.",
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit",
         "hooks": [
           {
             "type": "command",

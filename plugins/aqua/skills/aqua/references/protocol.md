@@ -113,6 +113,15 @@ can run a blocked command themselves. With the skills copied by hand there
 is no hook: run `"${CLAUDE_SKILL_DIR}/../aqua/scripts/commit-guard.py" check`
 (from the router, `scripts/commit-guard.py`) before each commit.
 
+The same guard holds back a large feature's code. On the branch of a queue
+item with `size: large`, it blocks edits to project files and commits of
+them until `steps.planShown` is recorded, and `steps.tasksSynced` too when a
+tracker is on. Spec files, `.aqua/` and `.specify/` stay writable. Record a
+step with `aqua-state.py step <id> <name>`, and skip one only with the
+user's yes, as `--skip "<reason>"`. A command line is read as a shell reads
+it, so the words "git commit" inside a quoted message, a heredoc or an
+issue body are not a commit.
+
 ## Secrets
 
 Read `secrets.md` before asking for or touching any credential.

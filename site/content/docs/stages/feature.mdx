@@ -145,13 +145,15 @@ AQUA runs the full Spec Kit flow and does not skip its gates on a large feature:
 6. `speckit-tasks` writes the task list. Each user-facing behaviour gets a test task, and e2e coverage for the feature is part of the list unless the project has no e2e runner yet.
 7. `speckit-analyze` runs before any code is written. Problems it finds are fixed in the spec, plan or tasks, not later in code.
 
-AQUA shows you the plan summary and the task list before it implements anything.
+AQUA shows you the plan summary and the task list before it implements anything, and records that it did.
 
 ### 3.5 Tracker: tasks
 
-If a tracker is on, the tasks in `tasks.md` are synced as child issues.
+If a tracker is on, the tasks in `tasks.md` are synced as child issues, and AQUA records that it did.
 
 ### 3.6 Implement
+
+The plugin does not let code start early. On the branch of a large feature, it blocks edits to project files and commits of them until the plan has been shown and, with a tracker on, the tasks are synced. Spec files and AQUA's own files stay writable. You can tell AQUA to skip a step, and it then records the reason.
 
 In an adapted project, AQUA first runs the [before-checks](#before-checks-in-an-adapted-project). Then it runs `speckit-implement` with Ponytail on and delegates to the project agents where they exist: the implementer for tasks, the designer for UI. With a Figma design, UI tasks are built from it as [Figma](/docs/stages/figma) describes, and checked against it before the feature closes. Tasks run in parallel only when they are marked independent.
 
@@ -190,10 +192,10 @@ Nothing is closed on a red run. AQUA fixes the cause and does not delete, skip o
 
 1. AQUA checks the result against the spec's acceptance criteria and tells you which are met. If code and spec drifted apart, it runs `speckit-converge`.
 2. It makes the final commit and closes [the feature's branch](#the-features-branch). With a pull request, the feature is in review until the pull request is merged.
-3. It updates the state file: the item leaves the queue, and a history entry records the spec path, branch, pull request link, tracker key and test results.
+3. It updates the state file: the item leaves the queue, and a history entry records the spec path, branch, pull request link, tracker key, test results and which steps ran.
 4. Tracker issues move to done or review, with a summary comment.
 5. If the feature introduced a convention, a command or a new part of the architecture, AQUA updates the project's instructions through [Finalize](/docs/stages/finalize).
-6. You get a summary: what was built, test results, security findings and their status, what was deferred, and what is next in the queue.
+6. You get a summary: what was built, test results, security findings and their status, what was deferred, what is next in the queue, and any step of the loop that is missing or was skipped.
 
 ## Before-checks in an adapted project
 

@@ -16,7 +16,16 @@ its root) and blocks:
   or local data, or a host, IP, e-mail or other value kept in the local store;
 - semgrep without --metrics=off and gitleaks without --redact;
 - for the security-reviewer and test-runner agents: pushing, committing,
-  publishing and sending data out.
+  publishing and sending data out;
+- on the branch of a large feature in the queue, any edit to project files and
+  any commit of them until the feature's plan has been shown (and, with a
+  tracker on, its tasks synced): `steps.planShown` and `steps.tasksSynced`
+  in the queue item, set by `aqua-state.py step`. Spec files, `.aqua/` and
+  `.specify/` stay writable.
+
+A commit is recognised by parsing the shell line, so the words "git commit"
+inside a heredoc, a quoted message, an issue body or a JSON value are data and
+never an invocation.
 
 Any error inside the guard lets the call run: the plugin's hook runs in every
 project, and a broken guard must never stop the user's work. The user can
@@ -36,7 +45,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OVERRIDE = ("If this is intended, the user can run the command themselves "
             "(in Claude Code, start it with !).")
 
-COMMIT = re.compile(r"(?:^|[;&|(]\s*|\s)git(?:\s+-[cC]\s+\S+|\s+--\S+)*\s+commit\b")
 ADDS = re.compile(r"\bgit(?:\s+-[cC]\s+\S+)*\s+(add|commit\s+[^;&|]*-[a-zA-Z]*a)\b")
 SCANNER = re.compile(r"(?:^|(?<=[\s;&|(]))(?:\S*/)?(semgrep|gitleaks)(?=\s|$|[;&|)])")
 LOOKUP = re.compile(r"\b(which|type|whereis|hash|man|command\s+-[vV]|brew\s+(?:install|upgrade|info|list)|"
@@ -55,6 +63,11 @@ AGENT_BLOCK = re.compile(
     r"gh\s|curl\s|wget\s|scp\s|ssh\s|rsync\s|nc\s|npm\s+publish|pnpm\s+publish|yarn\s+publish|"
     r"twine\s+upload|docker\s+push)")
 LIMITED_AGENTS = ("security-reviewer", "test-runner")
+EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
+OPEN_PATHS = (".aqua/", ".specify/", "specs/")  # writable before the plan is shown
+SHELLS = ("bash", "sh", "zsh", "dash")
+WRAPPERS = ("env", "command", "sudo", "time", "nohup", "exec", "builtin", "!", "{", "do", "then", "else")
+GIT_VALUE_OPTIONS = ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path")
 
 
 def load(name, file):
@@ -71,6 +84,116 @@ def git(cwd, *args):
     except (OSError, subprocess.TimeoutExpired):
         return None
     return r.stdout if r.returncode == 0 else None
+
+
+# ---- reading a shell line ----------------------------------------------
+
+HEREDOC = re.compile(r"<<(-?)\s*(?:'([^']*)'|\"([^\"]*)\"|\\?([^\s;&|()<>]+))")
+
+
+def split_commands(command):
+    """The commands in a shell line, each as a list of words with quotes taken
+    off. Heredoc bodies and comments are dropped, so text that is only data
+    (an issue body, a JSON value, a commit message) is never read as a command.
+    A command substitution or a backtick starts a command of its own."""
+    cmds, words, buf = [], [], []
+    have = False
+    pending = []  # heredoc delimiters waiting for the next newline
+    i, n = 0, len(command)
+
+    def end_word():
+        nonlocal buf, have
+        if have:
+            words.append("".join(buf))
+        buf, have = [], False
+
+    def end_command():
+        nonlocal words
+        end_word()
+        if words:
+            cmds.append(words)
+        words = []
+
+    while i < n:
+        c = command[i]
+        if c == "\\" and i + 1 < n:
+            if command[i + 1] != "\n":
+                buf.append(command[i + 1])
+                have = True
+            i += 2
+        elif c == "'":
+            j = command.find("'", i + 1)
+            j = n if j < 0 else j
+            buf.append(command[i + 1:j])
+            have = True
+            i = j + 1
+        elif c == '"':
+            j = i + 1
+            while j < n and command[j] != '"':
+                j += 2 if command[j] == "\\" else 1
+            buf.append(re.sub(r'\\(["\\$`])', r"\1", command[i + 1:j]))
+            have = True
+            i = j + 1
+        elif c == "\n":
+            end_command()
+            i += 1
+            while pending:
+                delim, dash = pending.pop(0)
+                while i < n:
+                    j = command.find("\n", i)
+                    j = n if j < 0 else j
+                    line = command[i:j]
+                    i = j + 1
+                    if (line.lstrip("\t") if dash else line) == delim:
+                        break
+        elif c == "<" and command.startswith("<<", i) and not command.startswith("<<<", i) \
+                and HEREDOC.match(command, i):
+            m = HEREDOC.match(command, i)
+            pending.append((m.group(2) or m.group(3) or m.group(4), bool(m.group(1))))
+            end_word()
+            i = m.end()
+        elif c == "#" and not have:
+            j = command.find("\n", i)
+            i = n if j < 0 else j
+        elif c in ";&|()`":
+            end_command()
+            i += 1
+        elif c in " \t":
+            end_word()
+            i += 1
+        else:
+            buf.append(c)
+            have = True
+            i += 1
+    end_command()
+    return cmds
+
+
+def git_commits(command, depth=0):
+    """One entry for each `git commit` the line runs, as the folder given
+    with -C ('' when none). `bash -c '...'` is read too."""
+    found = []
+    for words in split_commands(command):
+        i = 0
+        while i < len(words) and (re.fullmatch(r"[A-Za-z_]\w*=.*", words[i]) or words[i] in WRAPPERS):
+            i += 1
+        if i >= len(words):
+            continue
+        prog = os.path.basename(words[i])
+        if prog in SHELLS and depth < 3:
+            for k in range(i + 1, len(words) - 1):
+                if re.fullmatch(r"-[a-z]*c[a-z]*", words[k]):
+                    found += git_commits(words[k + 1], depth + 1)
+                    break
+        elif prog == "git":
+            j, folder = i + 1, ""
+            while j < len(words) and words[j].startswith("-"):
+                if words[j] == "-C" and j + 1 < len(words):
+                    folder = words[j + 1]
+                j += 2 if words[j] in GIT_VALUE_OPTIONS else 1
+            if j < len(words) and words[j] == "commit":
+                found.append(folder)
+    return found
 
 
 # ---- where a command runs ----------------------------------------------
@@ -229,6 +352,74 @@ def check_commit(root, command, with_untracked):
     return findings
 
 
+# ---- the feature loop's gate -------------------------------------------
+
+def find_project(path):
+    """The nearest folder above path that holds .aqua/state.json, or None."""
+    d = os.path.dirname(path)
+    while True:
+        if os.path.isfile(os.path.join(d, ".aqua", "state.json")):
+            return d
+        up = os.path.dirname(d)
+        if up == d:
+            return None
+        d = up
+
+
+def step_done(value):
+    return value is True or (isinstance(value, dict) and bool(str(value.get("skipped") or "").strip()))
+
+
+def gate_findings(root):
+    """What the large feature on the current branch still lacks before code
+    may be written: its plan shown and, with a tracker on, its tasks synced.
+    Empty when no such feature is being built here."""
+    try:
+        with open(os.path.join(root, ".aqua", "state.json"), encoding="utf-8") as f:
+            state = json.load(f)
+        queue = state["features"]["queue"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+    items = [i for i in queue if isinstance(i, dict) and i.get("size") == "large" and i.get("branch")]
+    if not items:
+        return []
+    branch = (git(root, "rev-parse", "--abbrev-ref", "HEAD") or "").strip()
+    item = next((i for i in items if i["branch"] == branch), None)
+    if item is None:
+        return []
+    steps = item.get("steps") if isinstance(item.get("steps"), dict) else {}
+    tracker = (state.get("tracker") or {}).get("type") not in (None, "", "none")
+    missing = [s for s in ("planShown", "tasksSynced") if (s != "tasksSynced" or tracker) and not step_done(steps.get(s))]
+    if not missing:
+        return []
+    command = "python3 {} step {} <name>".format(os.path.join(HERE, "aqua-state.py"), item.get("id"))
+    return ["the large feature {} has no recorded {}: show the user the plan and the task list{}, then "
+            "record each with `{}`. With the user's yes, skip one with `--skip \"<reason>\"`. Spec files, "
+            ".aqua/ and .specify/ stay writable.".format(
+                item.get("id"), " and ".join(missing), " and sync the tasks to the tracker" if tracker else "", command)]
+
+
+def edit_hook(data):
+    ti = data.get("tool_input") or {}
+    path = str(ti.get("file_path") or ti.get("notebook_path") or "")
+    if not path:
+        return 0
+    path = os.path.normpath(os.path.join(str(data.get("cwd") or os.getcwd()), path))
+    root = find_project(path)
+    rel = os.path.relpath(path, root).replace(os.sep, "/") if root else ""
+    if root is None or rel.startswith("../") or rel.startswith(OPEN_PATHS):
+        return 0
+    return block(gate_findings(root), "AQUA blocked this edit:")
+
+
+def block(reasons, title, advice=""):
+    if not reasons:
+        return 0
+    sys.stderr.write(title + "\n- " + "\n- ".join(reasons[:20]) +
+                     ("\n- and {} more".format(len(reasons) - 20) if len(reasons) > 20 else "") + "\n" + advice + "\n")
+    return 2
+
+
 # ---- the hook ----------------------------------------------------------
 
 def scanner_findings(command):
@@ -253,6 +444,8 @@ def scanner_findings(command):
 
 
 def hook(data):
+    if data.get("tool_name") in EDIT_TOOLS:
+        return edit_hook(data)
     if data.get("tool_name") != "Bash":
         return 0
     command = str((data.get("tool_input") or {}).get("command") or "")
@@ -261,7 +454,7 @@ def hook(data):
     if not command:
         return 0
     reasons = []
-    is_commit = bool(COMMIT.search(command))
+    is_commit = bool(git_commits(command))
     if not (is_commit or SCANNER.search(command)
             or any(agent.endswith(a) for a in LIMITED_AGENTS)):
         return 0
@@ -274,13 +467,15 @@ def hook(data):
     reasons += scanner_findings(command)
     if is_commit and not reasons:
         reasons += ["would commit " + f for f in check_commit(root, command, bool(ADDS.search(command)))]
-    if not reasons:
-        return 0
-    sys.stderr.write("AQUA blocked this command:\n- " + "\n- ".join(reasons[:20]) +
-                     ("\n- and {} more".format(len(reasons) - 20) if len(reasons) > 20 else "") +
-                     "\nFix it without printing any value: unstage the file, move the value to an "
-                     "ignored env file or AQUA's local store, or rewrite the text. " + OVERRIDE + "\n")
-    return 2
+    gate = []
+    if is_commit and not reasons:
+        taken = files_taken_in(root, bool(ADDS.search(command)))
+        if any(not n.startswith(OPEN_PATHS) for n in taken):
+            gate = gate_findings(root)
+    code = block(reasons, "AQUA blocked this command:",
+                 "Fix it without printing any value: unstage the file, move the value to an "
+                 "ignored env file or AQUA's local store, or rewrite the text. " + OVERRIDE)
+    return code or block(gate, "AQUA blocked this commit:")
 
 
 def main(argv):

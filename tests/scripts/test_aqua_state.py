@@ -278,6 +278,44 @@ class LocalStore(unittest.TestCase):
             self.r.git("worktree", "remove", "--force", wt)
 
 
+class Steps(unittest.TestCase):
+    def setUp(self):
+        s = v2()
+        s["features"] = {"largeSinceE2E": 0, "history": [], "queue": [
+            {"id": "export", "title": "Export", "size": "large", "branch": "feat/export"},
+            {"id": "other", "title": "Other", "size": "small"}]}
+        self.repo = Repo(s)
+
+    def tearDown(self):
+        self.repo.close()
+
+    def item(self, i=0):
+        return self.repo.state()["features"]["queue"][i]
+
+    def test_records_a_step_and_keeps_the_rest(self):
+        self.repo.run("step", "export", "planShown")
+        self.assertEqual(self.item()["steps"], {"planShown": True})
+        self.repo.run("step", "export", "tasksSynced", "--skip", "no tracker on this project")
+        self.assertEqual(self.item()["steps"]["tasksSynced"], {"skipped": "no tracker on this project"})
+        self.assertEqual(self.item()["branch"], "feat/export")
+        self.assertNotIn("steps", self.item(1))
+        self.assertEqual(list(self.repo.state())[0], "version")
+
+    def test_refuses_what_it_cannot_record(self):
+        for args in (["nope", "planShown"], ["export", "nope"], ["export"], ["export", "planShown", "--skip"]):
+            with self.subTest(args=args):
+                r = self.repo.run("step", *args, ok=False)
+                self.assertEqual(r.returncode, 1)
+        self.assertNotIn("steps", self.item())
+
+    def test_needs_a_version_2_state(self):
+        old = Repo(V1)
+        try:
+            self.assertEqual(old.run("step", "export", "planShown", ok=False).returncode, 1)
+        finally:
+            old.close()
+
+
 class PreGit(unittest.TestCase):
     def test_store_moves_into_git_after_init(self):
         r = Repo(v2(), git=False)
