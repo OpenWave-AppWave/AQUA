@@ -251,6 +251,35 @@ a client. One row per difference between the design and the product:
 - Names of approvers stay in the file only if the user agrees; otherwise
   write "the client" and keep the name in the local store.
 
+## Migrating an existing pipeline
+
+A project that already pulls from Figma with its own scripts (found by
+`aqua-state.py legacy`, or by `aqua-adapt`'s Cleanup plan) moves to this
+extension without losing what it has. Do it as its own step, after the
+Cleanup plan is approved, and ask before each file goes:
+
+1. Run Setup. The project's own token stays where it is until the user
+   says otherwise; AQUA uses `FIGMA_TOKEN` or its own token file.
+2. `figma.py fetch` and `figma.py model`. The model replaces any stored
+   tree. A raw Figma file committed to the repository goes through the
+   Cleanup plan, since `.git/aqua/figma` keeps it locally.
+3. Scripts that still need the downloaded file read it from
+   `figma.py path <id>` (or `--screens`), and keep no copy. Show the user
+   each script that called Figma's API itself, and offer to delete it,
+   rewrite it to use `path`, or keep it with a reason (KEEP in the Cleanup
+   plan).
+4. An existing register of differences between design and product comes in
+   with `figma.py deviations import <file>`. It numbers the rows after the
+   ones already in `design/deviations.md`, maps the columns and statuses to
+   this extension's, and skips rows already there. Read the result with the
+   user: a status it could not read is `proposed`.
+5. Write `DESIGN.md` from the project's theme and the model, so it
+   describes what the project really uses. Run `figma.py check-tokens
+   <theme files>` first. Never change the theme to make it pass: a value
+   that differs is a `design` deviation or a question. End `DESIGN.md` with
+   the line `Tokens from Figma version <version>` from the model, so the
+   next UI feature finds the tokens already in place.
+
 ## Status and off
 
 `status` prints `figma.py budget`, the model's file version and date, open

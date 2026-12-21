@@ -81,6 +81,14 @@ Gdy produkt musi różnić się od projektu, na przykład dlatego, że tekst by�
 
 Przed zamknięciem funkcji AQUA pokazuje jej nowe odstępstwa. Akceptujesz je albo mówisz, że idą do klienta. Czekanie na klienta nigdy nie blokuje funkcji: funkcja się zamyka, odstępstwa zostają w statusie `proposed`, AQUA wymienia je w każdym podsumowaniu, a w kolejce pojawia się małe zadanie, żeby je rozstrzygnąć. Gdy klient odpowie, powiedz to AQUA, na przykład `/aqua:aqua-figma accept 3 by Anna`.
 
+## Przejście z własnej obsługi Figmy
+
+Jeśli projekt już pobiera dane z Figmy własnymi skryptami, AQUA znajduje je przy dopasowaniu i przenosi, niczego nie gubiąc. Przed usunięciem każdego pliku pyta.
+
+- Pobrany projekt leży w `.git/aqua/figma`. Skrypt, który go jeszcze potrzebuje, bierze ścieżkę z `figma.py path`, więc w repozytorium nie zostaje żadna kopia.
+- Rejestr różnic, który już prowadzisz, wchodzi przez `figma.py deviations import <plik>`. AQUA przypisuje kolumny i statusy do własnych, numeruje wiersze po tych, które już są w `design/deviations.md`, i pomija te, które już tam są. Status, którego nie umie odczytać, dostaje `proposed`, a wynik czytacie razem.
+- `DESIGN.md` powstaje z twojego motywu i projektu i kończy się linią `Tokens from Figma version <wersja>`, dzięki czemu następna funkcja z interfejsem od razu znajduje tokeny. Motyw nigdy nie jest zmieniany po to, żeby sprawdzenie przeszło.
+
 ## Limity
 
 Figma ogranicza, jak często można korzystać z jej plików i serwera MCP, zależnie od planu i rodzaju miejsca w zespole. AQUA trzyma się daleko poniżej limitów miejsc Dev i Full. Miejsce View albo Collab dostaje tylko kilka zapytań miesięcznie, więc projekt czytaj z miejsca Dev albo Full. AQUA poznaje twoje miejsce z serwera MCP albo raz pyta, czy możesz edytować plik. Przy View albo Collab trzyma się limitu 5 pobrań i obrazów ekranów oraz 18 wywołań MCP w ciągu 30 dni. Sprawdzenie, czy plik się zmienił, się do niego nie liczy. Limity, których AQUA się trzyma, razem ze źródłami, są w [opisie rozszerzenia](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-figma/references/figma.md).
