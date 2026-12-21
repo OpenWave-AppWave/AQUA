@@ -371,6 +371,11 @@ def check_commit(root, command, with_untracked):
                 else state_mod.private_fields(state)
             if bad:
                 findings.append(".aqua/state.json: holds {} (local store only)".format(", ".join(bad)))
+            if state.get("version") == state_mod.STATE_VERSION:
+                problems = state_mod.schema_problems(state)
+                if problems:
+                    findings.append(".aqua/state.json: outside the schema ({}); run aqua-state.py tidy".format(
+                        "; ".join(problems[:5])))
             remote = str((state.get("git") or {}).get("remote") or "")
             if "://" in remote or "@" in remote:
                 findings.append(".aqua/state.json: git.remote is a URL; record the remote's name")

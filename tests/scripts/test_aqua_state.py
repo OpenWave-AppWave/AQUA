@@ -316,6 +316,108 @@ class Steps(unittest.TestCase):
             old.close()
 
 
+class Alerts(unittest.TestCase):
+    """What preflight tells about a project an earlier setup left behind."""
+
+    def setUp(self):
+        self.r = Repo(v2())
+        self.r.git("add", ".")
+        self.r.git("commit", "-q", "-m", "init")
+
+    def tearDown(self):
+        self.r.close()
+
+    def write(self, rel, text):
+        path = os.path.join(self.r.dir, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as f:
+            f.write(text)
+
+    def preflight(self):
+        return self.r.run("preflight").stdout
+
+    def test_a_clean_state_raises_no_schema_alert(self):
+        self.assertNotIn("ALERT schema", self.preflight())
+
+    def test_keys_outside_the_schema_are_named_and_tidied_away(self):
+        s = self.r.state()
+        s["securityNotes"] = ["sequential invoice ids can be enumerated"]
+        s["decisions"].append({"stage": "feature", "question": "q", "answer": "a", "date": "x", "notes": "n"})
+        s["features"] = {"queue": [], "history": [{"id": "a", "title": "A", "note": "private words"}]}
+        self.r.write_state(s)
+        out = self.preflight()
+        self.assertIn("ALERT schema", out)
+        for name in ("securityNotes", "decisions[", "features.history[0].note"):
+            self.assertIn(name, out)
+        self.assertNotIn("private words", out)
+        self.assertNotIn("sequential invoice", out)
+        self.r.run("tidy")
+        after = self.r.state()
+        self.assertNotIn("securityNotes", after)
+        self.assertNotIn("note", after["features"]["history"][0])
+        self.assertNotIn("ALERT schema", self.preflight())
+        unmapped = self.r.local()["unmapped"]
+        self.assertEqual(unmapped["features.history[0].note"], "private words")
+        self.assertEqual(unmapped["securityNotes"], ["sequential invoice ids can be enumerated"])
+
+    def test_a_section_of_the_wrong_type_is_named(self):
+        s = self.r.state()
+        s["stages"] = ["adapt"]
+        self.r.write_state(s)
+        self.assertIn("stages must be an object", self.preflight())
+
+    def test_the_migration_keeps_unknown_keys_in_the_local_store(self):
+        old = Repo(V1 | {"securityNotes": ["note"], "history": ["x"]})
+        try:
+            old.run("preflight")
+            self.assertEqual(old.local()["unmapped"]["securityNotes"], ["note"])
+            self.assertNotIn("securityNotes", old.state())
+            self.assertNotIn("ALERT schema", old.run("preflight").stdout)
+        finally:
+            old.close()
+
+    def test_open_user_steps_come_back_on_every_preflight(self):
+        self.r.run("local", "add", "forUser", '"Rotate the key committed in config/legacy.env"')
+        for _ in range(2):
+            out = self.preflight()
+            self.assertIn("ALERT forUser: 1 step(s)", out)
+            self.assertNotIn("legacy.env", out)
+        self.r.run("local", "set", "forUser", "[]")
+        self.assertNotIn("ALERT forUser", self.preflight())
+
+    def test_an_older_plugin_than_this_clone_last_ran_is_reported(self):
+        self.assertNotIn("ALERT version", self.preflight())
+        plugin = self.r.local()["plugin"]["version"]
+        self.r.run("local", "set", "plugin.version", '"99.0.0"')
+        out = self.preflight()
+        self.assertIn("ALERT version: AQUA {} is running, but this clone last ran 99.0.0".format(plugin), out)
+        self.r.run("local", "set", "plugin.version", '"0.0.1"')
+        self.assertNotIn("ALERT version", self.preflight())
+        self.assertEqual(self.r.local()["plugin"]["version"], plugin)
+
+    def test_traces_of_an_earlier_setup_are_counted_not_shown(self):
+        self.write("CLAUDE.md", "Read `.claude/skills/night-mode/SKILL.md` and `docs/old-flow.md`. See `.aqua/AQUA.md`.\n")
+        self.write(".aqua/AQUA.md", "Team rules.\n")
+        self.write("scripts/figma-sync.js", "fetch('https://api.figma.com/v1/files/abc')\n")
+        self.write("design/file.json", '{"document":{"id":"0:0","type":"DOCUMENT","children":[]}}')
+        self.r.git("add", ".")
+        self.r.git("commit", "-q", "-m", "legacy")
+        self.r.git("branch", "old-work")
+        out = self.preflight()
+        self.assertIn("ALERT legacy", out)
+        self.assertIn("2 reference(s) to missing files", out)
+        self.assertIn("1 file(s) that call Figma's API", out)
+        self.assertIn("1 raw Figma file(s)", out)
+        self.assertIn("1 branch(es) already merged", out)
+        self.assertNotIn("night-mode", out)
+
+    def test_a_tidy_project_has_no_legacy_alert(self):
+        self.write("CLAUDE.md", "See `.aqua/state.json`.\n")
+        self.r.git("add", ".")
+        self.r.git("commit", "-q", "-m", "docs")
+        self.assertNotIn("ALERT legacy", self.preflight())
+
+
 class PreGit(unittest.TestCase):
     def test_store_moves_into_git_after_init(self):
         r = Repo(v2(), git=False)

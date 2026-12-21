@@ -152,6 +152,10 @@ Gdy potrzebna jest twoja odpowiedź, linia zaczyna się od `ASK` albo `ALERT`. A
 | `ASK permission` | W starym pliku stanu była zgoda. | Pyta, czy włączyć ją znowu. |
 | `ALERT state` | Commitowany plik stanu zawiera zgody albo dane lokalne. | Wymienia pola, pomija je i proponuje ich usunięcie. |
 | `ALERT visibility` | Repozytorium było prywatne, a teraz jest publiczne albo nieznane. | Wymienia commity z danymi sprzed wersji 2. |
+| `ALERT schema` | W pliku stanu są klucze spoza schematu albo sekcja złego typu. | Wymienia je i proponuje `aqua-state.py tidy`, który przenosi nieznane klucze do magazynu lokalnego. Strażnik commitów blokuje plik, dopóki nie zostanie naprawiony. |
+| `ALERT legacy` | Wcześniejszy setup zostawił ślady: odwołania do nieistniejących plików, własnego klienta Figmy, surowe pliki Figmy, scalone gałęzie. | Podaje tylko liczby i proponuje plan sprzątania z [etapu Adapt](/pl/docs/stages/adapt). Niczego nie usuwa, zanim go nie zobaczysz. |
+| `ALERT forUser` | Czeka krok, który możesz wykonać tylko ty, np. wymiana klucza. | Przypomina o nim przy każdym preflight. Adapt nie jest skończony, dopóki któryś został. |
+| `ALERT version` | Działa starsza wtyczka niż ta, którą ta kopia uruchomiła ostatnio. | Mówi, żeby zaktualizować wtyczkę i zrestartować Claude Code. |
 
 Przy `/aqua status` AQUA tylko wypisuje te linie.
 
