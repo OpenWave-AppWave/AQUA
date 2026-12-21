@@ -2,7 +2,11 @@
 """AQUA's placement checker: does the code live where .aqua/structure.json
 says it may?
 
-Usage: python3 structure-check.py [--root DIR] <command> [args]
+Usage: python3 structure-check.py [--root DIR] [--manifest FILE] <command> [args]
+
+--manifest FILE reads the rules from a draft manifest outside the project, so
+a proposal can be counted without writing anything into it (files, full,
+manifest and config work; baseline does not).
 
   files PATH...   Check the given files (the fast mode for editor hooks).
   full            Check every source file of the project, and every feature
@@ -14,6 +18,11 @@ Usage: python3 structure-check.py [--root DIR] <command> [args]
                   violation the agent just made. It refuses to replace a
                   baseline that exists; the user re-records it with --force.
   manifest        Check the manifest itself and print what is wrong.
+  scan            Read only, works without a manifest: where the source
+                  lives, how each top-level folder is named (by role or by
+                  feature) and which framework it looks like. aqua-adapt
+                  starts from it to propose a manifest. Prints counts and
+                  folder names, never contents.
   config TOOL     Print the boundary tool's config for the manifest, so the
                   rules live in one place. TOOL is eslint (the config of
                   eslint-plugin-boundaries) or importlinter (the contracts
@@ -115,8 +124,8 @@ def find_root(start):
         d = parent
 
 
-def load_manifest(root):
-    path = os.path.join(root, MANIFEST)
+def load_manifest(root, draft=None):
+    path = draft or os.path.join(root, MANIFEST)
     try:
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
@@ -447,6 +456,70 @@ def config_importlinter(manifest):
 CONFIGS = {"eslint": config_eslint, "importlinter": config_importlinter}
 
 
+LAYER_NAMES = {"controllers", "controller", "models", "model", "views", "view", "services", "service", "components",
+               "hooks", "utils", "util", "helpers", "helper", "repositories", "repository", "routes", "handlers",
+               "middleware", "middlewares", "entities", "dto", "dtos", "lib", "types", "store", "stores", "reducers",
+               "actions", "pages", "templates", "serializers", "schemas", "mappers", "validators"}
+FRAMEWORKS = [("package.json", "next", "Next.js", "src/app or app"), ("package.json", "@nestjs/core", "NestJS", "one module per feature"),
+              ("package.json", "react", "React", ""), ("package.json", "vue", "Vue", ""), ("package.json", "svelte", "Svelte", ""),
+              ("package.json", "express", "Express", ""), ("manage.py", "", "Django", "project package and urls.py"),
+              ("go.mod", "", "Go", "cmd/<app>"), ("Gemfile", "rails", "Rails", "config and thin controllers"),
+              ("pom.xml", "", "Maven (Java)", ""), ("build.gradle", "", "Gradle (Java or Kotlin)", ""),
+              ("build.gradle.kts", "", "Gradle (Java or Kotlin)", ""), ("Cargo.toml", "", "Rust", ""),
+              ("composer.json", "", "PHP", "")]
+
+
+def cmd_scan(root):
+    files = source_files(root)
+    if not files:
+        print("scan: no source files")
+        return 0
+    marker_dirs = {"src", "app", "lib", "api", "server", "backend", "frontend", "web", "client", "packages", "apps", "services"}
+    by_dir = {}
+    for n in files:
+        parts = n.split("/")
+        by_dir.setdefault(parts[0] if len(parts) > 1 else ".", []).append(parts[1:] if len(parts) > 1 else parts)
+    roots = []
+    for top, rest in sorted(by_dir.items()):
+        if top == "." or top in ("tests", "test", "spec", "scripts", "docs", "e2e", "migrations"):
+            continue
+        children = {}
+        for parts in rest:
+            if len(parts) > 1:
+                children[parts[0]] = children.get(parts[0], 0) + 1
+        roots.append((top, len(rest), children))
+    print("source files: {}".format(len(files)))
+    layered = False
+    for top, count, children in roots:
+        names = sorted(children, key=lambda k: (-children[k], k))
+        by_role = [n for n in children if n.lower() in LAYER_NAMES]
+        by_feature = [n for n in children if n.lower() not in LAYER_NAMES]
+        kind = "by role" if len(by_role) > len(by_feature) else ("by feature" if by_feature and not by_role else "mixed")
+        if top in marker_dirs and kind == "by role":
+            layered = True
+        print("folder {}: {} files, folders {} ({})".format(
+            top, count, ", ".join("{} {}".format(n, children[n]) for n in names[:8]) or "none", kind))
+    loose = sorted(p[0] for p in by_dir.get(".", []))
+    if loose:
+        print("loose files in the project root: {}".format(", ".join(loose[:8]) + (" ..." if len(loose) > 8 else "")))
+    seen = set()
+    for fname, needle, label, entry in FRAMEWORKS:
+        path = os.path.join(root, fname)
+        if label in seen or not os.path.exists(path):
+            continue
+        try:
+            with open(path, encoding="utf-8", errors="replace") as f:
+                text = f.read(400_000)
+        except OSError:
+            continue
+        if not needle or re.search(r'["\']' + re.escape(needle) + r'["\']', text):
+            seen.add(label)
+            print("framework: {} ({}){}".format(label, fname, ", entry zone: " + entry if entry else ""))
+    print("layout: {}".format("organised by role, so existing code will not match; the baseline records it" if layered
+                              else "no role-named folders at the top of a source root"))
+    return 0
+
+
 def source_files(root):
     names = None
     r = subprocess.run(["git", "-C", root, "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
@@ -485,18 +558,34 @@ def report(rules, violations, show_known=False):
 
 
 def run(argv):
-    root_arg = None
-    if argv[:1] == ["--root"] and len(argv) > 1:
-        root_arg, argv = argv[1], argv[2:]
+    root_arg, draft = None, None
+    while len(argv) > 1 and argv[0] in ("--root", "--manifest"):
+        if argv[0] == "--root":
+            root_arg = argv[1]
+        else:
+            draft = os.path.abspath(argv[1])
+        argv = argv[2:]
     if not argv or argv[0] in ("-h", "--help"):
         print(__doc__.strip())
         return 0
     cmd, args = argv[0], argv[1:]
-    root = find_root(root_arg or os.getcwd())
+    if cmd == "scan":
+        top = subprocess.run(["git", "-C", root_arg or os.getcwd(), "rev-parse", "--show-toplevel"],
+                             capture_output=True, text=True)
+        return cmd_scan(top.stdout.strip() if top.returncode == 0 else os.path.abspath(root_arg or os.getcwd()))
+    if draft:
+        top = subprocess.run(["git", "-C", root_arg or os.getcwd(), "rev-parse", "--show-toplevel"],
+                             capture_output=True, text=True)
+        root = top.stdout.strip() if top.returncode == 0 else os.path.abspath(root_arg or os.getcwd())
+        if cmd == "baseline":
+            print("structure: baseline records into the project; leave --manifest out", file=sys.stderr)
+            return 1
+    else:
+        root = find_root(root_arg or os.getcwd())
     if root is None:
         return 0
     try:
-        manifest = load_manifest(root)
+        manifest = load_manifest(root, draft)
     except Problem as e:
         note("{}; skipping the check".format(e))
         return 0
@@ -545,7 +634,7 @@ def run(argv):
             f.write("\n")
         print("baseline: {} violation(s) recorded in {}".format(len(items), os.path.relpath(path, root)))
         return 0
-    print("usage: structure-check.py [--root DIR] files PATH... | full | baseline [--force] | manifest | config TOOL",
+    print("usage: structure-check.py [--root DIR] files PATH... | full | baseline [--force] | manifest | config TOOL | scan",
           file=sys.stderr)
     return 1
 

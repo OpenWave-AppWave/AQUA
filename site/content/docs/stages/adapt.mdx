@@ -153,6 +153,14 @@ Each item gets a decision: **keep** it, with what uses it, **rewrite** it, or **
 
 After your yes, AQUA tags the default branch `archive/pre-aqua-<date>`, so every removal can be undone, and does the cleanup in its own commit on `aqua/adapt`. Adapt is not done until eight checks pass: the instructions describe only the AQUA process, everything the plugin does exists once, the state has no unknown keys and no local data, process documents are generated and not written by hand, no old marker is left in the code, branches are only the production, integration and work-in-progress ones, every team rule is recorded before its source is gone, and the toolkit and agents agree with your decisions. A step only you can take, such as rotating a key, stays on your list, and preflight reminds you of it each time.
 
+## Structure
+
+Adapt brings [the structure rules](/docs/concepts/structure) in without moving a line of your code. It reads how the project is laid out (by role, such as `controllers/` and `models/`, or by feature), picks the nearest profile, and adds a Structure part to the Change plan: the manifest `.aqua/structure.json`, a baseline of the files that do not match, and the project's hooks. A project with several parts, such as a Python API and a TypeScript front end, gets one root for each, with its own rules.
+
+Three promises are in the plan: no source file moves, the checks start in `warn` mode, and the manifest and its baseline change only with your yes. The baseline records where things are today, so only new violations count. The baseline shrinks as people touch old code; moving a feature into the standard layout is an ordinary queued feature, never part of Adapt.
+
+A boundary tool that checks imports adds a development dependency, so it has its own question. On a no, the placement rules alone apply, and the summary says so.
+
 ## What it writes
 
 All of AQUA's files go on the branch `aqua/adapt`, made in a second worktree, `<temp folder>/adapt`, from the default branch. The branch touches only:

@@ -8,13 +8,15 @@ description: >
 allowed-tools:
   - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/aqua-state.py" *)
   - Bash("${CLAUDE_SKILL_DIR}/../aqua-figma/scripts/figma.py" *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/structure-check.py" *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/structure-guard.py" *)
 ---
 
 # AQUA stage 3: init and cold start
 
-First read `../aqua/references/protocol.md`, `../aqua/references/testing.md`
-and `../aqua/references/security-stack.md` (relative to this skill's
-directory), then `.aqua/state.json`.
+First read `../aqua/references/protocol.md`, `../aqua/references/testing.md`,
+`../aqua/references/security-stack.md` and `../aqua/references/structure.md`
+(relative to this skill's directory), then `.aqua/state.json`.
 
 This stage creates new projects only. If the state has `adapt`, stop and
 hand over to `aqua-adapt`. Code that was here before discover ran is the
@@ -26,9 +28,11 @@ Show the proposed stack from stage 1 next to the deployment decisions from
 stage 2. Re-check each layer against the deployment target and look up the
 current stable versions. Call out anything that should change and why, then
 ask the user to confirm or change the final stack: versions, package manager,
-repo layout (single app or monorepo), and anything still open. With a user
-who is not technical (`local.technical` is `false`), decide these yourself
-and say the result in one plain line instead. Set `stack.status` to `final`.
+repo layout (single app or monorepo), the structure profile from `structure.md`
+(one per app or package), and anything still open. With a user who is not
+technical (`local.technical` is `false`), decide these yourself and say the
+result in one plain line instead. Record the profile in `decisions` with its
+reason. Set `stack.status` to `final`.
 
 ## 2. Initialise the repository
 
@@ -57,19 +61,33 @@ ask before touching anything.
    base image), `.dockerignore`, `compose.yaml` with the backing services,
    health check, and the CI pipeline or platform config for the chosen target.
    If Docker was declined, write the config for the chosen path instead.
-5. **Spec Kit.** Set it up as `../aqua/references/speckit.md` describes,
+5. **Structure.** After the scaffold, and before any feature code, as
+   `structure.md` says: map the generator's layout onto the profile (the
+   framework's own entry zone stays as generated), create the zones as
+   folders with one README line each, and one feature folder with an entry
+   file for each capability recorded in discover's "Main capabilities"
+   decision. Write `.aqua/structure.json` in `warn` mode and check it with
+   `structure-check.py manifest`. Run `structure-guard.py install` and
+   commit the files it writes. For the stack's boundary tool, look up its
+   current release and maintenance, pin an exact version, add it, generate
+   its config with `structure-check.py config <tool>`, record the command
+   as `commands.boundaries`, and add the placement check and that command to
+   CI. A stack with no tool in the reference gets placement rules only: say
+   so in the summary. Do not ask a user who is not technical about any of it.
+6. **Spec Kit.** Set it up as `../aqua/references/speckit.md` describes,
    including the constitution for a new project.
-6. **Ponytail.** Check whether the `ponytail` skill is available in this
+7. **Ponytail.** Check whether the `ponytail` skill is available in this
    session. If not, ask the user to install it from the original source,
    `DietrichGebert/ponytail` (`/plugin marketplace add DietrichGebert/ponytail`
    then `/plugin install ponytail@ponytail`), or copy its `AGENTS.md` into the
    project as the fallback. Do not continue to the feature loop without one
    of the two.
-7. For UI projects, set up the design system as described in
+8. For UI projects, set up the design system as described in
    `../aqua/references/design-stack.md` once the toolkit stage has confirmed
    the design skills. Leave a `DESIGN.md` placeholder until then.
-8. Fill `commands` in the state file with the exact commands for install,
-   dev, build, lint, typecheck, unit, smoke and e2e, show them to the user,
+9. Fill `commands` in the state file with the exact commands for install,
+   dev, build, lint, typecheck, unit, smoke, e2e and, when there is one,
+   boundaries, show them to the user,
    and run `aqua-state.py trust` (see `state.md`).
 
 ## 3. Cold start
@@ -85,7 +103,12 @@ Prove the project works from nothing, the way a new machine would see it:
    response, including one round trip to the database if there is one.
 5. Run the unit tests, then write the first **smoke test** from what was just
    checked by hand, and run it.
-6. Stop everything and confirm it shuts down cleanly.
+6. Prove the structure rules fire. Add a deliberate violation: a file in a
+   folder the manifest does not declare and, with a boundary tool, one
+   feature importing another's internals. Confirm `structure-check.py full`
+   and the boundary command both fail on it, then remove it and confirm they
+   pass again. Never leave it behind.
+7. Stop everything and confirm it shuts down cleanly.
 
 Show the result of each step. If any step fails, fix the cause and run the
 cold start again from step 1. The stage is not done until one uninterrupted

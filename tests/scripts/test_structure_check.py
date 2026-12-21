@@ -262,6 +262,68 @@ class FailOpen(Base):
         self.assertEqual(os.listdir(copy.name), ["structure-check.py"])
 
 
+class Draft(Base):
+    def test_a_draft_manifest_is_counted_without_writing_into_the_project(self):
+        p = Project(None, git=True)
+        self.addCleanup(p.close)
+        p.write("src/controllers/a.ts")
+        p.write("src/features/cart/index.ts")
+        outside = tempfile.TemporaryDirectory()
+        self.addCleanup(outside.cleanup)
+        draft = os.path.join(outside.name, "draft.json")
+        with open(draft, "w") as f:
+            json.dump(manifest(), f)
+        r = p.run("--manifest", draft, "full")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("R1 src/controllers/a.ts", r.stdout)
+        self.assertEqual(sorted(os.listdir(os.path.join(p.dir))), [".git", "src"])
+        self.assertEqual(p.run("--manifest", draft, "baseline").returncode, 1)
+        self.assertEqual(sorted(os.listdir(p.dir)), [".git", "src"])
+        self.assertIn("manifest: ok", p.run("--manifest", draft, "manifest").stdout)
+
+    def test_a_missing_draft_is_skipped_with_a_note(self):
+        p = Project(None, git=True)
+        self.addCleanup(p.close)
+        r = p.run("--manifest", "/nonexistent/draft.json", "full")
+        self.assertEqual((r.returncode, r.stdout), (0, ""))
+        self.assertIn("skipping the check", r.stderr)
+
+
+class Scan(Base):
+    def test_scan_reads_a_layered_project_without_a_manifest(self):
+        p = Project(None, git=True)
+        self.addCleanup(p.close)
+        for f in ("src/controllers/a.ts", "src/models/b.ts", "src/utils/c.ts", "src/app/page.ts", "main.ts", "tests/t.ts"):
+            p.write(f)
+        p.write("package.json", '{"dependencies": {"next": "15.0.0", "preact": "1"}}')
+        r = p.run("scan")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("source files: 6", r.stdout)
+        self.assertIn("folder src: 4 files", r.stdout)
+        self.assertIn("(by role)", r.stdout)
+        self.assertIn("loose files in the project root: main.ts", r.stdout)
+        self.assertIn("framework: Next.js (package.json), entry zone: src/app or app", r.stdout)
+        self.assertNotIn("framework: React", r.stdout)
+        self.assertIn("organised by role", r.stdout)
+        self.assertNotIn("folder tests", r.stdout)
+
+    def test_scan_names_a_feature_layout_and_never_prints_contents(self):
+        p = Project(None, git=True)
+        self.addCleanup(p.close)
+        p.write("src/orders/index.ts", "SECRET_VALUE")
+        p.write("src/billing/index.ts", "SECRET_VALUE")
+        p.write("manage.py")
+        out = p.run("scan").stdout
+        self.assertIn("(by feature)", out)
+        self.assertIn("framework: Django (manage.py)", out)
+        self.assertNotIn("SECRET_VALUE", out)
+
+    def test_scan_of_an_empty_project(self):
+        p = Project(None, git=True)
+        self.addCleanup(p.close)
+        self.assertIn("no source files", p.run("scan").stdout)
+
+
 class Speed(Base):
     def test_files_mode_is_fast_on_a_large_tree(self):
         p = self.project()

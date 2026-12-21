@@ -22,9 +22,13 @@ it for itself):
   revoke            End it now.
 
 Setup use (a stage runs it, once per project and again after a plugin update):
-  install           Copy structure-guard.py and structure-check.py to
+  install [--local] Copy structure-guard.py and structure-check.py to
                     .aqua/hooks/ and add the three hooks to
-                    .claude/settings.json, keeping every other key.
+                    .claude/settings.json, keeping every other key. With
+                    --local the hooks go to .claude/settings.local.json,
+                    which git ignores, for a project only one person uses.
+  Put `--root DIR` before any word to work in another folder, such as the
+  copy aqua-adapt works in.
 
 Every error of its own lets the call run (exit 0). Nothing happens without
 .aqua/structure.json. Python 3 standard library only.
@@ -211,7 +215,7 @@ def ours(group):
     return any("structure-guard.py" in (h.get("command") or "") for h in (group.get("hooks") or []) if isinstance(h, dict))
 
 
-def install(root):
+def install(root, local=False):
     for name in SCRIPTS:
         if not os.path.exists(os.path.join(HERE, name)):
             print("structure-guard: {} is missing next to the guard".format(name), file=sys.stderr)
@@ -222,7 +226,8 @@ def install(root):
         if os.path.realpath(os.path.join(HERE, name)) != os.path.realpath(os.path.join(dest, name)):
             shutil.copyfile(os.path.join(HERE, name), os.path.join(dest, name))
         os.chmod(os.path.join(dest, name), 0o755)
-    path = os.path.join(root, ".claude", "settings.json")
+    path = os.path.join(root, ".claude", "settings.local.json" if local else "settings.json")
+    name = os.path.basename(path)
     try:
         with open(path, encoding="utf-8") as f:
             settings = json.load(f)
@@ -231,12 +236,12 @@ def install(root):
     except FileNotFoundError:
         settings = {}
     except (OSError, ValueError) as e:
-        print("structure-guard: .claude/settings.json is not valid JSON ({}); fix it and run install again".format(e),
+        print("structure-guard: .claude/{} is not valid JSON ({}); fix it and run install again".format(name, e),
               file=sys.stderr)
         return 1
     hooks = settings.setdefault("hooks", {})
     if not isinstance(hooks, dict):
-        print("structure-guard: `hooks` in .claude/settings.json is not an object", file=sys.stderr)
+        print("structure-guard: `hooks` in .claude/{} is not an object".format(name), file=sys.stderr)
         return 1
     for event, spec in hook_entries().items():
         current = hooks.get(event)
@@ -249,13 +254,13 @@ def install(root):
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(settings, f, indent=2, ensure_ascii=False)
         f.write("\n")
-    print("installed: {} and {} in {}, hooks in .claude/settings.json".format(SCRIPTS[0], SCRIPTS[1], HOOK_DIR))
+    print("installed: {} and {} in {}, hooks in .claude/{}".format(SCRIPTS[0], SCRIPTS[1], HOOK_DIR, name))
     return 0
 
 
-def project_root():
+def project_root(start=None):
     check = load_checker()
-    root = check.find_root(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+    root = check.find_root(start or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
     return check, root
 
 
@@ -263,6 +268,9 @@ def main(argv):
     if not argv or argv[0] in ("-h", "--help"):
         print(__doc__.strip())
         return 0
+    start = None
+    if argv[0] == "--root" and len(argv) > 2:
+        start, argv = os.path.abspath(argv[1]), argv[2:]
     word = argv[0]
     if word in ("pre", "post", "stop"):
         try:
@@ -271,11 +279,15 @@ def main(argv):
         except Exception as e:  # fail open: a guard bug must never stop the agent
             print("structure-guard: internal error ({}: {}); not checking".format(type(e).__name__, e), file=sys.stderr)
             return 0
-    check, root = project_root()
+    check, root = project_root(start)
     if word == "install":
-        top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, cwd=os.getcwd())
-        base = root or (top.stdout.strip() if top.returncode == 0 else os.getcwd())
-        return install(base)
+        extra = [a for a in argv[1:] if a != "--local"]
+        if extra:
+            print("usage: structure-guard.py [--root DIR] install [--local]", file=sys.stderr)
+            return 1
+        top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, cwd=start or os.getcwd())
+        base = root or (top.stdout.strip() if top.returncode == 0 else start or os.getcwd())
+        return install(base, "--local" in argv[1:])
     if root is None:
         print("structure-guard: no .aqua/structure.json here", file=sys.stderr)
         return 1
@@ -299,7 +311,8 @@ def main(argv):
             pass
         print("revoked")
         return 0
-    print("usage: structure-guard.py pre | post | stop | allow [MINUTES] | revoke | install", file=sys.stderr)
+    print("usage: structure-guard.py [--root DIR] pre | post | stop | allow [MINUTES] | revoke | install [--local]",
+          file=sys.stderr)
     return 1
 
 

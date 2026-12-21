@@ -50,7 +50,8 @@ Then:
 
 As its own message. One line per part, the checks with
 their status and, for known failures, what fails; the keys `checkEnv`
-blanks (or that none are); what was added; the queue; `local.forUser`.
+blanks (or that none are); what was added; the structure line
+(`structure-adapt.md`); the queue; `local.forUser`.
 It ends with:
 
 - **Undo**, as the exact commands for this run, naming exact paths,

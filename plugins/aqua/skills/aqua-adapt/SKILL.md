@@ -17,6 +17,8 @@ allowed-tools:
   - Bash("${CLAUDE_SKILL_DIR}/scripts/env-scan.py" *)
   - Bash(${CLAUDE_SKILL_DIR}/scripts/env-scan.py *)
   - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/aqua-state.py" *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/structure-check.py" *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/structure-guard.py" *)
 ---
 
 # AQUA Adapt: stage 1 for an existing project
@@ -379,6 +381,10 @@ provides, raw data it keeps locally, old work-mode markers, dead entries,
 merged branches), each item KEEP, REWRITE or DELETE, and where each team
 rule moves first. It is never skipped. With nothing found, the plan says
 "nothing to clean".
+
+Give the Change plan its own **Structure** heading, as `references/structure-adapt.md`
+says: the convention, profile, manifest, baseline, warn mode and hooks. It is
+never skipped, and it moves no source file.
 
 Show one **Change plan**, with the Cleanup plan in it, and get one yes. It lists what is added, what is
 modified (one line each), what is installed outside the folder (uv if

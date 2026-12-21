@@ -243,6 +243,30 @@ class Install(Base):
         self.assertEqual(p.run(GUARD, "install").returncode, 0)
         self.assertTrue(os.path.exists(os.path.join(p.dir, ".aqua", "hooks", "structure-check.py")))
 
+    def test_local_install_writes_the_ignored_settings_file_only(self):
+        p = self.project()
+        r = p.run(GUARD, "install", "--local")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("settings.local.json", r.stdout)
+        self.assertTrue(os.path.exists(os.path.join(p.dir, ".claude", "settings.local.json")))
+        self.assertFalse(os.path.exists(os.path.join(p.dir, ".claude", "settings.json")))
+
+    def test_root_installs_into_another_folder(self):
+        p = self.project()
+        other = tempfile.TemporaryDirectory()
+        self.addCleanup(other.cleanup)
+        folder = os.path.realpath(other.name)
+        subprocess.run(["git", "init", "-q", folder], check=True)
+        r = subprocess.run([sys.executable, GUARD, "--root", folder, "install"], cwd=p.dir, capture_output=True,
+                           text=True, env=p.env())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(os.path.exists(os.path.join(folder, ".claude", "settings.json")))
+        self.assertTrue(os.path.exists(os.path.join(folder, ".aqua", "hooks", "structure-check.py")))
+        self.assertFalse(os.path.exists(os.path.join(p.dir, ".claude")))
+
+    def test_install_refuses_unknown_arguments(self):
+        self.assertEqual(self.project().run(GUARD, "install", "--all").returncode, 1)
+
     def test_the_copy_runs_on_its_own(self):
         p = self.project()
         p.write("src/lib/a.ts")

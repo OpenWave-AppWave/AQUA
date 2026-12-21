@@ -15,6 +15,13 @@ Where they disagree, the project's rules win.
 - Changes land {{THROUGH_PULL_REQUESTS_OR_ON_THE_DEFAULT_BRANCH}}.
   {{CONVENTIONS_FOUND}}
 
+## Structure
+
+Code is placed by `.aqua/structure.json` (package by feature). New code goes
+into the zones it names. Do not loosen the manifest, its baseline or the
+boundary tool's config to make a check pass: those change only with the
+user's yes. See `structure.md` in the AQUA plugin.
+
 ## Commands
 
 {{COMMANDS_WITH_ONE_LINE_EACH}}

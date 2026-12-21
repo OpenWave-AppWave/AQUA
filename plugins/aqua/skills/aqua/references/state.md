@@ -40,7 +40,7 @@ on this machine.
   "commands": {
     "install": "", "dev": "", "build": "", "lint": "", "typecheck": "",
     "unit": "", "smoke": "", "e2e": "", "audit": "", "contract": "",
-    "e2eScoped": "", "visual": ""
+    "e2eScoped": "", "visual": "", "boundaries": ""
   },
   "parts": [ { "path": "", "role": "web | api | worker | shared | infra" } ],
   "checks": {
