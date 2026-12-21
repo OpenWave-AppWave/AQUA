@@ -18,7 +18,9 @@ item carries the places that refer to it:
    instructions (CLAUDE.md, AGENTS.md, README, `docs/`, CI files, npm
    scripts) refer to and that no longer exist.
 2. **Tools the plugin already provides.** The project's own Figma or tracker
-   client, request logs, its own smoke script, copies of plugin skills.
+   client, request logs, its own smoke script, copies of plugin skills. A
+   Figma pipeline moves to `aqua-figma` as that skill's "Migrating an
+   existing pipeline" says; the plan names the move.
 3. **Raw data the plugin keeps locally.** A Figma file tree committed to the
    repository. The plugin keeps raw dumps in `.git/aqua/figma`.
 4. **Old work-mode markers** in comments and instructions. Ask the user

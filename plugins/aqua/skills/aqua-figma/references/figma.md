@@ -108,9 +108,9 @@ update for the feature that built it.
 
 | Path | Committed | What |
 |---|---|---|
-| `.git/aqua/figma/<key>/file.json` | no | the raw REST download |
+| `.git/aqua/figma/<key>/file.json` | no | the raw REST download. Project scripts find it with `figma.py path <id>` and keep no copy |
 | `.git/aqua/figma/<key>/screens/` | no | screens rendered by `figma.py render` |
 | `.git/aqua/figma/requests.jsonl` | no | one line per request and its answer, never the token |
 | `design/figma/model.json` | yes | the compact model `figma.py model` writes |
-| `design/deviations.md` | yes | differences between design and product |
+| `design/deviations.md` | yes | differences between design and product; `figma.py deviations import` adds an old register to it |
 | `~/.config/aqua/figma-token` | no | the token, one per computer |

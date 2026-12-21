@@ -81,6 +81,14 @@ When the product has to differ from the design, for example because text would b
 
 Before a feature closes, AQUA shows you its new deviations. Accept them, or say they go to the client. Waiting for the client never holds the feature: it closes, the deviations stay `proposed`, AQUA lists them in every summary, and the queue gets a small item to settle them. When the client answers, tell AQUA, for example `/aqua:aqua-figma accept 3 by Anna`.
 
+## Moving over an existing Figma setup
+
+If your project already pulls from Figma with its own scripts, AQUA finds them while adapting and moves them over without losing anything. It asks before each file goes.
+
+- The downloaded design lives in `.git/aqua/figma`. A script that still needs it gets its location from `figma.py path`, so no copy stays in the repository.
+- A register of differences you already keep comes in with `figma.py deviations import <file>`. AQUA maps the columns and statuses to its own, numbers the rows after the ones already in `design/deviations.md`, and skips rows that are already there. A status it cannot read becomes `proposed`, and you read the result together.
+- `DESIGN.md` is written from your theme and the design, and ends with the line `Tokens from Figma version <version>`, so the next UI feature finds the tokens in place. Your theme is never changed to make a check pass.
+
 ## Limits
 
 Figma limits how often its file and MCP endpoints can be used, by plan and seat. AQUA stays well under the limits of Dev and Full seats. A View or Collab seat gets only a few requests a month, so read the design with a Dev or Full seat. AQUA learns your seat from the MCP server, or asks once whether you can edit the file, and on a View or Collab seat keeps to 5 downloads and screen renders and 18 MCP calls in 30 days. Checking whether the file changed does not count against it. See [the limits AQUA follows](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-figma/references/figma.md), with their sources.

@@ -34,6 +34,19 @@ Usage: python3 figma.py [--root DIR] <command> [args]
                          to compare a built page with the design without the
                          MCP. Counts like a file download. N is 0.01 to 4,
                          default 1.
+  path [ID|URL|KEY] [--screens]
+                         Print where the download of a design file lives, so
+                         a project's own scripts read it from there and keep
+                         no copy: .git/aqua/figma/<key>/file.json, or with
+                         --screens the folder of rendered screens. ID is a
+                         design file id of the state file. Without an
+                         argument it works when the project has one file.
+                         Exits 1 when nothing is downloaded yet.
+  deviations import FILE
+                         Add the rows of an existing register (the first
+                         markdown table in FILE, whatever its column names)
+                         to design/deviations.md in AQUA's format, numbered
+                         after the rows there, skipping rows already in it.
   budget                 Print the requests counted and the limits.
   budget seat KIND       Set the Figma seat: view, collab, dev or full. View
                          and Collab seats get monthly limits: file downloads
@@ -63,6 +76,7 @@ import os
 import re
 import subprocess
 import sys
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -145,6 +159,163 @@ def store_dir(root):
     d = os.path.join(os.path.abspath(os.path.join(root, common)), "aqua", "figma")
     os.makedirs(d, mode=0o700, exist_ok=True)
     return d
+
+
+def local_design_files(root):
+    """design.files of the local store: [{id, fileKey, branchKey, nodeId}].
+    Empty on any problem. Keys are never printed by the caller."""
+    common = git(root, "rev-parse", "--git-common-dir")
+    if not common or "\n" in common:
+        return []
+    try:
+        with open(os.path.join(os.path.abspath(os.path.join(root, common)), "aqua", "local.json"), encoding="utf-8") as f:
+            files = ((json.load(f).get("design") or {}).get("files")) or []
+    except (OSError, ValueError, AttributeError):
+        return []
+    return [x for x in files if isinstance(x, dict)]
+
+
+def cmd_path(root, args):
+    screens = "--screens" in args
+    args = [a for a in args if a != "--screens"]
+    if len(args) > 1:
+        fail("Usage: figma.py path [ID|URL|KEY] [--screens]")
+    files = local_design_files(root)
+    if not args:
+        if len(files) != 1:
+            fail("Name the file: a design file id from the state file, a link or a key.")
+        ref = files[0].get("branchKey") or files[0].get("fileKey")
+    else:
+        match = next((f for f in files if f.get("id") == args[0]), None)
+        ref = (match.get("branchKey") or match.get("fileKey")) if match else None
+        if ref is None:
+            parsed = parse_url(args[0])
+            ref = parsed["branchKey"] or parsed["fileKey"]
+    path = os.path.join(store_dir(root), ref, "screens" if screens else "file.json")
+    if not os.path.exists(path):
+        fail("Nothing {} for this file yet. Run `figma.py {}` first.".format(
+            "rendered" if screens else "downloaded", "render" if screens else "fetch"))
+    print(path)
+
+
+DEVIATIONS = os.path.join("design", "deviations.md")
+DEVIATION_HEADER = ["#", "Screen", "Design", "Product", "Why", "Category", "Status"]
+DEVIATION_COLUMNS = {
+    "#": ("#", "id", "no", "nr", "lp"),
+    "Screen": ("screen", "page", "view", "ekran", "where", "component"),
+    "Design": ("design", "figma", "expected", "projekt", "spec"),
+    "Product": ("product", "code", "implementation", "actual", "built", "produkt", "kod"),
+    "Why": ("why", "reason", "rationale", "justification", "notes", "note", "powod", "uzasadnienie"),
+    "Category": ("category", "kind", "type", "kategoria"),
+    "Status": ("status", "state", "decision", "stan"),
+}
+DEVIATION_CATEGORIES = (("accessib", "accessibility"), ("a11y", "accessibility"), ("wcag", "accessibility"),
+                        ("contrast", "accessibility"), ("legal", "legal"), ("complian", "legal"),
+                        ("tech", "technical"), ("content", "content"), ("copy", "content"))
+
+
+def table_cells(line):
+    line = line.strip()
+    if line.startswith("|"):
+        line = line[1:]
+    if line.endswith("|"):
+        line = line[:-1]
+    return [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", line)]
+
+
+def first_table(text):
+    """(header cells, rows) of the first markdown table in text, or None."""
+    lines = text.splitlines()
+    for i in range(len(lines) - 1):
+        if lines[i].lstrip().startswith("|") and re.fullmatch(r"\s*\|?[\s:|-]+\|[\s:|-]*", lines[i + 1]):
+            header, rows = table_cells(lines[i]), []
+            for line in lines[i + 2:]:
+                if not line.lstrip().startswith("|"):
+                    break
+                rows.append(table_cells(line))
+            return header, rows
+    return None
+
+
+def plain(text):
+    """A column name without case, accents and a leading #, to compare."""
+    folded = unicodedata.normalize("NFKD", text.lower()).encode("ascii", "ignore").decode()
+    return folded.strip("# ").strip()
+
+
+def deviation_status(text):
+    low = text.lower().strip()
+    if low.startswith("accepted"):
+        return text.strip()
+    if low.startswith(("fixed", "done", "resolved", "closed")):
+        return "fixed"
+    return "proposed"
+
+
+def cmd_deviations(root, args):
+    if len(args) != 2 or args[0] != "import":
+        fail("Usage: figma.py deviations import FILE")
+    src = args[1] if os.path.isabs(args[1]) else os.path.join(root, args[1])
+    try:
+        with open(src, encoding="utf-8") as f:
+            table = first_table(f.read())
+    except OSError as e:
+        fail("Cannot read {}: {}".format(args[1], e.strerror))
+    if table is None:
+        fail("No markdown table found in {}.".format(args[1]))
+    header, rows = table
+    index = {}
+    for target, names in DEVIATION_COLUMNS.items():
+        for n, cell in enumerate(header):
+            if plain(cell) in names or (target == "#" and cell.strip() == "#"):
+                index.setdefault(target, n)
+    if "Design" not in index and "Product" not in index:
+        fail("The table needs a Design or a Product column; found: {}.".format(", ".join(header)))
+    dest = os.path.join(root, DEVIATIONS)
+    existing, last = [], None
+    if os.path.exists(dest):
+        with open(dest, encoding="utf-8") as f:
+            text = f.read()
+        old = first_table(text)
+        existing = old[1] if old else []
+        last = text
+    seen = {tuple(c.lower() for c in r[1:4]) for r in existing if len(r) >= 4}
+    number = max([int(r[0]) for r in existing if r and r[0].isdigit()] or [0])
+    new_lines, mapping, skipped = [], [], 0
+    for r in rows:
+        def cell(name):
+            n = index.get(name)
+            return r[n].strip() if n is not None and n < len(r) else ""
+        key = (cell("Screen").lower(), cell("Design").lower(), cell("Product").lower())
+        if not any(key[1:]) or key in seen:
+            skipped += 1
+            continue
+        seen.add(key)
+        number += 1
+        raw = cell("Category").lower()
+        category = next((v for k, v in DEVIATION_CATEGORIES if k in raw), "design")
+        row = [str(number), cell("Screen"), cell("Design"), cell("Product"), cell("Why"), category,
+               deviation_status(cell("Status"))]
+        new_lines.append("| " + " | ".join(c.replace("|", "\\|") for c in row) + " |")
+        mapping.append("  {} -> #{}".format(cell("#") or "row", number))
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    if last is None:
+        out = "| " + " | ".join(DEVIATION_HEADER) + " |\n|" + "---|" * len(DEVIATION_HEADER) + "\n" + \
+            "".join(l + "\n" for l in new_lines)
+    else:
+        lines = last.splitlines()
+        at = max([i for i, l in enumerate(lines) if l.lstrip().startswith("|")] or [-1])
+        if at < 0:
+            lines += ["", "| " + " | ".join(DEVIATION_HEADER) + " |", "|" + "---|" * len(DEVIATION_HEADER)]
+            at = len(lines) - 1
+        out = "\n".join(lines[:at + 1] + new_lines + lines[at + 1:]) + "\n"
+    if new_lines:
+        with open(dest, "w", encoding="utf-8", newline="\n") as f:
+            f.write(out)
+    print("deviations: imported {}, skipped {} (empty or already there) into {}".format(
+        len(new_lines), skipped, DEVIATIONS))
+    for line in mapping:
+        print(line)
 
 
 def token_path():
@@ -1397,6 +1568,10 @@ def main(argv):
         cmd_fetch(find_root(root), args)
     elif cmd == "render":
         cmd_render(find_root(root), args)
+    elif cmd == "path":
+        cmd_path(find_root(root), args)
+    elif cmd == "deviations":
+        cmd_deviations(find_root(root), args)
     elif cmd == "model":
         cmd_model(find_root(root), args)
     elif cmd == "summary":

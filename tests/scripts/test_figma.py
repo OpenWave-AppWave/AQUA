@@ -406,6 +406,102 @@ class Catcher(http.server.BaseHTTPRequestHandler):
         pass
 
 
+class Migration(unittest.TestCase):
+    """Bringing an existing pipeline's files and register under AQUA."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = os.path.realpath(self.tmp.name)
+        subprocess.run(["git", "init", "-q", self.dir], check=True)
+        self.env = {"PATH": os.environ["PATH"], "HOME": self.dir}
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_figma(self, *args):
+        return subprocess.run([sys.executable, SCRIPT, "--root", self.dir] + list(args),
+                              capture_output=True, text=True, env=self.env)
+
+    def write(self, rel, text):
+        path = os.path.join(self.dir, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def local(self, files):
+        folder = os.path.join(self.dir, ".git", "aqua")
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, "local.json"), "w") as f:
+            json.dump({"version": 1, "design": {"files": files}}, f)
+
+    def test_path_finds_the_download_by_id_link_or_key(self):
+        self.write(".git/aqua/figma/AbC123xyz0/file.json", "{}")
+        self.local([{"id": "main", "fileKey": "AbC123xyz0"}])
+        expected = os.path.join(self.dir, ".git", "aqua", "figma", "AbC123xyz0", "file.json")
+        for ref in (["main"], [], ["AbC123xyz0"], ["https://www.figma.com/design/AbC123xyz0/Salon"]):
+            r = self.run_figma("path", *ref)
+            self.assertEqual((r.returncode, r.stdout.strip()), (0, expected), (ref, r.stderr))
+
+    def test_path_says_what_is_missing_and_never_prints_a_key_it_was_not_given(self):
+        self.local([{"id": "main", "fileKey": "AbC123xyz0"}])
+        r = self.run_figma("path", "main")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("figma.py fetch", r.stderr)
+        self.assertNotIn("AbC123xyz0", r.stdout + r.stderr)
+        self.local([{"id": "a", "fileKey": "AbC123xyz0"}, {"id": "b", "fileKey": "ZzZ123xyz0"}])
+        self.assertIn("Name the file", self.run_figma("path").stderr)
+        self.assertEqual(self.run_figma("path", "main", "other").returncode, 1)
+
+    def test_path_screens(self):
+        self.write(".git/aqua/figma/AbC123xyz0/screens/1-2.png", "x")
+        r = self.run_figma("path", "AbC123xyz0", "--screens")
+        self.assertTrue(r.stdout.strip().endswith(os.path.join("AbC123xyz0", "screens")), r.stdout + r.stderr)
+
+    REGISTER = (
+        "# Old register\n\n| Lp | Ekran | Figma | Kod | Powód | Kategoria | Stan |\n|----|----|----|----|----|----|----|\n"
+        "| 1 | Login | Button 48px | Button 44px | touch target | a11y | accepted by Ana, 2026-10-01 |\n"
+        "| 2 | Home | Hero image | Gradient | no asset | content | open |\n"
+        "| 3 | Home | Hero image | Gradient | same again | content | open |\n"
+        "| 4 | Pay | Icon \\| arrow | Plain | legacy | legal | done |\n"
+        "| 5 | Pay | | | empty | | |\n")
+
+    def test_a_register_is_imported_in_aquas_format_and_only_once(self):
+        self.write("old/register.md", self.REGISTER)
+        r = self.run_figma("deviations", "import", "old/register.md")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("imported 3, skipped 2", r.stdout)
+        with open(os.path.join(self.dir, "design", "deviations.md"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("| # | Screen | Design | Product | Why | Category | Status |", text)
+        self.assertIn("| 1 | Login | Button 48px | Button 44px | touch target | accessibility | accepted by Ana, 2026-10-01 |", text)
+        self.assertIn("| 2 | Home | Hero image | Gradient | no asset | content | proposed |", text)
+        self.assertIn("| 3 | Pay | Icon \\| arrow | Plain | legacy | legal | fixed |", text)
+        again = self.run_figma("deviations", "import", "old/register.md")
+        self.assertIn("imported 0", again.stdout)
+        with open(os.path.join(self.dir, "design", "deviations.md"), encoding="utf-8") as f:
+            self.assertEqual(f.read(), text)
+
+    def test_new_rows_follow_the_ones_already_there(self):
+        self.write("design/deviations.md", "# Deviations\n\n| # | Screen | Design | Product | Why | Category | Status |\n"
+                   "|---|---|---|---|---|---|---|\n| 7 | Cart | Total bold | Total regular | font | design | proposed |\n\nNotes below.\n")
+        self.write("new.md", "| # | Screen | Design | Product |\n|---|---|---|---|\n| 1 | Cart | Total bold | Total regular |\n| 2 | Login | A | B |\n")
+        r = self.run_figma("deviations", "import", "new.md")
+        self.assertIn("imported 1, skipped 1", r.stdout)
+        with open(os.path.join(self.dir, "design", "deviations.md"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("| 8 | Login | A | B |  | design | proposed |\n\nNotes below.", text)
+        self.assertTrue(text.startswith("# Deviations"))
+
+    def test_what_cannot_be_imported_is_said_not_guessed(self):
+        self.write("none.md", "No table here.\n")
+        self.assertIn("No markdown table", self.run_figma("deviations", "import", "none.md").stderr)
+        self.write("odd.md", "| Foo | Bar |\n|---|---|\n| 1 | 2 |\n")
+        self.assertIn("Design or a Product column", self.run_figma("deviations", "import", "odd.md").stderr)
+        self.assertEqual(self.run_figma("deviations", "import", "missing.md").returncode, 1)
+        self.assertEqual(self.run_figma("deviations").returncode, 1)
+        self.assertFalse(os.path.exists(os.path.join(self.dir, "design", "deviations.md")))
+
+
 class Rest(unittest.TestCase):
     TOKEN = "figd_" + "x" * 30
 
