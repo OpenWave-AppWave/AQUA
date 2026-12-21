@@ -59,11 +59,9 @@ Source: https://developers.figma.com/docs/figma-mcp-server/rate-limits-access/
 | Dev | none | 200 | 200 | 600 |
 | Full | none | 5000 | 7500 | 10000 |
 
-Remote server: `https://mcp.figma.com/mcp`. Install with
-`claude plugin install figma@claude-plugins-official` (Figma's plugin, with
-its skills; source: https://github.com/figma/mcp-server-guide), or
-`claude mcp add --transport http figma https://mcp.figma.com/mcp`, then sign
-in through `/mcp`.
+Figma's own plugin brings the MCP server and its skills. The user finds it
+in the `/plugin` list, installs it, then signs in to Figma through `/mcp`.
+Its source is https://github.com/figma/mcp-server-guide.
 
 ## Personal access tokens
 
