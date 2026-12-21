@@ -46,6 +46,18 @@ Skrypt `structure-check.py` czyta manifest i sprawdza, gdzie leżą pliki (R1, R
 
 Skrypt nigdy nie uruchamia polecenia z manifestu, bo plik w repozytorium nie może uruchamiać poleceń na komputerze współpracownika. Jeśli nie umie przeczytać manifestu albo trafi na własny błąd, mówi o tym i pozwala pracować dalej.
 
+## Jak to jest egzekwowane
+
+AQUA dodaje trzy hooki do `.claude/settings.json` projektu, więc działają też u współpracowników bez wtyczki, a gdy czegoś brakuje albo coś jest zepsute, praca toczy się dalej.
+
+- **Przed edycją** hook odmawia zmian w manifeście, jego stanie wyjściowym, skryptach hooków i plikach konfiguracji narzędzi do granic (na przykład `eslint.config.mjs` albo `.importlinter`). Agenci luzują konfigurację lintera zamiast poprawić kod, więc te pliki zmieniają się tylko za twoją zgodą. W trybie `block` hook odmawia też nowego pliku poza zadeklarowanymi folderami.
+- **Po edycji** sprawdza plik i mówi agentowi, co jest nie tak, żeby poprawił to w tej samej turze.
+- **Gdy agent kończy,** w trybie `block` naruszenie spoza stanu wyjściowego zatrzymuje go raz i odsyła do poprawki.
+
+Żeby zezwolić na zmianę chronionego pliku, uruchom w Claude Code samodzielnie `! python3 .aqua/hooks/structure-guard.py allow`. Polecenie wpisane z `!` nie przechodzi przez agenta, więc agent nie może zezwolić sam sobie, a hook odmawia, gdy spróbuje. Zgoda trwa 30 minut.
+
+AQUA zapisuje też konfigurację narzędzia do granic na podstawie manifestu, dla ESLinta (`eslint-plugin-boundaries`) i Pythona (`import-linter`), więc reguły leżą w jednym miejscu. Zmień manifest i wygeneruj konfigurację jeszcze raz.
+
 ## Istniejące projekty
 
 [Adapt](/pl/docs/stages/adapt) nie przenosi twojego kodu. Zapisuje dzisiejszy układ jako stan wyjściowy, a liczą się tylko nowe naruszenia. Stan wyjściowy i manifest zmieniają się tylko za twoją zgodą, a agent nigdy nie luzuje konfiguracji narzędzia do sprawdzania granic po to, żeby kontrola przeszła.

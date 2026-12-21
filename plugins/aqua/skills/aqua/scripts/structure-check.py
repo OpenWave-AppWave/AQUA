@@ -11,8 +11,14 @@ Usage: python3 structure-check.py [--root DIR] <command> [args]
                   .aqua/structure-baseline.json. Later runs count only
                   violations that are not in it. Run it when the user asks,
                   or when adapting an existing project, never to hide a
-                  violation the agent just made.
+                  violation the agent just made. It refuses to replace a
+                  baseline that exists; the user re-records it with --force.
   manifest        Check the manifest itself and print what is wrong.
+  config TOOL     Print the boundary tool's config for the manifest, so the
+                  rules live in one place. TOOL is eslint (the config of
+                  eslint-plugin-boundaries) or importlinter (the contracts
+                  of import-linter). Write the output to the tool's config
+                  file yourself; the guard protects that file afterwards.
 
 Rules checked here (the standard is in references/structure.md):
   R1  placement: a source file lives in a declared zone, and feature code
@@ -55,9 +61,10 @@ SOURCE_EXT = {
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", "target", ".next",
              ".nuxt", ".svelte-kit", "vendor", "coverage", ".turbo", ".gradle", "bin", "obj"}
 DEFAULT_BANNED = ["utils", "helpers", "misc", "common", "stuff", "services"]
-MANIFEST_KEYS = {"version", "profile", "mode", "roots", "bannedZoneNames", "maxFileLines", "boundaryTool", "baseline"}
+MANIFEST_KEYS = {"version", "profile", "mode", "roots", "bannedZoneNames", "maxFileLines", "boundaryTool", "baseline",
+                 "protect"}
 ROOT_KEYS = {"path", "entry", "features", "featureEntry", "shared", "platform", "allowedTopLevel",
-             "crossFeature", "ignore"}
+             "crossFeature", "ignore", "package"}
 PROFILES = {"feature", "frontend-fsd", "service", "monorepo"}
 ERROR_RULES = {"R1", "R3", "R7"}
 
@@ -139,6 +146,8 @@ def manifest_problems(m):
     if "baseline" in m and not (isinstance(m["baseline"], str) and m["baseline"] and not m["baseline"].startswith("/")
                                 and ".." not in m["baseline"].split("/")):
         out.append("`baseline` must be a path inside the project")
+    if "protect" in m and not strings(m["protect"]):
+        out.append("`protect` must be a list of file patterns")
     if "bannedZoneNames" in m and not strings(m["bannedZoneNames"]):
         out.append("`bannedZoneNames` must be a list of names")
     roots = m.get("roots")
@@ -161,6 +170,8 @@ def manifest_problems(m):
             seen.add(p)
         if not isinstance(r.get("features"), str) or not r.get("features"):
             out.append("{}.features must be a folder pattern, such as \"features/*\"".format(tag))
+        if "package" in r and not (isinstance(r["package"], str) and re.fullmatch(r"[A-Za-z_]\w*(\.[A-Za-z_]\w*)*", r["package"])):
+            out.append("{}.package must be a dotted Python import name, such as \"shop\"".format(tag))
         for key in ("entry", "featureEntry", "shared", "platform", "allowedTopLevel", "ignore"):
             if key in r and not strings(r[key]):
                 out.append("{}.{} must be a list of names".format(tag, key))
@@ -315,6 +326,127 @@ class Rules:
         return out
 
 
+def zone_layers(manifest, r):
+    entry, shared, platform = r.get("entry") or [], r.get("shared") or [], r.get("platform") or []
+    top = r.get("allowedTopLevel") or []
+    plain = set(entry) | set(shared) | set(platform)
+    if manifest.get("profile") == "frontend-fsd":
+        return [(name, "plain" if name in plain else "slices") for name in top if "." not in name]
+    features = r["features"].split("/")[0]
+    layers = [(n, "plain") for n in entry if "." not in n] + [(features, "slices")]
+    layers += [(n, "plain") for n in platform] + [(n, "plain") for n in shared]
+    return layers
+
+
+def js_string(text):
+    return json.dumps(text)
+
+
+def config_eslint(manifest):
+    """The eslint.config.mjs of eslint-plugin-boundaries (7.x, boundaries/dependencies).
+    A layer may import itself and the plain layers below it; a layer of slices
+    may import its own slice, and the slices of lower layers only through
+    their entry file. Features may use each other only for the pairs in
+    crossFeature, again through the entry file."""
+    elements, policies, files = [], [], []
+    for r in manifest["roots"]:
+        base = r["path"].strip("/")
+        layers = zone_layers(manifest, r)
+        stars = r["features"].count("*")
+        captures = ["feature"] if stars <= 1 else ["group{}".format(i) for i in range(1, stars)] + ["feature"]
+        feature_layer = r["features"].split("/")[0]
+        for name, kind in layers:
+            tid = "{}:{}".format(base, name)
+            if kind == "slices":
+                rest = r["features"] if name == feature_layer else name + "/*"
+                elements.append({"type": tid, "pattern": base + "/" + rest, "capture": captures})
+                for e in r.get("featureEntry") or []:
+                    files.append({"pattern": "{}/{}/{}".format(base, rest, e), "category": "entry"})
+            elif "." in name:
+                elements.append({"type": tid, "pattern": base + "/" + name, "mode": "file"})
+            else:
+                elements.append({"type": tid, "pattern": base + "/" + name + "/**"})
+        for i, (name, kind) in enumerate(layers):
+            tid = "{}:{}".format(base, name)
+            below = layers[i + 1:]
+            plain = ["{}:{}".format(base, n) for n, k in below if k == "plain"]
+            slices = ["{}:{}".format(base, n) for n, k in below if k == "slices"]
+            if kind == "plain":
+                policies.append({"from": {"element": {"type": tid}}, "allow": {"to": {"element": {"types": [tid] + plain}}}})
+            else:
+                own = {"type": tid, "captured": {c: "{{ from.element.captured." + c + " }}" for c in captures}}
+                policies.append({"from": {"element": {"type": tid}}, "allow": {"to": {"element": own}}})
+                if plain:
+                    policies.append({"from": {"element": {"type": tid}}, "allow": {"to": {"element": {"types": plain}}}})
+            for t in slices:
+                policies.append({"from": {"element": {"type": tid}},
+                                 "allow": {"to": {"element": {"type": t}, "file": {"categories": "entry"}}}})
+        for a, b in r.get("crossFeature") or []:
+            tid = "{}:{}".format(base, feature_layer)
+            policies.append({"from": {"element": {"type": tid, "captured": {"feature": a}}},
+                             "allow": {"to": {"element": {"type": tid, "captured": {"feature": b}},
+                                              "file": {"categories": "entry"}}}})
+    body = json.dumps({"elements": elements, "files": files, "policies": policies}, indent=2).replace("\n", "\n")
+    globs = ", ".join(js_string(r["path"].strip("/") + "/**/*.{ts,tsx,js,jsx,mjs,cjs}") for r in manifest["roots"])
+    return """// Generated by `structure-check.py config eslint` from .aqua/structure.json.
+// Change the manifest and generate again; do not edit the rules here.
+// Needs: eslint, eslint-plugin-boundaries, @typescript-eslint/parser and
+// eslint-import-resolver-typescript, each at an exact version.
+import boundaries from "eslint-plugin-boundaries";
+import tsParser from "@typescript-eslint/parser";
+
+const structure = %s;
+
+export default [{
+  files: [%s],
+  languageOptions: { parser: tsParser },
+  plugins: { boundaries },
+  settings: {
+    "import/resolver": { typescript: { project: "./tsconfig.json" } },
+    "boundaries/elements": structure.elements,
+    "boundaries/files": structure.files,
+  },
+  rules: {
+    "boundaries/dependencies": [2, { default: "disallow", policies: structure.policies }],
+  },
+}];
+""" % (body, globs)
+
+
+def config_importlinter(manifest):
+    """The import-linter config (2.18): a layers contract and an independence
+    contract per root; allowed feature pairs are ignored imports."""
+    out = ["# Generated by `structure-check.py config importlinter` from .aqua/structure.json.",
+           "# Change the manifest and generate again; do not edit the contracts here.",
+           "[importlinter]"]
+    packages = []
+    for r in manifest["roots"]:
+        packages.append(r.get("package") or r["path"].strip("/").split("/")[-1])
+    out.append("root_packages =")
+    out += ["    " + p for p in packages]
+    for r, pkg in zip(manifest["roots"], packages):
+        layers = [n for n, _ in zone_layers(manifest, r) if "." not in n]
+        out += ["", "[importlinter:contract:{}-layers]".format(pkg), "name = {}: layers point one way".format(pkg),
+                "type = layers", "layers ="]
+        out += ["    {}.{}".format(pkg, n) for n in layers]
+        zone = r["features"].split("/")[0]
+        if r["features"].count("*") == 1 and "/" in r["features"] and r["features"].endswith("/*") and r["features"].count("/") == 1:
+            out += ["", "[importlinter:contract:{}-features]".format(pkg),
+                    "name = {}: features use each other only through an allowed pair".format(pkg),
+                    "type = independence", "modules =", "    {}.{}.*".format(pkg, zone)]
+            pairs = r.get("crossFeature") or []
+            if pairs:
+                out.append("ignored_imports =")
+                for a, b in pairs:
+                    out += ["    {0}.{1}.{2} -> {0}.{1}.{3}".format(pkg, zone, a, b),
+                            "    {0}.{1}.{2}.** -> {0}.{1}.{3}".format(pkg, zone, a, b)]
+                out.append("unmatched_ignored_imports_alerting = none")
+    return "\n".join(out) + "\n"
+
+
+CONFIGS = {"eslint": config_eslint, "importlinter": config_importlinter}
+
+
 def source_files(root):
     names = None
     r = subprocess.run(["git", "-C", root, "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
@@ -378,6 +510,12 @@ def run(argv):
         note("{} has {} problem(s), for example: {}; run `manifest`; skipping the check".format(
             MANIFEST, len(problems), problems[0]))
         return 0
+    if cmd == "config":
+        if len(args) != 1 or args[0] not in CONFIGS:
+            print("usage: structure-check.py config eslint|importlinter", file=sys.stderr)
+            return 1
+        sys.stdout.write(CONFIGS[args[0]](manifest))
+        return 0
     rules = Rules(root, manifest)
     if cmd == "files":
         found = []
@@ -397,13 +535,18 @@ def run(argv):
     if cmd == "baseline":
         items = [{"rule": r, "path": p} for r, p, _, _ in found if r in ERROR_RULES]
         path = rules.baseline_path
+        if os.path.exists(path) and "--force" not in args:
+            print("structure: {} already exists. Only the user re-records it, by running this command with --force "
+                  "themselves (in Claude Code, start it with !).".format(os.path.relpath(path, root)), file=sys.stderr)
+            return 1
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             json.dump({"version": 1, "violations": items}, f, indent=2)
             f.write("\n")
         print("baseline: {} violation(s) recorded in {}".format(len(items), os.path.relpath(path, root)))
         return 0
-    print("usage: structure-check.py [--root DIR] files PATH... | full | baseline | manifest", file=sys.stderr)
+    print("usage: structure-check.py [--root DIR] files PATH... | full | baseline [--force] | manifest | config TOOL",
+          file=sys.stderr)
     return 1
 
 

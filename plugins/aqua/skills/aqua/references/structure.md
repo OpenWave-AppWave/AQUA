@@ -110,7 +110,8 @@ checker, the project's hooks, the boundary tool's config and
     "command": "<the tool's command for the files just edited>",
     "fullCommand": "<the tool's command for the whole project>"
   },
-  "baseline": ".aqua/structure-baseline.json"
+  "baseline": ".aqua/structure-baseline.json",
+  "protect": ["tests/arch/**"]
 }
 ```
 
@@ -126,6 +127,11 @@ checker, the project's hooks, the boundary tool's config and
   entry file. A new pair needs the user's yes.
 - `boundaryTool` is optional. Without it only the placement rules run, and
   the init summary says so plainly.
+- `protect` lists extra files, as patterns, that only the user may change:
+  an ArchUnit test, or a `pyproject.toml` that holds the import contracts.
+  The boundary tool configs named below are protected without being listed.
+- A root may name `package`, its dotted Python import name, when the folder
+  name is not it (`path: "src/shop"`, `package: "shop"`).
 
 ## The checker
 
@@ -139,6 +145,16 @@ checker, the project's hooks, the boundary tool's config and
   existing project, or when the user asks. Never use it to hide a violation
   you just made.
 - `manifest` checks the manifest itself.
+- `config eslint` and `config importlinter` print the boundary tool's config
+  for the manifest, so the rules live in one place. Write the output to the
+  tool's config file and run the tool; a change to the manifest means
+  generating it again, never editing the rules by hand. The generated rules
+  follow the zones top to bottom (entry, features, platform, shared): a
+  zone may use itself and the plain zones below it, a feature its own folder,
+  and another feature only through its entry file for a pair in
+  `crossFeature`. Both outputs were run against the real tools and flag a
+  deep import, a cross-feature import, `platform` using `app` and `shared`
+  using a feature.
 
 Each violation is one line: `RULE path: why. Fix: how`. Exit 0 when clean,
 in `warn` mode, or without a manifest; exit 2 in `block` mode with a new
@@ -153,6 +169,38 @@ and `fullCommand` as project checks, under the trust rules of
 
 In an adapted project, existing code is not reorganised. Adapt records the
 current layout as the baseline, and only new violations count.
+
+## The project's hooks
+
+`structure-guard.py install` copies `structure-guard.py` and
+`structure-check.py` into `.aqua/hooks/` and adds three hooks to the
+project's `.claude/settings.json`, keeping every other key. They are the
+project's, not the plugin's: they work for teammates who do not have the
+plugin, they are committed, and they fail open. A missing script, no
+manifest or a broken manifest lets the call run. Run `install` again after
+a plugin update to refresh the copies.
+
+- **Before an edit:** blocks changes to the manifest, the baseline, the hook
+  scripts and the boundary tools' configs (`eslint.config.*`, `.eslintrc*`,
+  `.dependency-cruiser.*`, `.importlinter`, `tach.toml`, and the manifest's
+  `protect`) unless the user allowed them. Creating one of them for the first
+  time is not blocked. In `block` mode it also blocks a new file outside the
+  declared zones. It blocks any Bash command that would allow edits or
+  re-record the baseline.
+- **After an edit:** runs the placement check on the file and returns the
+  violations, so they are fixed in the same turn. It cannot undo the edit.
+- **When the agent finishes:** in `block` mode, a violation outside the
+  baseline stops the turn once, so it cannot loop.
+
+The user allows a protected edit by running
+`python3 .aqua/hooks/structure-guard.py allow` themselves, with `!` in front
+in Claude Code. A command typed with `!` does not pass through the agent's
+hooks, so the agent cannot run it for itself; the guard refuses it if it
+tries. The allowance lasts 30 minutes and lives in the git directory, not in
+the repository. `revoke` ends it. Re-recording an existing baseline works the
+same way, with `structure-check.py baseline --force`. This guards against
+drift, as the commit guard does; it is not a defence against someone who edits
+files outside the agent.
 
 ## Import rules: the stack's own tool
 
