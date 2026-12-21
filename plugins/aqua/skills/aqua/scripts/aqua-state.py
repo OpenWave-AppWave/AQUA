@@ -9,8 +9,12 @@ Usage: python3 aqua-state.py [--root DIR] <command> [args]
                          moves a pre-git local store into git, checks the
                          repository's visibility and compares the committed
                          commands, checkEnv and .aqua/AQUA.md with what this
-                         clone last trusted, and looks for copies of
-                         AQUA's skills in .claude/skills. Lines that start
+                         clone last trusted, checks the state file against
+                         the schema, looks for copies of AQUA's skills in
+                         .claude/skills and for traces of an earlier setup,
+                         lists open steps only the user can take, and says
+                         when the running plugin is older than the one this
+                         clone last ran. Lines that start
                          with ASK need the user's answer before any project
                          command runs.
   trust                  Record the committed commands, checkEnv keys and
@@ -25,6 +29,9 @@ Usage: python3 aqua-state.py [--root DIR] <command> [args]
                          Merge JSON into the item of the list at KEY whose
                          "id" is ID.
   local del KEY          Remove a dotted key.
+  tidy                   Move every key outside the state schema (see
+                         schema_problems) to the local store's `unmapped`
+                         and rewrite the state file.
   step ID NAME [--skip REASON]
                          Record a step of the large feature ID in the queue
                          as done, or as skipped with the user's yes and the
@@ -63,6 +70,20 @@ PRE_GIT_REL = os.path.join(".aqua", "local.json")
 # The steps of a large feature, in order (aqua-feature, section 3).
 STEPS = ("research", "questions", "trackerOpen", "specify", "planShown", "tasksSynced",
          "securityGate", "excessReview", "tests")
+# The state file's schema, as references/state.md defines it.
+STATE_KEYS = {
+    "version": int, "language": str, "project": dict, "stack": dict, "deploy": dict, "git": dict,
+    "commands": dict, "parts": list, "checks": dict, "checkEnv": dict, "contract": dict, "adapt": dict,
+    "toolkit": dict, "agents": list, "tracker": dict, "stages": dict, "decisions": list,
+    "features": dict, "design": dict,
+}
+FEATURE_KEYS = {"largeSinceE2E", "lastE2E", "queue", "history"}
+ITEM_KEYS = {
+    "decisions": {"stage", "question", "answer", "date"},
+    "features.queue": {"id", "title", "size", "weight", "spec", "branch", "base", "screens", "steps"},
+    "features.history": {"id", "title", "size", "weight", "spec", "branch", "pr", "tracker", "tests",
+                         "screens", "steps", "date"},
+}
 PERMISSIONS = ("autoPush", "autoSync", "autoDeploy")
 # v1 field -> permission name in the local store
 V1_PERMISSIONS = {
@@ -320,6 +341,9 @@ def migrate(state, local):
             state["decisions"] = keep
             moved.append("decisions ({})".format(len(private)))
     state["version"] = STATE_VERSION
+    for path in unknown_keys(state):
+        local.setdefault("unmapped", {})[path] = delete_path(state, path)
+        moved.append(path)
     return moved, asked
 
 
@@ -479,6 +503,61 @@ def blank_keys(root, state, local):
 
 # ---- history -----------------------------------------------------------
 
+def unknown_keys(state):
+    """Paths of keys in a state file that the schema does not have. Names
+    only, never values."""
+    out = [k for k in state if k not in STATE_KEYS]
+    feats = state.get("features")
+    if isinstance(feats, dict):
+        out += ["features." + k for k in feats if k not in FEATURE_KEYS]
+    for path, allowed in ITEM_KEYS.items():
+        items = state.get("decisions") if path == "decisions" else \
+            (feats or {}).get(path.split(".")[1]) if isinstance(feats, dict) else None
+        for n, item in enumerate(items if isinstance(items, list) else []):
+            if isinstance(item, dict):
+                out += ["{}[{}].{}".format(path, n, k) for k in item if k not in allowed]
+    return out
+
+
+def schema_problems(state):
+    """What keeps a version 2 state file outside the schema: unknown keys and
+    sections of the wrong type. Names only."""
+    out = ["unknown key {}".format(k) for k in unknown_keys(state)]
+    for key, kind in STATE_KEYS.items():
+        if key in state and not (isinstance(state[key], kind) and not isinstance(state[key], bool)):
+            out.append("{} must be {}".format(key, {int: "a number", str: "text", dict: "an object",
+                                                    list: "a list"}[kind]))
+    return out
+
+
+def delete_path(state, path):
+    """Remove a path from unknown_keys() from the state and return its value."""
+    m = re.fullmatch(r"(decisions|features\.queue|features\.history)\[(\d+)\]\.(.+)", path)
+    if m:
+        node = state["decisions"] if m.group(1) == "decisions" else state["features"][m.group(1).split(".")[1]]
+        return node[int(m.group(2))].pop(m.group(3))
+    if path.startswith("features."):
+        return state["features"].pop(path.split(".", 1)[1])
+    return state.pop(path)
+
+
+def cmd_tidy(root):
+    spath, state = load_state(root)
+    if state is None or state.get("version") != STATE_VERSION:
+        raise StateError("tidy needs a version {} state file".format(STATE_VERSION))
+    paths = unknown_keys(state)
+    if not paths:
+        print("tidy: nothing outside the schema")
+        return
+    lpath, local = load_local(root)
+    store = local.setdefault("unmapped", {})
+    for path in paths:
+        store[path] = delete_path(state, path)
+    save_local(root, lpath, local)
+    write_json(spath, ordered(state), private=False)
+    print("tidy: moved {} to the local store (`unmapped`); commit .aqua/state.json on its own".format(", ".join(paths)))
+
+
 def misplaced_fields(state):
     """Fields a version 2 state file must not hold: permissions and
     local-class data. Names only."""
@@ -551,6 +630,69 @@ def local_copies(root):
             if os.path.isfile(os.path.join(root, ".claude", "skills", n, "SKILL.md"))]
 
 
+def plugin_version():
+    """The version of the plugin this script belongs to, or None when the
+    skills were copied by hand."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    manifest = os.path.join(here, "..", "..", "..", ".claude-plugin", "plugin.json")
+    try:
+        with open(manifest, encoding="utf-8") as f:
+            return str(json.load(f).get("version") or "") or None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def version_tuple(text):
+    return tuple(int(x) for x in re.findall(r"\d+", text or "")[:3])
+
+
+REF = re.compile(r"`((?:\.claude|docs|\.aqua|specs|scripts)/[\w./-]+|[\w-]+(?:/[\w.-]+)*\.(?:md|mdx|json|py|sh|mjs))`")
+RAW_FIGMA = re.compile(rb'"type"\s*:\s*"DOCUMENT"')
+
+
+def legacy_traces(root):
+    """Short descriptions of what an earlier setup left in the project: a
+    quick look, not the inventory aqua-adapt makes. Counts only."""
+    out = []
+    try:
+        dangling = set()
+        for name in ("CLAUDE.md", "AGENTS.md", os.path.join(".aqua", "AQUA.md")):
+            try:
+                with open(os.path.join(root, name), encoding="utf-8", errors="replace") as f:
+                    text = f.read(200_000)
+            except OSError:
+                continue
+            for ref in REF.findall(text):
+                if not re.search(r"[<>*{}$~]|://|^/", ref) and not os.path.exists(os.path.join(root, ref)):
+                    dangling.add(ref)
+        if dangling:
+            out.append("{} reference(s) to missing files or sections in the instructions".format(len(dangling)))
+        hits = git(root, "grep", "-l", "-I", "-e", "api.figma.com", "--", ".", ":!*.md", ":!*.mdx",
+                   ":!node_modules", ":!.aqua", ":!.claude/skills")
+        if hits and hits.split():
+            out.append("{} file(s) that call Figma's API themselves".format(len(hits.split())))
+        raw = 0
+        for name in (git(root, "ls-files", "*.json") or "").split()[:3000]:
+            try:
+                with open(os.path.join(root, name), "rb") as f:
+                    if RAW_FIGMA.search(f.read(400)):
+                        raw += 1
+            except OSError:
+                continue
+        if raw:
+            out.append("{} raw Figma file(s) kept in the repository".format(raw))
+        base = ((load_state(root)[1] or {}).get("git") or {}).get("defaultBranch") or "main"
+        if git(root, "rev-parse", "--verify", "--quiet", base) is None:
+            base = (git(root, "rev-parse", "--abbrev-ref", "HEAD") or "").strip() or base
+        merged = [b.strip("* ") for b in (git(root, "branch", "--merged", base, "--format=%(refname:short)") or "").split()]
+        merged = [b for b in merged if b and b != base and not b.startswith("archive/")]
+        if merged:
+            out.append("{} branch(es) already merged into {}".format(len(merged), base))
+    except Exception:  # a quick look must never stop a preflight
+        return out
+    return out
+
+
 # ---- commands ----------------------------------------------------------
 
 def cmd_preflight(root):
@@ -567,6 +709,12 @@ def cmd_preflight(root):
             _, state = load_state(root)
         else:
             print("state: v{}".format(STATE_VERSION))
+            problems = schema_problems(state)
+            if problems:
+                print("ALERT schema: .aqua/state.json is outside the schema ({}). `aqua-state.py tidy` "
+                      "moves unknown keys to the local store; fix the rest by hand. The commit guard "
+                      "blocks a state file like this.".format("; ".join(problems[:8])
+                                                              + ("; and {} more".format(len(problems) - 8) if len(problems) > 8 else "")))
             bad = misplaced_fields(state)
             if bad:
                 print("ALERT state: .aqua/state.json holds {}. A committed file grants nothing and must "
@@ -586,6 +734,20 @@ def cmd_preflight(root):
         print("ALERT copies: .claude/skills holds copies of AQUA's skills ({}), from a setup made "
               "by hand. They can differ from the plugin. aqua-adapt takes the project over and "
               "removes only these copies.".format(", ".join(copies)))
+    traces = legacy_traces(root) if state is not None else []
+    if traces:
+        print("ALERT legacy: an earlier setup left traces ({}). aqua-adapt's cleanup plan inventories "
+              "them; do not delete any before the user has seen the plan.".format("; ".join(traces)))
+    if local.get("forUser"):
+        print("ALERT forUser: {} step(s) only the user can take are open (`aqua-state.py local get "
+              "forUser`). Remind the user. An adapt is not done while one is open.".format(len(local["forUser"])))
+    running = plugin_version()
+    seen = (local.get("plugin") or {}).get("version")
+    if running and seen and version_tuple(running) < version_tuple(seen):
+        print("ALERT version: AQUA {} is running, but this clone last ran {}. Its rules may be older "
+              "than the project's. Update the plugin and restart Claude Code, or go on knowing that.".format(running, seen))
+    elif running and (not seen or version_tuple(running) > version_tuple(seen)):
+        local["plugin"] = {"version": running, "checked": today()}
     for line in trust_report(root, state, local.get("trusted")):
         print(line)
     keys = blank_keys(root, state, local)
@@ -708,6 +870,8 @@ def main(argv):
             print(" ".join(blank_keys(root, state, local)))
         elif cmd == "local":
             cmd_local(root, args)
+        elif cmd == "tidy" and not args:
+            cmd_tidy(root)
         elif cmd == "step":
             cmd_step(root, args)
         elif cmd == "migrate" and not args:

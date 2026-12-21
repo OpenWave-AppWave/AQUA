@@ -152,6 +152,10 @@ When something needs your answer, a line starts with `ASK` or `ALERT`, and AQUA 
 | `ASK permission` | A permission was found in an old state file. | Asks whether to turn it on. |
 | `ALERT state` | The committed state file holds permissions or local data. | Names the fields, ignores them and offers to remove them. |
 | `ALERT visibility` | The repository was private and is now public or unknown. | Lists the commits that hold data from before version 2. |
+| `ALERT schema` | The state file has keys the schema does not, or a section of the wrong type. | Names them, offers `aqua-state.py tidy` to move unknown keys to the local store, and the commit guard blocks the file until it is fixed. |
+| `ALERT legacy` | An earlier setup left traces: references to files that are gone, your own Figma client, raw Figma files, merged branches. | Gives counts only and offers the cleanup plan of [Adapt](/docs/stages/adapt). Deletes nothing before you have seen it. |
+| `ALERT forUser` | A step only you can take is still open, such as rotating a key. | Reminds you on every preflight. Adapt is not done while one is open. |
+| `ALERT version` | The running plugin is older than the one this clone last ran. | Tells you to update the plugin and restart Claude Code. |
 
 With `/aqua status`, AQUA only reports these lines.
 

@@ -205,6 +205,8 @@ an issue, a tracker or `docs/aqua.md`.
   "constraints": [],
   "forUser": [],
   "publicValues": [],
+  "plugin": { "version": "", "checked": "" },
+  "unmapped": {},
   "securityDebt": [
     { "id": "", "found": "YYYY-MM-DD", "where": "", "kind": "",
       "severity": "high | medium | low", "action": "",
@@ -235,6 +237,10 @@ an issue, a tracker or `docs/aqua.md`.
   a host, an address or a name that is not public. File names (`tokens.css`,
   `.env.local`) never need to be listed. It is absent until used, so a store
   written before it existed needs no migration.
+- `plugin` is the newest plugin version this clone has run, written by
+  `aqua-state.py preflight`. `unmapped` holds keys that were outside the
+  state schema, by path, after `aqua-state.py tidy` or a migration, so
+  nothing is lost. Skills do not set either; both are absent until used.
 - `technical` says whether the person working in this clone writes code
   (`protocol.md`, "Who you are talking to"). It is absent until AQUA has
   settled it, so a store written before it existed needs no migration.
@@ -280,6 +286,22 @@ Lines that start with `ASK` or `ALERT` come before everything else:
 - `ALERT copies`: `.claude/skills/` holds copies of AQUA's own skills, from
   a setup made by hand. They can differ from the plugin. `aqua-adapt` takes
   the project over and removes only these copies.
+- `ALERT schema`: the state file has keys the schema above does not, or a
+  section of the wrong type (named, never shown). Tell the user.
+  `aqua-state.py tidy` moves unknown keys to the local store's `unmapped`
+  and rewrites the file, to be committed on its own after a yes. Fix a
+  wrong type by hand. The commit guard blocks a state file like this.
+- `ALERT legacy`: a quick look found traces of an earlier setup: references
+  in the instructions to files that are gone, code that calls Figma's API
+  itself, raw Figma files in the repository, or merged branches. It gives
+  counts only. Say so, and offer `aqua-adapt`'s cleanup plan. Delete
+  nothing before the user has seen that plan.
+- `ALERT forUser`: the local store's `forUser` still holds steps only the
+  user can take. Remind them on every preflight. `aqua-adapt` is not done
+  while one is open.
+- `ALERT version`: the running plugin is older than the one this clone last
+  ran, so its rules may be older than the project's. Tell the user to update
+  the plugin and restart Claude Code.
 
 For each `ASK trust` line, show the user the commands (old and new), the
 dropped keys or `git diff .aqua/AQUA.md`, and run no project command before

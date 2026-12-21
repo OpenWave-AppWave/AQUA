@@ -380,6 +380,24 @@ class FeatureGate(unittest.TestCase):
         self.assertEqual(self.edit("src/export.js")[0], 0)
 
 
+class SchemaGate(unittest.TestCase):
+    def test_a_state_file_outside_the_schema_blocks_the_commit(self):
+        p = Project()
+        try:
+            s = json.loads(json.dumps(V2))
+            s["securityNotes"] = ["x"]
+            p.write(".aqua/state.json", json.dumps(s))
+            p.git("add", "-A")
+            code, err = p.hook("git commit -m x")
+            self.assertEqual(code, 2)
+            self.assertIn("outside the schema (unknown key securityNotes)", err)
+            p.write(".aqua/state.json", json.dumps(V2))
+            p.git("add", "-A")
+            self.assertEqual(p.hook("git commit -m x")[0], 0)
+        finally:
+            p.close()
+
+
 class OutsideAqua(unittest.TestCase):
     def test_does_nothing_outside_aqua_projects(self):
         p = Project(aqua=False)

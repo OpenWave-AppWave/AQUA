@@ -29,7 +29,10 @@ command (without python3:
 and settle its `ASK` and `ALERT` lines with the user before routing, as
 `state.md` describes. With `status`, only report them. `ALERT copies` means
 the project was set up by hand from copies of AQUA's skills: route to
-`aqua-adapt`, which takes it over, whatever the state file says.
+`aqua-adapt`, which takes it over, whatever the state file says. For
+`ALERT legacy`, `ALERT forUser`, `ALERT schema` and `ALERT version`, tell the
+user in a line or two what each means and what you suggest, as `state.md`
+describes, then carry on with their request.
 
 ## Stages
 
