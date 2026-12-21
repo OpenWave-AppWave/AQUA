@@ -204,6 +204,7 @@ an issue, a tracker or `docs/aqua.md`.
   "deploy": { "details": {} },
   "constraints": [],
   "forUser": [],
+  "publicValues": [],
   "securityDebt": [
     { "id": "", "found": "YYYY-MM-DD", "where": "", "kind": "",
       "severity": "high | medium | low", "action": "",
@@ -228,6 +229,12 @@ an issue, a tracker or `docs/aqua.md`.
   (budget, hosting, compliance). `forUser` lists actions only the user can
   take, such as rotating a committed key. `securityDebt` holds security
   findings that are not fixed yet (see `security-stack.md`).
+- `publicValues` lists values that are public although the store's texts
+  mention them, such as the domain of the project's own site. The commit
+  guard lets them into a commit. Add one only with the user's yes, and never
+  a host, an address or a name that is not public. File names (`tokens.css`,
+  `.env.local`) never need to be listed. It is absent until used, so a store
+  written before it existed needs no migration.
 - `technical` says whether the person working in this clone writes code
   (`protocol.md`, "Who you are talking to"). It is absent until AQUA has
   settled it, so a store written before it existed needs no migration.

@@ -14,7 +14,9 @@ its root) and blocks:
 - a commit that would take in a known token, an env or key file, AQUA's
   local store, a state file that is not version 2 or that holds permissions
   or local data, or a host, IP, e-mail or other value kept in the local store;
-- semgrep without --metrics=off and gitleaks without --redact;
+- semgrep without --metrics=off and gitleaks without --redact, when the
+  command runs them: the word in a commit message, a path or `which semgrep`
+  is no run;
 - for the security-reviewer and test-runner agents: pushing, committing,
   publishing and sending data out;
 - on the branch of a large feature in the queue, any edit to project files and
@@ -46,9 +48,6 @@ OVERRIDE = ("If this is intended, the user can run the command themselves "
             "(in Claude Code, start it with !).")
 
 ADDS = re.compile(r"\bgit(?:\s+-[cC]\s+\S+)*\s+(add|commit\s+[^;&|]*-[a-zA-Z]*a)\b")
-SCANNER = re.compile(r"(?:^|(?<=[\s;&|(]))(?:\S*/)?(semgrep|gitleaks)(?=\s|$|[;&|)])")
-LOOKUP = re.compile(r"\b(which|type|whereis|hash|man|command\s+-[vV]|brew\s+(?:install|upgrade|info|list)|"
-                    r"apt(?:-get)?\s+install|pipx?\s+install|uv\s+tool\s+install)\s+(?:\S+\s+)*$")
 INFO_ONLY = re.compile(r"^\s*(--version|-v|version|--help|-h|help)?\s*$")
 ENV_FILE = re.compile(r"(^|/)(\.env(\.[^/]+)?|[^/]+\.env|\.envrc)$")
 ENV_EXAMPLE = re.compile(r"(example|sample|template|dist|defaults?)", re.I)
@@ -56,12 +55,19 @@ KEY_FILE = re.compile(r"(^|/)(id_rsa|id_ed25519|id_ecdsa|[^/]+\.pem|[^/]+\.key|[
                       r"\.npmrc|\.pypirc|credentials\.json|service-account[^/]*\.json)$")
 HOSTLIKE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b|[\w.+-]+@[\w-]+\.[\w.-]+|"
                       r"\b(?:[a-z0-9-]+\.)+[a-z]{2,}\b", re.I)
+# Extensions that make a name a file, not a host (tokens.css, secrets.env).
+FILE_EXT = {"css", "scss", "less", "js", "jsx", "mjs", "cjs", "ts", "tsx", "json", "jsonc", "yml", "yaml",
+            "toml", "ini", "cfg", "conf", "env", "html", "htm", "svg", "png", "jpg", "jpeg", "gif", "webp",
+            "ico", "map", "txt", "log", "lock", "csv", "xml", "sql", "pdf", "zip", "gz", "tgz", "md", "mdx",
+            "py", "sh", "rs", "example", "sample"}
 COMMON_HOSTS = {"github.com", "gitlab.com", "bitbucket.org", "codeberg.org", "localhost",
                 "example.com", "example.org", "example.net", "npmjs.com", "pypi.org"}
 AGENT_BLOCK = re.compile(
     r"(?:^|[;&|(]\s*|\s)(git\s+(push|commit|tag|reset|rebase|checkout|switch|merge|stash)\b|"
     r"gh\s|curl\s|wget\s|scp\s|ssh\s|rsync\s|nc\s|npm\s+publish|pnpm\s+publish|yarn\s+publish|"
     r"twine\s+upload|docker\s+push)")
+SCANNERS = ("semgrep", "gitleaks")
+RUNNERS = ("uvx", "npx", "pipx", "bunx", "pnpx", "uv", "docker", "poetry", "pdm", "python", "python3")
 LIMITED_AGENTS = ("security-reviewer", "test-runner")
 EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
 OPEN_PATHS = (".aqua/", ".specify/", "specs/")  # writable before the plan is shown
@@ -169,10 +175,10 @@ def split_commands(command):
     return cmds
 
 
-def git_commits(command, depth=0):
-    """One entry for each `git commit` the line runs, as the folder given
-    with -C ('' when none). `bash -c '...'` is read too."""
-    found = []
+def invocations(command, depth=0):
+    """Yield (program, words, index of the program) for each command in a
+    shell line, after any variable assignments and wrappers. `bash -c '...'`
+    is read too."""
     for words in split_commands(command):
         i = 0
         while i < len(words) and (re.fullmatch(r"[A-Za-z_]\w*=.*", words[i]) or words[i] in WRAPPERS):
@@ -183,16 +189,42 @@ def git_commits(command, depth=0):
         if prog in SHELLS and depth < 3:
             for k in range(i + 1, len(words) - 1):
                 if re.fullmatch(r"-[a-z]*c[a-z]*", words[k]):
-                    found += git_commits(words[k + 1], depth + 1)
+                    yield from invocations(words[k + 1], depth + 1)
                     break
-        elif prog == "git":
-            j, folder = i + 1, ""
-            while j < len(words) and words[j].startswith("-"):
-                if words[j] == "-C" and j + 1 < len(words):
-                    folder = words[j + 1]
-                j += 2 if words[j] in GIT_VALUE_OPTIONS else 1
-            if j < len(words) and words[j] == "commit":
-                found.append(folder)
+        else:
+            yield prog, words, i
+
+
+def git_commits(command):
+    """One entry for each `git commit` the line runs, as the folder given
+    with -C ('' when none)."""
+    found = []
+    for prog, words, i in invocations(command):
+        if prog != "git":
+            continue
+        j, folder = i + 1, ""
+        while j < len(words) and words[j].startswith("-"):
+            if words[j] == "-C" and j + 1 < len(words):
+                folder = words[j + 1]
+            j += 2 if words[j] in GIT_VALUE_OPTIONS else 1
+        if j < len(words) and words[j] == "commit":
+            found.append(folder)
+    return found
+
+
+def scanner_calls(command):
+    """(tool, argument words) for each run of semgrep or gitleaks, started
+    directly or through a runner such as uvx or docker. The word in a commit
+    message, a path, `which semgrep` or `brew install semgrep` is no run."""
+    found = []
+    for prog, words, i in invocations(command):
+        if prog in SCANNERS:
+            found.append((prog, words[i + 1:]))
+        elif prog in RUNNERS:
+            for k in range(i + 1, min(len(words), i + 9)):
+                if os.path.basename(words[k]) in SCANNERS:
+                    found.append((os.path.basename(words[k]), words[k + 1:]))
+                    break
     return found
 
 
@@ -274,7 +306,9 @@ def files_taken_in(root, with_untracked):
 
 def needles(local):
     """Values from the local store a commit must not carry: hosts, IPs,
-    e-mails and URLs found in it, and every long text it holds."""
+    e-mails and URLs found in it, and every long text it holds. File names
+    (tokens.css, .env.local) and the values the user listed in
+    `publicValues` are not hosts to keep out."""
     texts = []
 
     def walk(x):
@@ -288,12 +322,21 @@ def needles(local):
             texts.append(x)
     for key in ("deploy", "constraints", "forUser", "securityDebt", "decisions", "design"):
         walk(local.get(key))
+    public = set()
+    walk_public = local.get("publicValues")
+    for v in walk_public if isinstance(walk_public, list) else []:
+        if isinstance(v, str):
+            public.add(v.strip().lower())
     found = set()
     for t in texts:
-        for h in HOSTLIKE.findall(t):
-            if h.lower() not in COMMON_HOSTS and not h.lower().endswith(".md"):
-                found.add(h)
-        if len(t.strip()) >= 16:
+        for m in HOSTLIKE.finditer(t):
+            h = m.group(0)
+            if (h.lower() in COMMON_HOSTS or h.lower() in public
+                    or h.rsplit(".", 1)[-1].lower() in FILE_EXT
+                    or (m.start() and t[m.start() - 1] == ".")):  # .env.local: the name of a dotfile
+                continue
+            found.add(h)
+        if len(t.strip()) >= 16 and t.strip().lower() not in public:
             found.add(t.strip())
     return sorted(found, key=len, reverse=True)
 
@@ -347,7 +390,8 @@ def check_commit(root, command, with_untracked):
         for p in pins:
             if p.lower() in low and (path, p) not in seen:
                 seen.add((path, p))
-                findings.append("{}: a value kept in AQUA's local store".format(where))
+                findings.append("{}: a value kept in AQUA's local store (if it is public, with the user's yes: "
+                                "aqua-state.py local add publicValues '\"<value>\"')".format(where))
                 break
     return findings
 
@@ -422,24 +466,22 @@ def block(reasons, title, advice=""):
 
 # ---- the hook ----------------------------------------------------------
 
-def scanner_findings(command):
-    """A scan by semgrep or gitleaks must carry its privacy flag. Looking the
-    tool up, installing it or asking for its version or help is not a scan."""
+def scanner_findings(calls):
+    """A scan by semgrep or gitleaks must carry its privacy flag. Asking for
+    the tool's version or help is not a scan."""
     out = []
-    for segment in re.split(r"[;&|\n]+", command):
-        for m in SCANNER.finditer(segment):
-            args = segment[m.end():]
-            if LOOKUP.search(segment[:m.start()]) or INFO_ONLY.match(args):
-                continue
-            tool = m.group(1)
-            if tool == "semgrep" and not re.search(r"--metrics(=|\s+)off\b", args):
-                msg = "semgrep must run with --metrics=off, so nothing about the code is sent out"
-            elif tool == "gitleaks" and "--redact" not in args:
-                msg = "gitleaks must run with --redact, so no secret is printed"
-            else:
-                continue
-            if msg not in out:
-                out.append(msg)
+    for tool, words in calls:
+        args = " ".join(words)
+        if INFO_ONLY.match(args):
+            continue
+        if tool == "semgrep" and not re.search(r"--metrics(=|\s+)off\b", args):
+            msg = "semgrep must run with --metrics=off, so nothing about the code is sent out"
+        elif tool == "gitleaks" and "--redact" not in args:
+            msg = "gitleaks must run with --redact, so no secret is printed"
+        else:
+            continue
+        if msg not in out:
+            out.append(msg)
     return out
 
 
@@ -455,8 +497,8 @@ def hook(data):
         return 0
     reasons = []
     is_commit = bool(git_commits(command))
-    if not (is_commit or SCANNER.search(command)
-            or any(agent.endswith(a) for a in LIMITED_AGENTS)):
+    calls = scanner_calls(command)
+    if not (is_commit or calls or any(agent.endswith(a) for a in LIMITED_AGENTS)):
         return 0
     root = aqua_root(command_dir(command, cwd))
     if root is None:
@@ -464,7 +506,7 @@ def hook(data):
     if any(agent.endswith(a) for a in LIMITED_AGENTS) and AGENT_BLOCK.search(command):
         reasons.append("the {} agent may not push, commit, change branches, publish or send data "
                        "out; report to the main session instead".format(agent))
-    reasons += scanner_findings(command)
+    reasons += scanner_findings(calls)
     if is_commit and not reasons:
         reasons += ["would commit " + f for f in check_commit(root, command, bool(ADDS.search(command)))]
     gate = []

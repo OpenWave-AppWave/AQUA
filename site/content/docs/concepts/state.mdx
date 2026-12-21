@@ -107,6 +107,7 @@ The local store is `<git folder>/aqua/local.json`, usually `.git/aqua/local.json
 | `forUser` | Actions only you can take, such as rotating a key or turning on branch protection. |
 | `securityDebt` | Security findings that are not fixed yet. See [where findings go](/docs/concepts/security). |
 | `trackerPrivate` | Whether you confirmed that the tracker is private. |
+| `publicValues` | Values that are public although the store mentions them, such as your own site's domain. The commit guard lets them into a commit. AQUA adds one only with your yes. File names such as `tokens.css` never need to be listed. |
 | `technical` | Whether you write code. When you don't, AQUA asks only what you can answer and makes developer choices itself. Absent until AQUA has asked. |
 | `decisions` | The answers that stay on this machine. |
 | `trusted`, `visibility` | Written by AQUA itself: what this clone trusted, and the repository's visibility at the last check. |
