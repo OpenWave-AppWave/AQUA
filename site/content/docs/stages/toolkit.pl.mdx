@@ -91,7 +91,9 @@ AQUA robi commit i przechodzi do etapu [Agents](/pl/docs/stages/agents), który 
 
 ## W przejętym projekcie
 
-W projekcie przejętym przez [etap Adapt](/pl/docs/stages/adapt) kod ma już swoje paczki, więc Toolkit nie instaluje żadnej. Każdy kandydat na paczkę trafia do grupy „dodaj, gdy pojawi się funkcja, która tego potrzebuje”. Etap obejmuje skille, wtyczki i serwery MCP i zostawia to, co projekt ma już w folderze `.claude/` i w `.mcp.json`.
+W projekcie przejętym przez [etap Adapt](/pl/docs/stages/adapt) kod ma już swoje paczki, więc Toolkit nie instaluje żadnej. Każdy kandydat na paczkę trafia do grupy „dodaj, gdy pojawi się funkcja, która tego potrzebuje”. Etap obejmuje skille, wtyczki i serwery MCP i zostawia to, co projekt ma już w folderze `.claude/` i w `.mcp.json`, poza tym, co wyklucza jakaś decyzja.
+
+Przy każdym uruchomieniu, także w przejętych projektach, AQUA najpierw czyta twoje decyzje. Gdy projekt czyta Figmę tylko przez REST API (`design.access.mcp` ma wartość `none` w [pliku stanu](/pl/docs/concepts/state)), nie proponuje serwera MCP Figmy ani skilla, który go wymaga. Serwer MCP Figmy, który już jest w projekcie, przeczy tej decyzji, więc AQUA go wymienia i po twoim „tak” usuwa.
 
 Minimum 5 pytań tam nie obowiązuje. AQUA pyta tylko o to, od czego zależy, co zainstaluje teraz. Nie pyta o nic, co projekt już ustalił, na przykład o politykę zależności, ani o to, co rozstrzygnie zakolejkowana funkcja.
 

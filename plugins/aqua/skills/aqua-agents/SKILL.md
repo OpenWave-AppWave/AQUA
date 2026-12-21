@@ -68,6 +68,16 @@ Otherwise ask at least 3 questions about the agents, for example:
 
 ## 3. Write the agents
 
+**Decisions come first, on every run, a take-over included.** When the state
+has `design` and `design.access.mcp` is `none`, no agent gets an MCP skill
+or an `mcp__*` tool for Figma: the designer builds from the screen context
+the main session reads through `aqua-figma`, and its
+`{{DESIGN_SKILLS}}` and `{{PRELOAD_SKILLS}}` name none that needs the MCP
+server. An agent that AQUA wrote earlier and that breaks this is rewritten
+after the user's yes. An agent the project wrote itself is only named in the
+summary. Every agent whose body invokes a skill has `Skill` in `tools` and
+that skill in `skills`; an agent that lacks them is fixed the same way.
+
 Write each chosen agent to `.claude/agents/<name>.md` in the project, with
 frontmatter `name`, `description`, `tools`, `model` and, where the template
 has it, `skills`. Replace every placeholder with project facts:
@@ -120,9 +130,12 @@ Rules for every agent:
 Check that each file parses (valid frontmatter, a tool list that exists) and
 smoke test one agent with a small real task, for example ask the test runner
 to run the unit suite. Then ask one agent that uses skills to invoke one of
-them, to confirm the Skill tool reached it. Claude Code loads new files in
-`.claude/agents/` within seconds, so the smoke test runs straight away. Only
-if the agent is not found, ask the user to restart Claude Code.
+them, to confirm the Skill tool reached it. Claude Code finds a new file in
+`.claude/agents/` within seconds, so the smoke test runs straight away. A
+running session does not reload an agent file that already existed and was
+edited, so check each edited agent in a fresh session instead:
+`claude -p "<small task that uses the agent and one of its skills>"`. Only
+if a new agent is not found, ask the user to restart Claude Code.
 
 Write `agents` to the state file, add the answers to `decisions`, set
 `stages.agents` to `done`, commit, and tell the user the setup is complete
