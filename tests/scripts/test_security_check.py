@@ -467,9 +467,13 @@ class TestList(Base):
         self.assertTrue(lines[1].startswith(a) and "INCOMPLETE" in lines[1])
 
     def test_no_bytecode_left_behind(self):
-        self.p.start()
-        folder = os.path.dirname(SCRIPT)
-        self.assertFalse(os.path.exists(os.path.join(folder, "__pycache__")))
+        with tempfile.TemporaryDirectory() as copy:
+            target = os.path.join(copy, "security-check.py")
+            with open(SCRIPT, encoding="utf-8") as src, open(target, "w", encoding="utf-8") as dst:
+                dst.write(src.read())
+            env = {"PATH": os.environ["PATH"], "HOME": self.p.dir}
+            subprocess.run([sys.executable, target, "start"], cwd=self.p.dir, capture_output=True, env=env, check=True)
+            self.assertEqual(os.listdir(copy), ["security-check.py"])
 
 
 if __name__ == "__main__":
