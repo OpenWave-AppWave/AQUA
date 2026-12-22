@@ -48,12 +48,12 @@ W projektach z UI skille do designu są domyślnie włączone. Na tym etapie mo�
 
 ## Zakresy instalacji
 
-Skill, wtyczka albo serwer MCP instaluje się w określonym zakresie. Zakres decyduje o tym, kogo i co obejmuje.
+Skill albo wtyczkę instaluje się w określonym zakresie. Zakres decyduje o tym, kogo i co obejmuje.
 
 | Zakres | Co obejmuje | Kiedy AQUA go używa |
 |--------|-------------|---------------------|
-| project | Ten projekt, współdzielony z zespołem przez repozytorium | Proponowany dla skilli i wtyczek, żeby zespół miał je wspólne. Domyślny dla serwerów MCP. |
-| local | Tylko ten projekt, bez współdzielenia | Dla wtyczek i serwerów MCP, gdy w przejętym projekcie przez AQUA pracujesz tylko ty |
+| project | Ten projekt, współdzielony z zespołem przez repozytorium | Proponowany dla skilli i wtyczek, żeby zespół miał je wspólne. |
+| local | Tylko ten projekt, bez współdzielenia | Dla wtyczek, gdy w przejętym projekcie przez AQUA pracujesz tylko ty |
 | user | Każdy projekt na twoim komputerze, na przykład `npx skills@1.11.0 add -g` | Tylko po twoim wyraźnym „tak” |
 
 <Callout type="warn" title="Zakres user wymaga twojej wyraźnej zgody">
@@ -66,12 +66,8 @@ AQUA instaluje tylko to, co wybrałeś.
 
 - **Paczki.** AQUA dodaje je menedżerem paczek projektu, uruchamia audyt, a potem lint, sprawdzanie typów oraz testy unit i smoke, żeby potwierdzić, że nic się nie zepsuło.
 - **Skille i wtyczki.** Pochodzą z oryginalnego źródła i trafiają do wybranego zakresu. Komendy z ukośnikiem, takie jak `/plugin install`, musisz wpisać sam, więc AQUA podaje ci dokładne linijki. Potem sprawdza, czy każda pozycja jest widoczna w sesji.
-- **Serwery MCP.** AQUA dodaje je przez `claude mcp add` w zakresie project albo local, gdy przez AQUA pracujesz tylko ty. Sekrety są wskazywane nazwą zmiennej środowiskowej, nigdy wpisywane wprost. AQUA nigdy nie otwiera istniejącego `.mcp.json` bezpośrednio, bo może on zawierać tokeny zapisane otwartym tekstem.
+- **Serwery MCP.** AQUA nie dodaje ich sama i nie podaje adresu ani polecenia instalacji. Wskazuje konektor albo wtyczkę, która dostarcza serwer, i mówi ci, jak go podłączyć: z listy `/plugin` dla wtyczki, przez `/mcp` dla konektora. Adres serwera, który prowadzi twoja organizacja, wpisujesz w całości ty. Sekrety zostają w zmiennych środowiskowych i nigdy nie są wpisywane wprost. AQUA nigdy nie otwiera istniejącego `.mcp.json` bezpośrednio, bo może on zawierać tokeny zapisane otwartym tekstem.
 - **Design system w projektach z UI.** AQUA uruchamia teraz konfigurację design systemu z zestawu do designu i zapisuje `DESIGN.md` w miejsce zaślepki zostawionej przez Init.
-
-```bash title="Serwer MCP w zakresie project"
-claude mcp add --scope project <name> …
-```
 
 ## Co zapisuje
 
