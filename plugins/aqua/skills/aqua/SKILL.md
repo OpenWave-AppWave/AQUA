@@ -49,6 +49,7 @@ describes, then carry on with their request.
 | + | `aqua-tracker` | Optional Jira or Trello sync. Can be switched on at any point. | as needed |
 | + | `aqua-map` | Optional: the product map. Design processes, screens and data flow before building, or draw them from the code, and keep them true to it. | as needed |
 | + | `aqua-figma` | Optional: read a Figma design, never write to it, and build and check screens against it. Can be switched on at any point. | as needed |
+| + | `aqua-dashboard` | Optional: a local page with the specs, stack, stages and agents, and Claude Code runs from the browser. | none |
 
 Stages 1 to 5 run once, in order. Stage 6 repeats for every feature. Stage 7
 runs after the first features land and again whenever conventions change.
@@ -101,6 +102,7 @@ to the user, number stages along their own path; state keys are stage names.
    - a figma.com link, or `figma`: run `aqua-figma` with it.
    - `map`, or a request to map a process or draw the architecture: run
      `aqua-map` with the rest of the argument.
+   - `dashboard`: run `aqua-dashboard`.
    - anything else: a feature request. If one of stages 1 to 5 is
      `pending`, put the request first in `features.queue`, say which stage
      runs first, and run it. Otherwise hand it to `aqua-feature`.

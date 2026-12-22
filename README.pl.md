@@ -85,6 +85,7 @@ flowchart TD
 | + | + | `aqua-tracker` | Opcjonalny. Synchronizuje duże funkcje z Jirą albo Trello. | wg potrzeb |
 | + | + | `aqua-map` | Opcjonalny. Mapa produktu: projektujesz procesy, ekrany i przepływ danych przed budową albo rysujesz je z istniejącego kodu. AQUA aktualizuje mapę przy każdej zmianie. Start: `/aqua map`. | wg potrzeb |
 | + | + | `aqua-figma` | Opcjonalny. Czyta projekt z Figmy, nigdy w nim nie zapisuje, a ekrany buduje i sprawdza według niego. Na start wklej link do Figmy w `/aqua`. | wg potrzeb |
+| + | + | `aqua-dashboard` | Opcjonalny. Lokalna strona na 127.0.0.1: specyfikacje, wybrany stack, etapy i agenci oraz uruchamianie Claude Code z przeglądarki. Start: `/aqua-dashboard`. | brak |
 
 Jeśli nie programujesz, powiedz to. AQUA zapyta wtedy tylko o to, co znasz
 z własnej pracy, a decyzje programistyczne podejmie sama i każdą opisze
@@ -299,6 +300,7 @@ plugins/aqua/          plugin: do cache pluginów trafia tylko ten folder
     aqua-tracker/      rozszerzenie o Jirę i Trello
     aqua-map/          rozszerzenie o mapę produktu
     aqua-figma/        rozszerzenie o Figmę, tylko do odczytu
+    aqua-dashboard/    lokalny panel (specyfikacje, stack, agenci, Claude Code)
   evals/               przypadki dla `claude plugin eval`
 site/                  strona z dokumentacją, nie należy do pluginu
 ```

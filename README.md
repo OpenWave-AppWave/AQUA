@@ -85,6 +85,7 @@ flowchart TD
 | + | + | `aqua-tracker` | Optional. Syncs large features with Jira or Trello. | as needed |
 | + | + | `aqua-map` | Optional. The product map: design processes, screens and data flow before you build, or draw them from existing code. AQUA keeps the map in step with every change. Start with `/aqua map`. | as needed |
 | + | + | `aqua-figma` | Optional. Reads a Figma design, never writes to it, and builds and checks screens against it. Paste a Figma link into `/aqua` to start. | as needed |
+| + | + | `aqua-dashboard` | Optional. A local page on 127.0.0.1: specs, the chosen stack, stages and agents, and Claude Code runs from the browser. Start it with `/aqua-dashboard`. | none |
 
 If you don't write code, say so. AQUA then asks only what you know from your
 own work and makes the developer choices itself, telling you each one in a
@@ -293,6 +294,7 @@ plugins/aqua/          the plugin: only this folder goes into the plugin cache
     aqua-tracker/      Jira and Trello extension
     aqua-map/          product map extension
     aqua-figma/        Figma extension, read only
+    aqua-dashboard/    local dashboard (specs, stack, agents, Claude Code)
   evals/               cases for `claude plugin eval`
 site/                  documentation site, not part of the plugin
 ```
