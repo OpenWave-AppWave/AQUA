@@ -546,12 +546,66 @@ def subagents(path, sid):
     return out
 
 
+ATTACHED = os.path.join(os.path.dirname(product_map.diagram.cache_path()), "attached")
+ATTACH_MAX = 50 * 1024 * 1024
+
+
+def attached_dir(path):
+    """Where the files the user gave Claude in this project's chats are kept:
+    outside the project, so none gets into a commit."""
+    return os.path.join(ATTACHED, text_hash(project_dir(path))[:16])
+
+
+def attach(path, name, length, stream):
+    """Keep a copy of a file the user dropped on the page."""
+    if not 0 <= length <= ATTACH_MAX:
+        raise ValueError("a file can have 50 MB at most")
+    name = re.sub(r"[\x00-\x1f\x7f]", "", re.split(r"[\\/]", name or "")[-1]).strip()
+    stem, ext = os.path.splitext(name)
+    name = stem[:80] + ext[:20]
+    if name in ("", ".", ".."):
+        name = "file"
+    home = attached_dir(path)
+    for old in glob.glob(os.path.join(ATTACHED, "*", "*")):
+        if time.time() - os.path.getmtime(old) > 30 * 86400:
+            shutil.rmtree(old, ignore_errors=True)
+    folder = os.path.join(home, uuid.uuid4().hex[:8])  # two files of one name both stay
+    os.makedirs(folder, mode=0o700)
+    full = os.path.join(folder, name)
+    with open(full, "wb") as f:
+        while length:
+            part = stream.read(min(length, 1 << 20))
+            if not part:
+                break
+            f.write(part)
+            length -= len(part)
+    if length:
+        shutil.rmtree(folder, ignore_errors=True)
+        raise ValueError("the file did not arrive whole")
+    return {"path": full, "name": name}
+
+
+def with_files(prompt, path, given):
+    """The message with the files it comes with, by path. Only files that this
+    page attached."""
+    home = os.path.realpath(attached_dir(path)) + os.sep
+    given = given or []
+    for f in given:
+        if not isinstance(f, str) or not os.path.realpath(f).startswith(home):
+            raise ValueError("not an attached file")
+        if not os.path.isfile(f):
+            raise ValueError("an attached file is gone; add it again: " + os.path.basename(f))
+    if not given:
+        return prompt
+    return (prompt or "Look at the attached files.") + "\n\nAttached files, read them first:\n" + "\n".join("- " + f for f in given)
+
+
 def start_run(body):
     path = os.path.realpath(os.path.expanduser(body.get("path") or ""))
     if body.get("create"):
         os.makedirs(path, exist_ok=True)
     path = project_dir(path)
-    prompt = (body.get("prompt") or "").strip()
+    prompt = with_files((body.get("prompt") or "").strip(), path, body.get("files"))
     if not prompt:
         raise ValueError("empty prompt")
     mode = body.get("mode") or "acceptEdits"
@@ -561,6 +615,8 @@ def start_run(body):
     # control requests, and the user's answers from the page go back in on stdin.
     cmd = ["claude", "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
            "--include-partial-messages", "--permission-prompt-tool", "stdio", "--permission-mode", mode] + plugin_args()
+    if os.path.isdir(attached_dir(path)):  # also for the files of earlier messages
+        cmd += ["--add-dir", attached_dir(path)]
     if body.get("resume"):
         if not SESSION.match(body["resume"]):
             raise ValueError("bad session id")
@@ -771,6 +827,9 @@ class Handler(BaseHTTPRequestHandler):
         if not self.guard():
             return
         try:
+            if url.path == "/api/attach":  # the file itself, not JSON
+                return self.send(200, attach(self.query.get("path", [""])[0], self.query.get("name", [""])[0],
+                                             int(self.headers.get("Content-Length") or 0), self.rfile))
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
             if url.path == "/api/run":
                 return self.send(200, public(start_run(body)))

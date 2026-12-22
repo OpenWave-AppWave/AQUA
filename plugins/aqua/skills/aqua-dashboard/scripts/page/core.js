@@ -55,7 +55,10 @@ function md(src) {
 // its error and its text, and the others still appear.
 const drawings = new Map();
 async function drawDiagrams() {
-  if (!window.mermaid) return;
+  if (!window.mermaid) {
+    if (document.readyState === 'complete') document.querySelectorAll('.mmd:not([data-done])').forEach(el => { el.dataset.done = '1'; el.innerHTML = `<p class="muted">The diagram library could not be loaded.</p><pre><code>${esc(el.dataset.src)}</code></pre>`; });
+    return;
+  }
   const dark = document.documentElement.dataset.theme === 'dark';
   for (const el of document.querySelectorAll('.mmd:not([data-done])')) {
     el.dataset.done = '1';
@@ -71,10 +74,7 @@ async function drawDiagrams() {
   }
 }
 new MutationObserver(drawDiagrams).observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ['data-done']});
-addEventListener('load', () => {
-  drawDiagrams();
-  if (!window.mermaid) document.querySelectorAll('.mmd').forEach(el => { el.innerHTML = `<p class="muted">The diagram library could not be loaded.</p><pre><code>${esc(el.dataset.src)}</code></pre>`; });
-});
+addEventListener('load', drawDiagrams);
 
 function frontmatter(text) {
   const m = String(text || '').match(/^---\n([\s\S]*?)\n---/), meta = {};

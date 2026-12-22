@@ -191,7 +191,8 @@ funkcji, jej procesy z zaznaczonymi zmienionymi krokami, specyfikację i każdą
 zmianę w kodzie. Plik, który należy do innego procesu, jest oznaczony jako poza
 zakresem. W zakładce Map porównujesz stan przed i po, zmieniasz proces zwykłymi
 słowami albo edytujesz tekst z podglądem na żywo. Projekt zatwierdzasz
-przyciskiem.
+przyciskiem. Pliki dla Claude upuszczasz na stronę, a zrzut ekranu wklejasz: brief klienta,
+transkrypcję, zdjęcie tablicy.
 
 ## Instalacja
 

@@ -48,6 +48,9 @@ Optional. AQUA works fully without it.
    from the page appear in it with buttons (allow or deny, the answer
    options), so a project can be built from the page. A chat running in VS Code
    or the terminal shows its questions, but the user answers them there.
+   Files dropped on the page, pasted or picked go with the next message, on
+   Work and on Map. A copy is kept in `~/.cache/aqua/attached/` for 30 days,
+   never in the project.
 4. With the argument `install`, run only
    `"${CLAUDE_SKILL_DIR}/scripts/dashboard.py" --install` and pass on what it
    prints. It makes the command `aqua`, so `aqua .` in a terminal opens the

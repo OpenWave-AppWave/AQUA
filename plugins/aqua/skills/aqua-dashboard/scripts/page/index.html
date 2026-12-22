@@ -51,8 +51,9 @@
         <div id="mapBody"></div>
         <div id="mapStatus" class="row" aria-live="polite" hidden></div>
         <div class="composer">
+          <div class="files" id="mapPromptFiles"></div>
           <textarea id="mapPrompt" rows="2" aria-label="What to change on the map"></textarea>
-          <div class="row"><button class="sm" id="mapFromCode">Draw from the code</button><span style="flex:1"></span><button id="mapSend" class="primary sm">Send to Claude</button></div>
+          <div class="row"><button class="ghost sm icon" data-attach="mapPrompt" title="Attach files, or drop them anywhere" aria-label="Attach files"><svg class="i" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button><button class="sm" id="mapFromCode">Draw from the code</button><span style="flex:1"></span><button id="mapSend" class="primary sm">Send to Claude</button></div>
         </div>
       </div>
     </div>
@@ -65,8 +66,10 @@
         <div class="out" id="out" aria-live="polite"><div class="empty"><div><h2 style="justify-content:center">What are we building?</h2><div class="muted">Ask for a change, or start from a process your client described.</div><div class="row"><button class="sm" data-cmd="/aqua map ">/aqua map</button><button class="sm" data-cmd="/aqua status">/aqua status</button><button class="sm" data-cmd="/aqua next">/aqua next</button></div></div></div></div>
         <div class="composer">
           <div id="suggest" role="listbox" aria-label="Suggestions" hidden></div>
+          <div class="files" id="promptFiles"></div>
           <textarea id="prompt" rows="3" role="combobox" aria-controls="suggest" aria-expanded="false" aria-autocomplete="list" placeholder="Ask Claude Code, or run /aqua …  (/ for skills, @ for files, Enter sends)" aria-label="Prompt"></textarea>
           <div class="row">
+            <button class="ghost sm icon" data-attach="prompt" title="Attach files, or drop them anywhere" aria-label="Attach files"><svg class="i" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
             <button class="ghost sm" id="sideToggle" aria-expanded="true">Scope</button>
             <select id="mode" aria-label="Permission mode" title="What Claude may do without asking you"><option value="auto">Auto: runs commands itself, asks about decisions</option><option value="acceptEdits">Edits files, asks about commands</option><option value="manual">Asks before every change</option><option value="plan">Plan: only reads and plans</option><option value="dontAsk">Never asks, refuses instead (no questions)</option><option value="bypassPermissions">No checks at all: does anything</option></select>
             <select id="model" aria-label="Model" title="The model for the next message"><option value="">Default model</option><optgroup label="Always the newest"><option value="opus">Opus</option><option value="sonnet">Sonnet</option><option value="haiku">Haiku</option><option value="fable">Fable</option></optgroup><optgroup label="Exact version" id="exact"><option value="claude-fable-5-2">Fable 5.2</option><option value="claude-opus-5-6">Opus 5.6</option><option value="claude-opus-5-5">Opus 5.5</option><option value="claude-sonnet-5-6">Sonnet 5.6</option><option value="claude-haiku-5-5">Haiku 5.5</option></optgroup><option value="+">Another model…</option></select>
@@ -90,6 +93,8 @@
     </div>
   </section>
 </main>
+<input type="file" id="filePick" multiple hidden>
+<div id="dropHint" aria-hidden="true"><b>Drop files to attach them</b></div>
 <dialog id="zoom" aria-label="Diagram"></dialog>
 <dialog id="picker" aria-labelledby="pickerTitle">
   <div class="pk-head"><h2 id="pickerTitle" style="margin:0">Choose a folder</h2><div class="pk-crumbs" id="crumbs"></div></div>
@@ -105,6 +110,7 @@
 <script src="/work.js"></script>
 <script src="/links.js"></script>
 <script src="/suggest.js"></script>
+<script src="/attach.js"></script>
 <script src="/live.js"></script>
 <script src="/main.js"></script>
 </body>

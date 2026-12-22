@@ -69,13 +69,15 @@ async function mapDo(what) {
 // the Work tab, and another flow starts a new one.
 async function mapAsk(text) {
   text = text.trim();
-  if (!text) return $('mapPrompt').focus();
+  if (!text && !kept.mapPrompt.length) return $('mapPrompt').focus();
   const d = mapDoc(), last = mapRun && mapRun.path === P.path ? mapRun : null, same = last && last.flow === mapSel;
   if (last && last.status === 'running') return mapState('Claude is still working on the last request.');
   try {
-    mapRun = await api('/api/run', {path: P.path, prompt: '/aqua map ' + (d ? `In ${d.rel}: ` : '') + text, ...choices(), agent: '', resume: same ? last.session : ''});
+    const files = await filesOf('mapPrompt');
+    mapRun = await api('/api/run', {path: P.path, files, prompt: '/aqua map ' + (d ? `In ${d.rel}: ` : '') + (text || 'use the attached files'), ...choices(), agent: '', resume: same ? last.session : ''});
     mapRun.flow = mapSel;
     $('mapPrompt').value = '';
+    dropFiles('mapPrompt');
     mapState();
   } catch (e) { mapState(e.message); }
 }

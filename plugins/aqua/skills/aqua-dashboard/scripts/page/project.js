@@ -78,7 +78,9 @@ function agentChoice() {
 let started = false;
 async function load(path) {
   try {
-    P = await api('/api/project?path=' + encodeURIComponent(path));
+    const next = await api('/api/project?path=' + encodeURIComponent(path));
+    if (P && P.path !== next.path) Object.keys(kept).forEach(dropFiles);  // they were for the other project
+    P = next;
     $('path').value = P.path;
     const recent = [P.path, ...JSON.parse(localStorage.aquaRecent || '[]').filter(x => x !== P.path)].slice(0, 8);
     localStorage.aquaRecent = JSON.stringify(recent);

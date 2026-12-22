@@ -33,7 +33,8 @@ Then run `/aqua` in your project.
 
 AQUA collects nothing. It has no telemetry, no analytics and no server of its
 own. What it keeps stays in your project, in `.aqua/` and `.git/aqua/`, apart from
-one cached copy of the Mermaid library in `~/.cache/aqua/`.
+one cached copy of the Mermaid library in `~/.cache/aqua/`, and there, for 30
+days, the files you attach to a message in the dashboard.
 
 A stage reaches the network only when you ask for the step that needs it, and
 anything that leaves your machine waits for your yes first. These are all the

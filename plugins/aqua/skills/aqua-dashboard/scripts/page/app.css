@@ -268,3 +268,14 @@ aside .recent { padding: 0; }
 .stage.now { border-color: var(--brand); }
 .tasks { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--muted-fg); white-space: nowrap; }
 .tasks i { flex: 1; max-width: 160px; height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; } .tasks b { display: block; height: 100%; background: var(--ok); }
+
+.files { display: flex; flex-wrap: wrap; gap: 6px; } .composer .files:not(:empty) { padding: 2px 4px 8px; }
+.file-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 260px; height: 32px; padding: 0 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--muted); color: var(--foreground); font-size: 12px; }
+.file-chip .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .file-chip small { color: var(--muted-fg); white-space: nowrap; } .file-chip .i { flex: none; width: 14px; height: 14px; }
+.file-chip img { width: 22px; height: 22px; object-fit: cover; border-radius: 4px; margin-left: -3px; }
+.file-chip button { height: 20px; width: 20px; padding: 0; border: none; box-shadow: none; background: transparent; color: var(--muted-fg); font-size: 15px; }
+.file-chip.busy { opacity: .6; } .file-chip.failed { border-color: var(--bad-bd); background: var(--bad-bg); max-width: 380px; } .file-chip.failed small { color: var(--bad); }
+.ev.user .files { margin-top: 8px; }
+#dropHint { display: none; position: fixed; inset: 12px; z-index: 50; place-items: center; border: 2px dashed var(--brand); border-radius: 16px; background: color-mix(in srgb, var(--background) 85%, transparent); font-size: 18px; pointer-events: none; }
+.dropping #dropHint { display: grid; }
+.composer button.icon { width: 30px; }

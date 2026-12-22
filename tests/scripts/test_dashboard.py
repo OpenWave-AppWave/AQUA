@@ -69,6 +69,7 @@ class Dashboard(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
+        cls.cache = tempfile.TemporaryDirectory()
         cls.dir = os.path.realpath(cls.tmp.name)
         files = {
             ".aqua/state.json": json.dumps({"version": 2, "stack": {"status": "final", "items": {"language": "Python"}}}),
@@ -98,7 +99,7 @@ class Dashboard(unittest.TestCase):
                 {"type": "ai-title", "aiTitle": "Login feature", "sessionId": SID},
             ]) + "\nnot json\n")
         env = dict(os.environ, PATH=os.path.join(cls.dir, "bin") + os.pathsep + os.environ["PATH"],
-                   CLAUDE_CONFIG_DIR=os.path.join(cls.dir, "home"))
+                   CLAUDE_CONFIG_DIR=os.path.join(cls.dir, "home"), XDG_CACHE_HOME=cls.cache.name)
         cls.proc = subprocess.Popen([sys.executable, "-B", SCRIPT, cls.dir, "--port", "0", "--no-open"],
                                     stdout=subprocess.PIPE, text=True, env=env)
         url = cls.proc.stdout.readline().split(": ", 1)[1].strip()
@@ -110,6 +111,7 @@ class Dashboard(unittest.TestCase):
         cls.proc.wait()
         cls.proc.stdout.close()
         cls.tmp.cleanup()
+        cls.cache.cleanup()
 
     def call(self, path, body=None, token=True, host=None):
         req = urllib.request.Request(self.base + path, data=json.dumps(body).encode() if body is not None else None)
@@ -214,6 +216,35 @@ class Dashboard(unittest.TestCase):
         self.assertIn('"type": "control_answered"', stream)  # so a page opened later sees it answered
         self.assertIn("event: end\ndata: done", stream)
         self.assertEqual(run["session"], "00000000-0000-0000-0000-000000000001")
+
+    def test_attached_files(self):
+        def attach(name, data=b"\x89PNG\x00", token=True):
+            url = self.base + "/api/attach?path=" + urllib.parse.quote(self.dir) + "&name=" + urllib.parse.quote(name)
+            req = urllib.request.Request(url, data=data, headers={"X-Aqua-Token": self.token if token else "no"})
+            try:
+                with urllib.request.urlopen(req, timeout=10) as r:
+                    return r.status, json.loads(r.read())
+            except urllib.error.HTTPError as e:
+                return e.code, json.loads(e.read())
+        self.assertEqual(attach("a.png", token=False)[0], 403)
+        first, again = attach("notatki żółte.png")[1], attach("notatki żółte.png", b"other")[1]
+        with open(first["path"], "rb") as f:
+            self.assertEqual(f.read(), b"\x89PNG\x00")
+        self.assertNotEqual(first["path"], again["path"])
+        self.assertFalse(first["path"].startswith(self.dir))  # never in a commit
+        sly = attach("../../x\n- /etc/passwd")[1]
+        self.assertEqual(sly["name"], "passwd")
+        self.assertEqual(attach("..")[1]["name"], "file")
+        for bad in ("/etc/passwd", first["path"] + "/../../../../x", first["path"] + "x", 5):
+            self.assertEqual(self.call("/api/run", {"path": self.dir, "prompt": "x", "files": [bad]})[0], 400, bad)
+        code, body = self.call("/api/run", {"path": self.dir, "prompt": "", "files": [first["path"]]})
+        self.assertEqual(code, 200)
+        run = json.loads(body)
+        self.assertIn("Attached files, read them first:\n- " + first["path"], run["prompt"])
+        time.sleep(0.5)
+        self.assertEqual(self.call("/api/answer", {"id": run["id"], "request_id": "r1", "behavior": "deny"})[0], 200)
+        result = json.loads(re.findall(r"^data: (\{.*\})$", self.call("/api/stream?id=" + run["id"])[1], re.M)[-1])
+        self.assertIn("--add-dir " + os.path.dirname(os.path.dirname(first["path"])), result["args"])
 
     def test_map(self):
         def booking(data):

@@ -30,7 +30,7 @@ function sessions() {
     const r = g.runs[g.runs.length - 1], name = (g.chat && g.chat.title) || (g.runs[0] || {prompt: g.key.slice(0, 8)}).prompt;
     const state = r && r.status === 'running' ? (r.waiting ? '<span class="badge warn">needs you</span>' : '<span class="badge warn">running</span>')
       : isLive(g.key) ? '<span class="badge ok">live</span>' : r && r.status !== 'done' ? badge(r.status) : '';
-    return `<button data-session="${esc(g.key)}" aria-current="${g.key === now || g.runs.some(x => current && x.id === current.id)}"><div>${esc(name.slice(0, 80))}</div><span class="muted mono">${state}${r && r.agent ? esc(r.agent) + ' · ' : ''}${new Date(g.updated * 1000).toLocaleString([], {dateStyle: 'short', timeStyle: 'short'})}</span></button>`;
+    return `<button data-session="${esc(g.key)}" aria-current="${g.key === now || g.runs.some(x => current && x.id === current.id)}"><div>${esc(name.split(/\s*Attached files, read them/)[0].slice(0, 80))}</div><span class="muted mono">${state}${r && r.agent ? esc(r.agent) + ' · ' : ''}${new Date(g.updated * 1000).toLocaleString([], {dateStyle: 'short', timeStyle: 'short'})}</span></button>`;
   }).join('') || '<p class="muted" style="padding:0 8px">No sessions in this folder yet.</p>';
 }
 
@@ -231,7 +231,7 @@ function show(ev, fromChat) {
     }
   }
   else if (ev.type === 'user') for (const c of typeof ev.message.content === 'string' ? [{type: 'text', text: ev.message.content}] : ev.message.content || []) {
-    if (c.type === 'text' && fromChat) { const t = userText(c.text); if (t) add('user', esc(t)); }
+    if (c.type === 'text' && fromChat) { const t = userText(c.text); if (t) add('user', said(t)); }
     else if (c.type === 'tool_result') {
       openTools.delete(c.tool_use_id);
       toolResult(c, add);
@@ -256,8 +256,8 @@ function watch(run, keep) {
   if (source) source.close();
   current = run;
   $('sessionHint').textContent = 'Continues this session';
-  if (keep) $('out').insertAdjacentHTML('beforeend', `<div class="ev user">${esc(run.prompt)}</div>`);
-  else $('out').innerHTML = `<div class="ev user">${esc(run.prompt)}</div>`;
+  if (keep) $('out').insertAdjacentHTML('beforeend', `<div class="ev user">${said(run.prompt)}</div>`);
+  else $('out').innerHTML = `<div class="ev user">${said(run.prompt)}</div>`;
   $('out').scrollTop = $('out').scrollHeight;
   agentsChanged();
   source = new EventSource('/api/stream?id=' + run.id + '&t=' + encodeURIComponent(T));
@@ -291,17 +291,27 @@ for (const [id, first] of [['mode', 'acceptEdits'], ['model', ''], ['effort', ''
   $(id).onchange = () => { if ($(id).value !== 'bypassPermissions') localStorage['aqua-' + id] = $(id).value; };
 }
 
+let sending = false;
 async function send(prompt, opts = {}) {
-  prompt = (prompt || '').trim();
-  if (!prompt) return;
+  if (sending) return;
+  sending = true;  // a large file takes a moment, and Enter twice must not send twice
+  $('send').disabled = true;
+  try { await sendNow((prompt || '').trim(), opts); } finally { sending = false; $('send').disabled = false; }
+}
+
+// opts.typed: from the message box, so with the files added there.
+async function sendNow(prompt, opts) {
+  if (!prompt && !(opts.typed && kept.prompt.length)) return;
   let sid = '';
   if (current && current.path === (opts.path || P.path) && !opts.create)
     sid = current.id ? ((await api('/api/runs')).find(r => r.id === current.id) || {}).session || '' : current.session;
   if (sid && !current.id && isLive(sid) && !confirm('This chat is still running in another Claude Code window. Writing to it from here at the same time can mix up both. Send anyway?')) return;
   try {
-    const run = await api('/api/run', {path: opts.path || P.path, prompt, ...choices(), agent: opts.agent ?? $('agent').value,
+    const files = opts.typed ? await filesOf('prompt') : [];
+    const run = await api('/api/run', {path: opts.path || P.path, prompt, files, ...choices(), agent: opts.agent ?? $('agent').value,
       resume: sid, create: !!opts.create});
     $('prompt').value = '';
+    if (opts.typed) dropFiles('prompt');
     tab('claude'); watch(run, !!sid);
   } catch (e) { $('out').insertAdjacentHTML('beforeend', `<div class="ev err">${esc(e.message)}</div>`); tab('claude'); }
 }
