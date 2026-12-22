@@ -6,9 +6,9 @@ async function runs() {
   sessions();
   return runList;
 }
-async function chats() {
+async function chats() {  // both lists, so a run whose session has only now got its id is not shown twice
   chatList = await api('/api/chats?path=' + encodeURIComponent(P.path));
-  sessions();
+  await runs();
 }
 
 // Every message sent from this page is a run, and Claude Code keeps the whole
@@ -64,6 +64,9 @@ async function openChat(id, until) {
   openTools = new Map();
   $('out').innerHTML = events.length > 300 ? `<div class="ev end">${events.length - 300} earlier messages not shown</div>` : '';
   events.forEach((ev, i) => i >= events.length - 300 ? draw(ev, true) : track(ev));
+  if (!isLive(id)) agentsStop('ended');  // the history does not say how
+  agentsChanged();
+  $('out').scrollTop = $('out').scrollHeight;
   waitingHint();
   $('sessionHint').textContent = isLive(id) ? 'Live: following this chat' : 'Continues this chat';
   runs(); chats();
@@ -172,17 +175,18 @@ function toolCall(c) {
     body = diffHtml(edits.map(e => (edits.length > 1 ? '@@\n' : '') + lines(e.old_string).map(l => '-' + l).join('\n') + '\n' + lines(e.new_string).map(l => '+' + l).join('\n')).join('\n'));
   } else if (c.name === 'Write') { extra = count(lines(i.content).length, 0); body = diffHtml(lines(i.content).slice(0, 400).map(l => '+' + l).join('\n')); }
   else if (c.name === 'Bash') { what = i.description || i.command || ''; body = `<pre>$ ${esc(i.command)}</pre>`; }
-  else if (c.name === 'Agent' || c.name === 'Task') { name = 'Agent'; what = [i.subagent_type, i.description].filter(Boolean).join(': '); body = `<pre>${esc(i.prompt)}</pre>`; }
+  else if (c.name === 'Agent' || c.name === 'Task') return agentCall(c);
   else if (c.name === 'Skill') what = [i.skill, i.args].filter(Boolean).join(' ');
   else if (!what) { what = i.pattern || i.query || i.url || i.path || ''; if (!what) what = JSON.stringify(i).slice(0, 200); }
   return `<details class="call" data-call="${esc(c.id)}"><summary><b>${esc(name)}</b><span class="what" title="${esc(what)}">${esc(what)}</span>${extra}</summary>${body}</details>`;
 }
 
 // What the tool answered goes into its call. A failure is marked on the outside.
-function toolResult(c, add) {
+function toolResult(c, add, box = $('out')) {
   const text = (typeof c.content === 'string' ? c.content : (c.content || []).map(x => x.type === 'text' ? x.text : '[' + x.type + ']').join('\n')).slice(0, 4000);
-  const call = document.querySelector(`#out [data-call="${CSS.escape(c.tool_use_id || '')}"]`);
+  const call = box.querySelector(`[data-call="${CSS.escape(c.tool_use_id || '')}"]`);
   if (!call) return add('result', esc(text));
+  if (call.matches('.agent')) return agentAnswer(call, c, text);
   if (c.is_error) { call.classList.add('failed'); call.querySelector('summary').insertAdjacentHTML('beforeend', '<span class="badge bad">failed</span>'); }
   // An edit's own answer only repeats the edit.
   if (text.trim() && (c.is_error || !call.querySelector('.diff'))) call.insertAdjacentHTML('beforeend', `<pre>${esc(text)}</pre>`);
@@ -195,7 +199,9 @@ function draw(ev, fromChat) {
 }
 
 function show(ev, fromChat) {
-  const out = $('out'), add = (cls, html) => { const d = document.createElement('div'); d.className = 'ev ' + cls; d.innerHTML = html; out.appendChild(d); };
+  const out = $('out'), low = out.scrollHeight - out.scrollTop - out.clientHeight < 120, add = (cls, html) => { const d = document.createElement('div'); d.className = 'ev ' + cls; d.innerHTML = html; out.appendChild(d); };
+  if (ev.parent_tool_use_id) { const card = agentCard(ev.parent_tool_use_id); if (card && ev.message) agentSays(card, ev); return; }
+  if (agentEvent(ev)) return;
   // Text as it is generated (runs started here). The whole message replaces it when it arrives.
   if (ev.type === 'stream_event') {
     const e = ev.event || {};
@@ -203,20 +209,25 @@ function show(ev, fromChat) {
       let d = $('partial');
       if (!d) { d = document.createElement('div'); d.id = 'partial'; d.className = 'ev partial'; out.appendChild(d); }
       d.textContent += e.delta.text;
-      out.scrollTop = out.scrollHeight;
+      if (low) out.scrollTop = out.scrollHeight;
     }
     return;
   }
   if (ev.type === 'control_request' && ev.request && ev.request.subtype === 'can_use_tool') return approval(ev);
   if (ev.type === 'control_answered') return answered(ev);
   if (ev.type === 'assistant' && $('partial')) $('partial').remove();
+  if (ev.type === 'system' && ev.subtype === 'init') runs();
   if (ev.type === 'system' && ev.subtype === 'init') add('end', `Session ${esc(ev.session_id)} · ${esc(ev.model || '')}`);
   else if (ev.type === 'assistant') for (const c of ev.message.content || []) {
     if (c.type === 'text') add('', md(c.text));
     else if (c.type === 'tool_use') {
       if (fromChat) openTools.set(c.id, c.name);
       if (c.name === 'AskUserQuestion') { if (fromChat) add('approval done', '<div class="head">Claude asked</div>' + questions((c.input || {}).questions || [])); }  // in a run, its card comes with the request
-      else add('', toolCall(c));
+      else {
+        add('', toolCall(c));
+        const card = agentCard(c.id);
+        if (card) { card.dataset.prompt = (c.input || {}).prompt || ''; agentsChanged(); }
+      }
     }
   }
   else if (ev.type === 'user') for (const c of typeof ev.message.content === 'string' ? [{type: 'text', text: ev.message.content}] : ev.message.content || []) {
@@ -226,8 +237,8 @@ function show(ev, fromChat) {
       toolResult(c, add);
     }
   }
-  else if (ev.type === 'result') add('end', `${ev.is_error ? '<span class="err">error</span> · ' : ''}${ev.num_turns || 0} turns · ${((ev.duration_ms || 0) / 1000).toFixed(1)}s${ev.total_cost_usd != null ? ' · $' + ev.total_cost_usd.toFixed(3) : ''}`);
-  out.scrollTop = out.scrollHeight;
+  else if (ev.type === 'result') add('end', `${ev.is_error ? '<span class="err">error</span> · ' : ''}${ev.num_turns || 0} turns · ${((ev.duration_ms || 0) / 1000).toFixed(1)}s${ev.total_cost_usd != null ? ' · $' + ev.total_cost_usd.toFixed(3) : ''}${document.querySelector('#out .agent[data-state="running"]') ? ' · agents still working' : ''}`);
+  if (low) out.scrollTop = out.scrollHeight;  // not while the user reads further up
 }
 
 const EMPTY = $('out').innerHTML;
@@ -236,6 +247,7 @@ function newRun() {
   current = null;
   $('out').innerHTML = EMPTY;
   $('sessionHint').textContent = 'New session';
+  agentsChanged();
   runs(); chats();
 }
 
@@ -246,18 +258,34 @@ function watch(run, keep) {
   $('sessionHint').textContent = 'Continues this session';
   if (keep) $('out').insertAdjacentHTML('beforeend', `<div class="ev user">${esc(run.prompt)}</div>`);
   else $('out').innerHTML = `<div class="ev user">${esc(run.prompt)}</div>`;
+  $('out').scrollTop = $('out').scrollHeight;
+  agentsChanged();
   source = new EventSource('/api/stream?id=' + run.id + '&t=' + encodeURIComponent(T));
   source.onmessage = e => {
     let ev;
     try { ev = JSON.parse(e.data); } catch { const d = document.createElement('div'); d.className = 'ev raw'; d.textContent = e.data; $('out').appendChild(d); return; }
     draw(ev);
   };
-  source.addEventListener('end', e => { source.close(); const d = document.createElement('div'); d.className = 'ev end'; d.textContent = 'Run ' + e.data + '.'; $('out').appendChild(d); runs(); load(P.path); });
+  source.addEventListener('end', e => { source.close(); agentsStop(); const d = document.createElement('div'); d.className = 'ev end'; d.textContent = 'Run ' + e.data + '.'; $('out').appendChild(d); runs(); load(P.path); });
   runs();
 }
 
 // These stay chosen for the next visit, but never the mode without any checks.
 const choices = () => ({mode: $('mode').value, model: $('model').value, effort: $('effort').value});
+// Another model, by its full name. Kept in the list for the next time.
+function addModel(name) {
+  if (![...$('model').options].some(o => o.value === name)) $('exact').append(new Option(name, name));
+  $('model').value = name;
+}
+if (!['', '+'].includes(localStorage['aqua-model'] || '')) addModel(localStorage['aqua-model']);
+let lastModel = localStorage['aqua-model'] || '';
+$('model').addEventListener('change', () => {
+  if ($('model').value === '+') {
+    const name = (prompt('Full model name, for example claude-opus-5-5') || '').trim();
+    if (name) addModel(name); else $('model').value = lastModel;
+  }
+  lastModel = $('model').value;
+});
 for (const [id, first] of [['mode', 'acceptEdits'], ['model', ''], ['effort', '']]) {
   $(id).value = localStorage['aqua-' + id] || first;
   $(id).onchange = () => { if ($(id).value !== 'bypassPermissions') localStorage['aqua-' + id] = $(id).value; };

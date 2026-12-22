@@ -88,7 +88,7 @@ function renderSide() {
   $('changeCount').textContent = W.files.length || '';
   document.querySelectorAll('.side .pills [data-side]').forEach(b => { b.classList.toggle('primary', b.dataset.side === side); b.setAttribute('aria-selected', b.dataset.side === side); });
   const box = $('sideBody'), at = box.scrollTop, open = [...box.querySelectorAll('.file[open]')].map(x => x.dataset.file), shown = (box.querySelector('[data-doc]') || {dataset: {}}).dataset.doc;
-  box.innerHTML = {map: sideMap, spec: sideSpecs, changes: sideChanges}[side]();
+  box.innerHTML = {map: sideMap, spec: sideSpecs, changes: sideChanges, agents: sideAgents}[side]();
   box.querySelectorAll('.file').forEach(x => { if (open.includes(x.dataset.file)) x.open = true; });
   if (side !== 'map' || (box.querySelector('[data-doc]') || {dataset: {}}).dataset.doc === shown) box.scrollTop = at;
 }

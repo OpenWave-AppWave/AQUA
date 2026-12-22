@@ -403,6 +403,43 @@ class Dashboard(unittest.TestCase):
         page = self.call("/", token=False)[1]
         self.assertRegex(page, r'src="/mermaid.js" integrity="sha384-[^"]+"')
 
+    def test_a_run_waits_for_its_agents(self):
+        """The first result comes while an agent is at work: closing stdin there would stop it."""
+        stub = '''#!/usr/bin/env python3
+import json, os, select, sys
+def say(**e): print(json.dumps(e), flush=True)
+sys.stdin.readline()
+say(type="system", subtype="task_started", task_id="a", task_type="local_agent", tool_use_id="t1", is_backgrounded=True)
+say(type="system", subtype="task_started", task_id="b", task_type="local_bash")
+say(type="result", result="still running")
+closed = bool(select.select([sys.stdin], [], [], 1)[0])
+say(type="system", subtype="task_notification", task_id="a", tool_use_id="t1", status="completed")
+say(type="result", result="stopped" if closed else "agent done", text=os.environ.get("CLAUDE_CODE_FORWARD_SUBAGENT_TEXT"))
+sys.stdin.read()  # until the page lets go
+'''
+        path = os.path.join(self.dir, "bin/claude")
+        with open(path, "w") as f:
+            f.write(stub)
+        try:
+            rid = json.loads(self.call("/api/run", {"path": self.dir, "prompt": "x"})[1])["id"]
+            stream = self.call("/api/stream?id=" + rid)[1]
+        finally:
+            with open(path, "w") as f:
+                f.write(STUB)
+        self.assertIn('"result": "agent done", "text": "1"', stream)
+        self.assertIn("event: end\ndata: done", stream)
+
+    def test_what_agents_of_a_chat_did(self):
+        folder = os.path.join(self.chats, SID, "subagents")
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, "agent-7.jsonl"), "w") as f:
+            for e in ({"type": "user", "message": {"content": "Draw booking"}},
+                      {"type": "assistant", "message": {"content": [{"type": "text", "text": "Reading"}]}}):
+                f.write(json.dumps(e) + "\n")
+        found = json.loads(self.call("/api/subagents?id=" + SID)[1])
+        self.assertEqual([(a["prompt"], len(a["events"])) for a in found], [("Draw booking", 1)])
+        self.assertEqual(self.call("/api/subagents?id=../x")[0], 400)
+
     def test_always_allow_sends_claudes_own_rule(self):
         def reply(**more):
             rid = json.loads(self.call("/api/run", {"path": self.dir, "prompt": "x"})[1])["id"]

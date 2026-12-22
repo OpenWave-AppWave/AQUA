@@ -68,7 +68,7 @@
           <div class="row">
             <button class="ghost sm" id="sideToggle" aria-expanded="true">Scope</button>
             <select id="mode" aria-label="Permission mode" title="What Claude may do without asking you"><option value="auto">Auto: runs commands itself, asks about decisions</option><option value="acceptEdits">Edits files, asks about commands</option><option value="manual">Asks before every change</option><option value="plan">Plan: only reads and plans</option><option value="dontAsk">Never asks, refuses instead (no questions)</option><option value="bypassPermissions">No checks at all: does anything</option></select>
-            <select id="model" aria-label="Model" title="The model for the next message"><option value="">Default model</option><option value="opus">Opus</option><option value="sonnet">Sonnet</option><option value="haiku">Haiku</option><option value="fable">Fable</option></select>
+            <select id="model" aria-label="Model" title="The model for the next message"><option value="">Default model</option><optgroup label="Always the newest"><option value="opus">Opus</option><option value="sonnet">Sonnet</option><option value="haiku">Haiku</option><option value="fable">Fable</option></optgroup><optgroup label="Exact version" id="exact"><option value="claude-fable-5-2">Fable 5.2</option><option value="claude-opus-5-6">Opus 5.6</option><option value="claude-opus-5-5">Opus 5.5</option><option value="claude-sonnet-5-6">Sonnet 5.6</option><option value="claude-haiku-5-5">Haiku 5.5</option></optgroup><option value="+">Another model…</option></select>
             <select id="effort" aria-label="Effort" title="How much Claude thinks before it answers"><option value="">Default effort</option><option value="low">Low effort</option><option value="medium">Medium effort</option><option value="high">High effort</option><option value="xhigh">Extra high effort</option><option value="max">Max effort</option></select>
             <select id="agent" aria-label="Agent" title="Who answers: Claude, or one of the project's agents"><option value="">main agent</option></select>
             <span class="muted" id="sessionHint" style="font-size:12px">New session</span>
@@ -81,7 +81,7 @@
       <div class="side" id="side">
         <div id="stage"></div>
         <div class="pills" role="tablist" aria-label="Scope">
-          <button role="tab" data-side="map">Map</button><button role="tab" data-side="spec">Spec</button><button role="tab" data-side="changes">Changes <span id="changeCount"></span></button>
+          <button role="tab" data-side="map">Map</button><button role="tab" data-side="spec">Spec</button><button role="tab" data-side="changes">Changes <span id="changeCount"></span></button><button role="tab" data-side="agents">Agents <span id="agentCount"></span></button>
         </div>
         <div id="sideBody"></div>
       </div>
@@ -99,6 +99,7 @@
 <script src="/project.js"></script>
 <script src="/map.js"></script>
 <script src="/chat.js"></script>
+<script src="/agents.js"></script>
 <script src="/work.js"></script>
 <script src="/suggest.js"></script>
 <script src="/main.js"></script>

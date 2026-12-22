@@ -6,6 +6,7 @@ document.addEventListener('click', async e => {
   else if (d.open) load(d.open);
   else if (d.send) { newRun(); send(d.send, {agent: ''}); }
   else if (d.cmd) { tab('claude'); $('prompt').value = d.cmd; $('prompt').focus(); }
+  else if (d.agentCard) { const card = agentCard(d.agentCard); if (card) { for (let x = card; x; x = x.parentElement.closest('details')) x.open = true; card.scrollIntoView({block: 'start', behavior: 'smooth'}); } }
   else if (d.side) { side = d.side; renderSide(); $('sideBody').scrollTop = 0; }
   else if (d.flow) { sideFlow = d.flow; renderSide(); $('sideBody').scrollTop = 0; }
   else if (d.specfile) { sideSpec = d.specfile; renderSide(); $('sideBody').scrollTop = 0; }

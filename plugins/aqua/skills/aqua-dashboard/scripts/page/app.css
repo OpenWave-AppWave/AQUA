@@ -240,3 +240,12 @@ aside .recent { padding: 0; }
 #suggest [aria-selected=true] { background: var(--accent); } #suggest [role=option]:hover { background: var(--accent); }
 #suggest b { font-family: var(--mono); font-weight: 600; } #suggest .badge { float: right; font-size: 11px; }
 #suggest div.muted { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- subagents ---- */
+.agent > summary { flex-wrap: wrap; } .agent > summary .now { flex-basis: 100%; font-size: 12px; color: var(--muted-fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .agent > summary .now:empty { display: none; }
+.agent[data-state=running] { border-color: var(--warn-bd); }
+.agent > .task { border-top: 1px solid var(--border); padding: 6px 12px; font-size: 12px; color: var(--muted-fg); } .agent > .task > summary { cursor: pointer; }
+.agent .ask { max-height: 240px; overflow: auto; }
+.agent > .log { border-top: 1px solid var(--border); padding: 10px 12px; max-height: 460px; overflow: auto; } .agent > .log:empty { display: none; }
+.agent .log .ev { margin-bottom: 8px; font-size: 13px; } .agent .answer { border-top: 1px solid var(--border); padding-top: 4px; }
+#sideBody .list .now { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

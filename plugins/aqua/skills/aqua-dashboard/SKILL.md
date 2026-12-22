@@ -30,8 +30,8 @@ Optional. AQUA works fully without it.
 3. Tell the user in two lines what the tabs do. **Work** is the chat with Claude
    Code, and beside it the feature being built: its steps, what waits for the
    user's approval, the flows it is about with the changed steps outlined, its
-   spec, and every changed file with its diff and a warning when one belongs to
-   another process. **Map** shows the system and each process, with before and
+   spec, every changed file with its diff and a warning when one belongs to
+   another process, and the subagents at work, each with what it does. **Map** shows the system and each process, with before and
    after for a design that changes; the user changes a flow in plain words or
    edits its text. Overview (project, stack, stages, features, decisions), Specs
    and Agents hold the rest. Designs are approved with a button. Never call the

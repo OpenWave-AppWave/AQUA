@@ -450,6 +450,28 @@ def chat(path, sid, start=0):
     return {"events": events, "next": max(0, start) + len(data)}
 
 
+def subagents(path, sid):
+    """What the agents of a conversation did: each with the prompt it got and
+    its messages. Claude Code keeps them in files beside the conversation's."""
+    if not SESSION.match(sid or ""):
+        raise ValueError("bad session id")
+    out = []
+    for file in sorted(glob.glob(os.path.join(chats_dir(path), sid, "subagents", "**", "agent-*.jsonl"), recursive=True),
+                       key=os.path.getmtime)[-60:]:
+        events = []
+        for line in (read(file) or "").splitlines():
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            if e.get("type") in ("user", "assistant") and not e.get("isMeta"):
+                events.append({"type": e["type"], "message": e.get("message") or {}})
+        first = (events[0]["message"].get("content") if events else "") or ""
+        prompt = first if isinstance(first, str) else "".join(c.get("text", "") for c in first if isinstance(c, dict))
+        out.append({"prompt": prompt, "events": events[1:][-300:]})
+    return out
+
+
 def start_run(body):
     path = os.path.realpath(os.path.expanduser(body.get("path") or ""))
     if body.get("create"):
@@ -483,14 +505,21 @@ def start_run(body):
         cmd += ["--agent", body["agent"]]
     # The prompt goes in on stdin, so it can never be read as a flag.
     # AQUA_DASHBOARD tells map.py that the user has the map on screen already.
-    proc = subprocess.Popen(cmd, cwd=path, env=dict(os.environ, AQUA_DASHBOARD="1"), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+    proc = subprocess.Popen(cmd, cwd=path, env=dict(os.environ, AQUA_DASHBOARD="1", CLAUDE_CODE_FORWARD_SUBAGENT_TEXT="1"), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, text=True, bufsize=1)
     run = {"id": uuid.uuid4().hex[:12], "path": path, "prompt": prompt, "mode": mode,
            "agent": body.get("agent") or "", "session": body.get("resume") or "",
            "resume": body.get("resume") or "", "ended": None, "commands": [],
+           "agents": set(), "seen": 0,
            "status": "running", "started": time.time(), "lines": [], "proc": proc,
            "pending": {}, "lock": threading.Lock()}
     RUNS[run["id"]] = run
+
+    def finish(seen=None):
+        """Let claude exit, unless something happened since `seen`."""
+        with run["lock"]:
+            if not proc.stdin.closed and seen in (None, run["seen"]):
+                proc.stdin.close()
 
     def pump():
         write(run, {"type": "user", "message": {"role": "user", "content": prompt}})
@@ -501,6 +530,7 @@ def start_run(body):
                 event = json.loads(line)
             except ValueError:
                 continue
+            run["seen"] += 1
             if event.get("session_id"):
                 run["session"] = event["session_id"]
             if event.get("subtype") == "init":
@@ -508,9 +538,16 @@ def start_run(body):
             request = event.get("request") or {}
             if event.get("type") == "control_request" and request.get("subtype") == "can_use_tool":
                 run["pending"][event["request_id"]] = request
-            elif event.get("type") == "result":
-                with run["lock"]:
-                    proc.stdin.close()  # the turn is over: let claude exit
+            elif event.get("subtype") == "task_started" and "agent" in str(event.get("task_type") or "agent"):
+                run["agents"].add(event.get("task_id"))
+            elif event.get("subtype") == "task_notification" and event.get("task_id") in run["agents"]:
+                run["agents"].discard(event["task_id"])
+                if not run["agents"]:  # claude normally goes on with what they found; if it does not, let it exit
+                    timer = threading.Timer(90, finish, [run["seen"]])
+                    timer.daemon = True
+                    timer.start()
+            elif event.get("type") == "result" and not run["agents"]:
+                finish()  # the turn is over. With agents still at work it is not: exiting would stop them
         proc.wait()
         run["ended"] = time.time()
         if run["status"] == "running":
@@ -552,7 +589,7 @@ def answer(body):
 
 
 def public(run):
-    out = {k: v for k, v in run.items() if k not in ("lines", "proc", "pending", "lock", "commands")}
+    out = {k: v for k, v in run.items() if k not in ("lines", "proc", "pending", "lock", "commands", "agents", "seen")}
     out["waiting"] = len(run["pending"])
     return out
 
@@ -629,6 +666,9 @@ class Handler(BaseHTTPRequestHandler):
             if url.path == "/api/chat":
                 return self.send(200, chat(self.query.get("path", [""])[0] or self.server.start,
                                            self.query.get("id", [""])[0], int(self.query.get("from", ["0"])[0])))
+            if url.path == "/api/subagents":
+                return self.send(200, subagents(self.query.get("path", [""])[0] or self.server.start,
+                                                self.query.get("id", [""])[0]))
             if url.path == "/api/runs":
                 return self.send(200, [public(r) for r in RUNS.values()])
             if url.path == "/api/stream":
