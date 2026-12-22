@@ -3,6 +3,7 @@
 stack, stages, product map and agents, and runs Claude Code in it.
 
     dashboard.py [PROJECT] [--port N] [--no-open]
+    dashboard.py --install      once, to start it as `aqua .` from any folder
 
 Prints the URL, with a token that every API call must carry. It listens on
 127.0.0.1 only and answers only to Host 127.0.0.1 or localhost, so another
@@ -18,6 +19,7 @@ import json
 import os
 import re
 import secrets
+import shutil
 import subprocess
 import sys
 import threading
@@ -29,7 +31,7 @@ from urllib.parse import parse_qs, urlparse
 
 sys.dont_write_bytecode = True
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.realpath(__file__))  # the real file: `aqua` is a link to it
 PAGE = os.path.join(HERE, "page")
 PLUGIN = os.path.realpath(os.path.join(HERE, "..", "..", ".."))
 MAP_SCRIPT = os.path.join(PLUGIN, "skills", "aqua", "scripts", "map.py")
@@ -584,13 +586,53 @@ class Handler(BaseHTTPRequestHandler):
             pass
 
 
+def install():
+    """Link this file as `aqua` in a folder the shell already looks in. Never
+    replaces a command of that name that is not this dashboard."""
+    me, home = os.path.realpath(__file__), os.path.expanduser("~")
+    on_path = [os.path.normpath(p) for p in os.environ.get("PATH", "").split(os.pathsep) if p]
+    known = [os.path.join(home, ".local", "bin"), os.path.join(home, "bin"), "/opt/homebrew/bin", "/usr/local/bin"]
+    folder = next((d for d in known if d in on_path and os.path.isdir(d) and os.access(d, os.W_OK)), known[0])
+    link, other = os.path.join(folder, "aqua"), shutil.which("aqua")
+    for path in (other, link):
+        if path and os.path.lexists(path) and not (os.path.islink(path) and
+                                                   os.path.basename(os.path.realpath(path)) == "dashboard.py"):
+            print("There is already another `aqua` command at {}. Nothing was changed.".format(path), file=sys.stderr)
+            return 1
+    os.makedirs(folder, exist_ok=True)
+    if os.path.lexists(link):
+        os.unlink(link)
+    os.symlink(me, link)
+    print("Installed: {} -> {}".format(link, me))
+    if folder not in on_path:
+        print("Your shell does not look in {} yet. Run this once, then open a new terminal:\n"
+              "  echo 'export PATH=\"$HOME/.local/bin:$PATH\"' >> ~/.zshrc".format(folder))
+    print("Start it in a project's folder with: aqua .")
+    return 0
+
+
+def listen(port):
+    """A server on `port`, or on the first free one from 4317 when none was asked for."""
+    for n in [port] if port is not None else range(4317, 4337):
+        try:
+            return ThreadingHTTPServer(("127.0.0.1", n), Handler)
+        except OSError as e:
+            error = e
+    sys.exit("AQUA dashboard: port {} cannot be used ({}). Choose another with --port.".format(n, error.strerror))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("project", nargs="?", default=os.getcwd())
-    ap.add_argument("--port", type=int, default=4317)
-    ap.add_argument("--no-open", action="store_true")
+    ap.add_argument("--port", type=int, help="default: the first free one from 4317")
+    ap.add_argument("--no-open", action="store_true", help="only print the URL")
+    ap.add_argument("--install", action="store_true", help="make the command `aqua`, then stop")
     a = ap.parse_args()
-    server = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
+    if a.install:
+        sys.exit(install())
+    if not os.path.isdir(a.project):
+        sys.exit("AQUA dashboard: no such folder: " + a.project)
+    server = listen(a.port)
     server.daemon_threads = True
     server.start = os.path.realpath(a.project)
     url = "http://127.0.0.1:%d/?t=%s" % (server.server_address[1], TOKEN)

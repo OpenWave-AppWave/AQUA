@@ -182,7 +182,9 @@ dać za Ciebie, a razem z nim czeka kod jego funkcji. Jeśli nie programujesz,
 AQUA pyta tylko o proces, ekrany i zasady. Więcej:
 [Mapa produktu](https://aqua.appwave.dev/pl/docs/concepts/map).
 
-Żeby pracować w przeglądarce, uruchom `/aqua-dashboard`. W zakładce Work
+Żeby pracować w przeglądarce, uruchom `/aqua-dashboard`. Możesz też raz wykonać
+`plugins/aqua/skills/aqua-dashboard/scripts/dashboard.py --install` w klonie tego
+repozytorium, a potem w dowolnym projekcie wpisywać `aqua .`. W zakładce Work
 rozmawiasz z Claude Code, a obok czatu widzisz, czego dotyczy praca: etapy
 funkcji, jej procesy z zaznaczonymi zmienionymi krokami, specyfikację i każdą
 zmianę w kodzie. Plik, który należy do innego procesu, jest oznaczony jako poza

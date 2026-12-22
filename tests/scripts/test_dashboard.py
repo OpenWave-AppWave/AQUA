@@ -289,6 +289,48 @@ class Dashboard(unittest.TestCase):
             code, data = self.call("/api/architecture/approve", {"path": root, "hash": waits[0]["hash"]})
             self.assertEqual((code, json.loads(data)["waiting"]), (200, []))
 
+    def test_install(self):
+        with tempfile.TemporaryDirectory() as home:
+            home = os.path.realpath(home)
+            folder = os.path.join(home, ".local", "bin")
+            link = os.path.join(folder, "aqua")
+
+            def install(path=folder):
+                return subprocess.run([sys.executable, SCRIPT, "--install"], capture_output=True, text=True,
+                                      env=dict(os.environ, HOME=home, PATH=path + ":/usr/bin:/bin"))
+            first = install("/nowhere")
+            self.assertEqual(first.returncode, 0, first.stderr)
+            self.assertIn("export PATH", first.stdout)
+            self.assertEqual(os.path.realpath(link), os.path.realpath(SCRIPT))
+            again = install()
+            self.assertEqual(again.returncode, 0, again.stderr)
+            self.assertNotIn("export PATH", again.stdout)
+            # Started through the link it still finds its page and the map's scripts.
+            proc = subprocess.Popen([sys.executable, "-B", link, home, "--port", "0", "--no-open"], stdout=subprocess.PIPE,
+                                    text=True)
+            url = proc.stdout.readline().split(": ", 1)[1].strip()
+            with urllib.request.urlopen(url, timeout=10) as r:
+                self.assertIn(b"AQUA", r.read())
+            proc.terminate()
+            proc.wait()
+            proc.stdout.close()
+            os.unlink(link)
+            with open(link, "w") as f:
+                f.write("#!/bin/sh\n")
+            os.chmod(link, 0o755)
+            self.assertEqual(install().returncode, 1)  # someone else's aqua stays
+            self.assertFalse(os.path.islink(link))
+
+    def test_a_taken_port_is_no_problem(self):
+        procs = [subprocess.Popen([sys.executable, "-B", SCRIPT, self.dir, "--no-open"], stdout=subprocess.PIPE, text=True)
+                 for _ in range(2)]
+        urls = [p.stdout.readline() for p in procs]
+        for p in procs:
+            p.terminate()
+            p.wait()
+            p.stdout.close()
+        self.assertEqual(len({re.search(r":(\d+)/", u).group(1) for u in urls}), 2, urls)
+
     def test_page_files(self):
         page = self.call("/", token=False)[1]
         for name in re.findall(r'(?:src|href)="(/[a-z]+\.(?:js|css))"', page):

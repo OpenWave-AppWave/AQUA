@@ -180,7 +180,9 @@ give for you, and so does the code of its features. If you don't, AQUA asks you
 only about the process, the screens and the rules. More in
 [Product map](https://aqua.appwave.dev/docs/concepts/map).
 
-To work in a browser, start `/aqua-dashboard`. On the Work tab you talk to Claude
+To work in a browser, start `/aqua-dashboard`, or run
+`plugins/aqua/skills/aqua-dashboard/scripts/dashboard.py --install` once from a
+clone of this repository and then `aqua .` in any project. On the Work tab you talk to Claude
 Code, and beside the chat you see what it is about: the feature's steps, its
 processes with the changed steps outlined, its spec and every diff. A file that
 belongs to another process is marked as outside the scope. On the Map tab you

@@ -25,8 +25,8 @@ Optional. AQUA works fully without it.
    itself; add `--no-open` when the user only wants the link.
 2. Read its first output line, `AQUA dashboard: <url>`, and give the user
    that URL. The URL carries a token, and every call without it is refused.
-   Never write it to a file, a commit or a tracker. If the port is taken,
-   start it again with another `--port`.
+   Never write it to a file, a commit or a tracker. Without
+   `--port` it takes the first free one from 4317.
 3. Tell the user in two lines what the tabs do. **Work** is the chat with Claude
    Code, and beside it the feature being built: its steps, what waits for the
    user's approval, the flows it is about with the changed steps outlined, its
@@ -47,7 +47,10 @@ Optional. AQUA works fully without it.
    from the page appear in it with buttons (allow or deny, the answer
    options), so a project can be built from the page. A chat running in VS Code
    or the terminal shows its questions, but the user answers them there.
-4. Stop the server when the user asks, by its task id. Stopping it stops the
+4. When the user wants to start it themselves, `dashboard.py --install` links it
+   as the command `aqua`, so `aqua .` opens the current folder. It changes
+   their PATH folder: run it only after a yes.
+5. Stop the server when the user asks, by its task id. Stopping it stops the
    runs it started.
 
 The page reads the project's files and chats fresh on every load and keeps
