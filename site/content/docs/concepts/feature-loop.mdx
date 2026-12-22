@@ -7,7 +7,7 @@ icon: Repeat
 
 In AQUA, spec-driven development means a large feature gets a written spec, a plan and a task list, checked against each other, before any code exists. The code is then built from those tasks, passes a security gate and tests, and is checked against the spec's acceptance criteria before the feature closes.
 
-AQUA runs this loop for every change you ask for in the [Feature stage](/docs/stages/feature). It builds on three existing tools: [GitHub Spec Kit](https://github.com/github/spec-kit) for the spec, plan and tasks, [Ponytail](https://github.com/DietrichGebert/ponytail) for keeping the code small, and a set of security skills, including the [Trail of Bits skills](https://github.com/trailofbits/skills), Semgrep and Claude Code's `/security-review`.
+AQUA runs this loop for every change you ask for in the [Feature stage](/docs/stages/feature). It builds on three existing tools: [GitHub Spec Kit](https://github.com/github/spec-kit) for the spec, plan and tasks, [Ponytail](https://github.com/DietrichGebert/ponytail) for keeping the code small, and AQUA's own security method, which optional tools such as the [Trail of Bits skills](https://github.com/trailofbits/skills), Semgrep and Claude Code's `/security-review` can deepen.
 
 ## Small change or large feature
 
@@ -42,7 +42,7 @@ flowchart TD
     research --> questions["Questions<br/>at least 3"]
     questions --> spec["Spec Kit<br/>specify, clarify, checklist,<br/>plan, tasks, analyze"]
     spec --> impl["Implement<br/>under Ponytail, tests with the code"]
-    impl --> gate["Security gate<br/>differential review, Semgrep,<br/>/security-review,<br/>dependency audit"]
+    impl --> gate["Security gate<br/>review, independent check,<br/>scripted verdict, optional<br/>scanners, dependency audit"]
     gate --> review["Review for excess<br/>ponytail-review, design<br/>and accessibility"]
     review --> tests["Tests<br/>lint, typecheck, unit, smoke,<br/>the feature's own e2e specs"]
     tests --> e2e{"Third large feature, or no<br/>large feature queued?"}
@@ -67,7 +67,7 @@ Each step has a job:
 3. **Spec.** Spec Kit writes the spec from your answers, security requirements are added to it, with abuse cases written as requirements, and the open questions go back to you.
 4. **Plan and tasks.** The plan uses the smallest design that meets every requirement. Each user-facing behaviour gets a test task. `speckit-analyze` checks spec, plan and tasks against each other before any code is written, and you see the plan and task list first.
 5. **Implement.** `speckit-implement` runs under Ponytail and hands the tasks to the [project agents](/docs/stages/agents) where they exist. Code and tests are written together.
-6. **Security gate.** `differential-review`, a Semgrep scan, `/security-review`, and a dependency audit when packages were added. High and critical findings are fixed before close. See [Security](/docs/concepts/security).
+6. **Security gate.** AQUA's own review, an independent check of every finding and a verdict from a script, plus the optional scanners you have installed and a dependency audit when packages were added. Confirmed high and critical findings are fixed before close. See [Security](/docs/concepts/security).
 7. **Review for excess.** `ponytail-review` runs on the diff, and AQUA removes code, options and abstractions the spec does not require. UI work also gets a design and accessibility review.
 8. **Tests and close.** AQUA checks the result against the acceptance criteria, commits, and summarises what was built and what was deferred.
 

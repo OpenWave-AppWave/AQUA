@@ -45,8 +45,9 @@ an agent works in this repo. Aim for under 100 lines.
   and migrations live
 - the workflow: features go through `aqua-feature`. Small change, lean path.
   Large feature, full Spec Kit. Ponytail always on. Security gate before
-  close. Unit and smoke after every feature, full e2e every third large
-  feature or when the queue ends.
+  close, with AQUA's own method; the last passed run is in `security.last`
+  in the state file. Unit and smoke after every feature, full e2e every
+  third large feature or when the queue ends.
 - conventions that were actually adopted and are not obvious from the code
 - which agents exist and when to use each
 - which skills to use for what in this project

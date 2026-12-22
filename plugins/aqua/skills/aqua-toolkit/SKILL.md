@@ -58,7 +58,10 @@ stack:
    available, the Claude Code plugin marketplaces, the framework vendor's own
    skills or MCP server, and a web search for the stack name plus "agent
    skill".
-3. Always cover: the security stack, the design stack for UI projects, a
+3. Always cover: the optional depth of the security stack (the core method
+   in `../aqua/references/security-method.md` needs nothing installed, so
+   propose an extra only for what it adds: static analysis, dependency
+   audit, secret scanning, dynamic testing), the design stack for UI projects, a
    documentation source for the chosen framework (vendor MCP or a docs skill),
    a browser or e2e driver for web apps, the database's tooling, and, when
    `.aqua/structure.json` exists, the stack's boundary tool from
@@ -94,7 +97,8 @@ project, for example:
   where both are reasonable
 - which of the proposed third-party skills and plugins to install, and at
   which scope (project, so the team shares them, or user)
-- security depth: which parts of the security stack run on every feature and
+- security depth: AQUA's own gate runs on every large feature either way;
+  which optional extras to add to it (static analysis, differential review),
   which only before release, and whether dynamic testing with Strix is
   wanted. Strix runs on an LLM provider, so the question names the provider
   and says that code and findings go to it

@@ -24,7 +24,7 @@ It leans on three existing tools instead of reinventing them:
 
 - [GitHub Spec Kit](https://github.com/github/spec-kit) gives large features a spec, a plan and a task list before any code exists.
 - [Ponytail](https://github.com/DietrichGebert/ponytail) keeps the code small: the least change that fully solves the task.
-- A set of security skills checks every feature: [Trail of Bits skills](https://github.com/trailofbits/skills), Semgrep, Claude Code's `/security-review`, and Strix for OWASP testing.
+- AQUA's own security method checks every large feature: it reviews the diff, records findings in one format, has each one re-checked by a separate step, and a script gives the verdict. It needs no other skill. [Trail of Bits skills](https://github.com/trailofbits/skills), Semgrep, Claude Code's `/security-review` and Strix for OWASP testing are optional extras that add depth.
 
 ## Map
 
@@ -50,7 +50,7 @@ flowchart TD
     research --> questions["Questions<br/>at least 3"]
     questions --> spec["Spec Kit<br/>specify, clarify, checklist,<br/>plan, tasks, analyze"]
     spec --> impl["Implement<br/>under Ponytail, tests with the code"]
-    impl --> gate["Security gate<br/>differential review, Semgrep,<br/>/security-review,<br/>dependency audit"]
+    impl --> gate["Security gate<br/>review, independent check,<br/>scripted verdict, optional<br/>scanners, dependency audit"]
     gate --> review["Review for excess<br/>ponytail-review, design<br/>and accessibility"]
     review --> tests["Tests<br/>lint, typecheck, unit, smoke,<br/>the feature's own e2e specs"]
     tests --> e2e{"Third large feature, or no<br/>large feature queued?"}
@@ -114,7 +114,7 @@ touches auth, payments or personal data. It goes through all of this:
 3. If Jira or Trello is on, it opens an issue.
 4. It runs the full Spec Kit flow: specify, clarify, checklist, plan, tasks, analyze.
 5. The project agents implement the tasks under Ponytail.
-6. The security gate runs: differential review, Semgrep, `/security-review`, and a dependency audit.
+6. The security gate runs: AQUA's own review, an independent check of every finding and a scripted verdict, plus the optional scanners you have installed and a dependency audit.
 7. Ponytail reviews the diff for excess. UI work also gets a design and accessibility review.
 8. Tests run, the feature closes, and the tracker is updated.
 

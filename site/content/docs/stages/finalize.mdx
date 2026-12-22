@@ -36,7 +36,7 @@ Before it writes, AQUA reads [the state file](/docs/concepts/state) and the repo
 - the stack with versions
 - the commands (install, dev, build, lint, typecheck, unit, smoke, e2e), exactly as recorded
 - the layout: with structure rules, what each zone is for and the rules in a few lines, pointing to `.aqua/structure.json` as the source of truth; otherwise where source, tests, specs and migrations live
-- the workflow: features go through the [feature loop](/docs/stages/feature), with the lean path for small changes, full Spec Kit for large features, Ponytail always on, the security gate before close, unit and smoke tests after every feature and the full e2e suite every third large feature or when the queue ends
+- the workflow: features go through the [feature loop](/docs/stages/feature), with the lean path for small changes, full Spec Kit for large features, Ponytail always on, the security gate before close (AQUA's own method, with the last passed run in the state file), unit and smoke tests after every feature and the full e2e suite every third large feature or when the queue ends
 - conventions that were actually adopted and are not obvious from the code
 - which agents exist and when to use each, and which skills to use for what
 - hard rules: where secrets live, what must never be committed, and what needs your go-ahead (push, deploy, tracker writes, and new dependencies if you asked for that)

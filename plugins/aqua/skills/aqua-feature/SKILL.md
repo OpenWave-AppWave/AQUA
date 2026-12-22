@@ -11,6 +11,7 @@ argument-hint: "<feature description> | queue <feature; feature; ...> | next"
 allowed-tools:
   - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/aqua-state.py" *)
   - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/structure-check.py" *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/security-check.py" *)
   - Bash("${CLAUDE_SKILL_DIR}/../aqua-figma/scripts/figma.py" *)
 ---
 
@@ -18,7 +19,8 @@ allowed-tools:
 
 First read, relative to this skill's directory:
 `../aqua/references/protocol.md`, `../aqua/references/testing.md`,
-`../aqua/references/security-stack.md`, `../aqua/references/structure.md`
+`../aqua/references/security-stack.md`, `../aqua/references/security-method.md`,
+`../aqua/references/structure.md`
 when `.aqua/structure.json` exists, for UI work
 `../aqua/references/design-stack.md` (and, when `design` is set, the
 sections Rules, Refresh and Building from the design of
@@ -212,8 +214,9 @@ Run the full Spec Kit flow. Do not skip the gates on a large feature.
 
 1. `speckit-specify` with the feature description and the answers from 3.2.
    Describe what and why, not how.
-2. Run `security-requirement-extraction` on the feature and add the resulting
-   security requirements to the spec. Write each abuse case as a requirement
+2. Add the feature's security requirements to the spec: from the research on
+   what an attacker would try and the Map phase of `security-method.md`, and
+   with `security-requirement-extraction` too when it is installed. Write each abuse case as a requirement
    the feature meets ("rejects a reset token older than one hour"), never as
    a recipe for the attack or a gap in the current code: the spec is
    committed. "Where findings go" in the security stack reference says why.
@@ -259,30 +262,41 @@ Keep tracker issues moving as tasks complete.
 
 ### 3.7 Security gate
 
-On the feature's full diff, from its `base`:
+AQUA's own method, `../aqua/references/security-method.md`, on the feature's
+full diff from its `base`. It needs no installed skill:
 
-1. `differential-review`
-2. a `semgrep` scan, with metrics off and named rulesets, as the security
-   stack reference says
-3. `/security-review`, or the review by hand that the security stack
-   reference describes when it cannot run
-4. the dependency audit if any package was added
+1. Open a run: `security-check.py start --scope feature --label <id> --base
+   <base>`. Map the change, review it, and record the candidates with `add`
+   (an empty list when none).
+2. Have every candidate checked by a separate agent with
+   `../aqua/references/security-verify.md`, and apply its reply with
+   `verify`. If an agent cannot be started, check them yourself and say so
+   (`"verifier": "same-session"`). A refuted finding is dropped.
+3. Add depth from what is installed, as `security-stack.md` lists:
+   `differential-review`, a `semgrep` scan with metrics off and named
+   rulesets, `/security-review` (or the review by hand it describes when it
+   cannot run), and the dependency audit if a package was added. Their
+   findings go into the same run (`import-sarif`, `add`) and are checked like
+   the rest. Record each tool with `tool`. A tool that is missing is
+   `skipped`, never a gap.
+4. `security-check.py gate <run>`. Fix every confirmed critical and high
+   finding, then repeat 1 to 4 as a new run on the fixed code: the last run
+   decides. For each confirmed medium and low finding the user decides: fix
+   now, defer, or accept with a reason (`set`).
+5. When the gate passes, run `security-check.py gate <run> --record` and
+   `aqua-state.py step <id> securityGate`.
 
-If the project has a security reviewer agent, give it `differential-review`
-and the dependency audit. Run the other two steps in the main session. The
-Trail of Bits `semgrep` skill asks the user to approve its scan plan, and a
-subagent cannot ask the user anything. `/security-review` is the independent
-second pass, so it does not run in the agent that did the first.
+Give a security reviewer agent the first review and the check as two separate
+runs, so the check starts from the claim and the code, never from the first
+run's reasoning. Its scan skills that wait for the user's approval, such as the
+Trail of Bits `semgrep` skill, and `/security-review`, the independent second
+pass, run in the main session: a subagent cannot ask the user anything.
 
-Record `securityGate` when the gate has run. Fix every high and critical
-finding and re-run the check that found it.
-For each lower finding the user decides: fix now, defer, or accept with a
-reason. A deferred or accepted finding goes to the local store, and to an
-advisory draft or a private tracker only with the user's yes, as "Where
-findings go" in the security stack reference says. It never goes into the
-spec, `tasks.md`, the state file, a commit, a pull request or a public
-issue. Commits and tests for a fix say what the code now does, not what was
-possible before.
+A deferred or accepted finding goes to the local store, and to an advisory
+draft or a private tracker only with the user's yes, as "Where findings go" in
+the security stack reference says. It never goes into the spec, `tasks.md`, the
+state file, a commit, a pull request or a public issue. Commits and tests for a
+fix say what the code now does, not what was possible before.
 
 ### 3.8 Review for excess
 
@@ -345,7 +359,8 @@ Record `tests` on a green run. Nothing is closed on a red run.
 6. If the feature introduced a convention, a command or a new part of the
    architecture, update the project's instructions through `aqua-finalize`.
 7. Summarise for the user: what was built, test results, security findings
-   with their status and where each one is recorded, what was deferred, what
+   with their status and where each one is recorded, how they were checked
+   (independent or same session), which optional tools ran, what was deferred, what
    is next in the queue, and every step of the loop that is missing or was
    skipped, with its reason. Open entries in the local store's `securityDebt`
    are listed in every feature summary until they are fixed or accepted,

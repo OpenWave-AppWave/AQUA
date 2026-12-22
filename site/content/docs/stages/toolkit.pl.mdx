@@ -21,7 +21,7 @@ Tam, gdzie się da, AQUA prowadzi research równolegle.
 
 1. Sprawdza, co jest już zainstalowane w sesji i pasuje do stacku.
 2. Szuka dalej: przez skill `find-skills` (`npx skills@1.11.0 find <query>`), jeśli jest dostępny, w marketplace’ach wtyczek Claude Code, wśród skilli i serwerów MCP od producenta frameworka oraz w wyszukiwarce, wpisując nazwę stacku i „agent skill”.
-3. Zawsze uwzględnia: [zestaw bezpieczeństwa](/pl/docs/concepts/security), [zestaw do designu](/pl/docs/concepts/web-apps) w projektach z UI, źródło dokumentacji frameworka (serwer MCP producenta albo skill z dokumentacją), sterownik przeglądarki albo e2e dla aplikacji webowych i narzędzia do twojej bazy danych. Przy [regułach struktury](/pl/docs/concepts/structure) obejmuje też narzędzie do granic dla technologii projektu, w przypiętej wersji, a skill do pionowych wycinków albo Feature-Sliced Design proponuje tylko jako opcjonalny dodatek, po przeczytaniu jego źródła.
+3. Zawsze uwzględnia: opcjonalne dodatki do [zestawu bezpieczeństwa](/pl/docs/concepts/security) (sama bramka nie wymaga niczego zainstalowanego), [zestaw do designu](/pl/docs/concepts/web-apps) w projektach z UI, źródło dokumentacji frameworka (serwer MCP producenta albo skill z dokumentacją), sterownik przeglądarki albo e2e dla aplikacji webowych i narzędzia do twojej bazy danych. Przy [regułach struktury](/pl/docs/concepts/structure) obejmuje też narzędzie do granic dla technologii projektu, w przypiętej wersji, a skill do pionowych wycinków albo Feature-Sliced Design proponuje tylko jako opcjonalny dodatek, po przeczytaniu jego źródła.
 
 Skille i wtyczki innych autorów działają z uprawnieniami agenta. Zanim AQUA zaproponuje któryś z nich, czyta jego kod źródłowy, podaje oryginalne repozytorium i notuje wszystko, co uruchamia: hooki, skrypty, połączenia sieciowe. Odrzuca to, czego nie dało się sprawdzić, i nie instaluje z mirrorów ani forków, gdy istnieje oryginał.
 
@@ -38,7 +38,7 @@ Toolkit zadaje co najmniej 5 pytań, o to, co w twoim projekcie jest naprawdę o
 - której paczki użyć, gdy dwóch kandydatów idzie łeb w łeb, po jednym pytaniu na każdy taki wybór, który ma znaczenie,
 - czy zbudować daną rzecz na bibliotece standardowej, czy wziąć zależność, gdy obie drogi są rozsądne,
 - które z proponowanych skilli i wtyczek innych autorów zainstalować i w jakim zakresie,
-- głębokość zabezpieczeń: które części zestawu bezpieczeństwa idą przy każdej funkcji, a które tylko przed wydaniem, i czy chcesz testów dynamicznych ze Strixem, który wysyła kod i znaleziska do swojego dostawcy LLM,
+- głębokość zabezpieczeń: własna bramka AQUA i tak rusza przy każdej dużej funkcji, więc które opcjonalne dodatki do niej dołożyć, które tylko przed wydaniem, i czy chcesz testów dynamicznych ze Strixem, który wysyła kod i znaleziska do swojego dostawcy LLM,
 - kierunek wizualny w projektach z UI: których skilli do designu użyć i czy obowiązują ograniczenia marki, na przykład kolory, fonty albo istniejący design system,
 - które serwery MCP podłączyć (dokumentacja, baza danych, przeglądarka, tracker),
 - polityka zależności: przypinanie wersji, automatyczne pull requesty z aktualizacjami, niedozwolone licencje,

@@ -161,16 +161,16 @@ Tests are written with the code, not after. A package is installed only when the
 
 ### 3.7 Security gate
 
-On the feature's full diff, from its `base`, AQUA runs:
+AQUA's own security method runs on the feature's full diff, from its `base`. It needs no skill from another repository, so the gate runs in full on a project with none installed.
 
-1. `differential-review`
-2. a `semgrep` scan, with metrics off and named rulesets
-3. `/security-review`, or a review by hand when it cannot run
-4. the dependency audit, if any package was added
+1. AQUA opens a run and lists the files in scope. It notes what the change adds and who controls each input, then reviews every hunk.
+2. Each candidate finding goes into a findings file in one fixed format: who attacks, the path through the code with file and line, the missing control, the impact and the fix.
+3. A separate agent re-checks every candidate against the code and tries to refute it. A refuted finding is dropped and only counted. If no separate agent can start, AQUA checks the findings in a second pass itself and says the check was not independent.
+4. A script gives the verdict: passed, blocked, needs a decision or incomplete.
 
-If the project has a security reviewer agent, it gets `differential-review` and the dependency audit. The `semgrep` scan and `/security-review` run in the main session: the Trail of Bits `semgrep` skill asks you to approve its scan plan, which a subagent cannot do, and `/security-review` is meant as an independent second pass.
+Tools you have installed add depth: `differential-review`, a `semgrep` scan with metrics off and named rulesets, `/security-review`, and the dependency audit if any package was added. Their findings go into the same file and are checked like the rest. A tool that is missing is skipped and noted, never a gap. The `semgrep` scan and `/security-review` run in the main session: the Trail of Bits `semgrep` skill asks you to approve its scan plan, which a subagent cannot do, and `/security-review` is meant as an independent second pass.
 
-Every high and critical finding is fixed and the check that found it runs again. For each lower finding you decide: fix now, defer, or accept. A deferred or accepted finding goes to the local store, never into the spec, a commit, a pull request or a public issue. Details are in [Security](/docs/concepts/security#where-findings-are-recorded).
+Every confirmed high and critical finding is fixed, and the gate runs again on the fixed code: the last run decides. For each lower finding you decide: fix now, defer, or accept. A deferred or accepted finding goes to the local store, never into the spec, a commit, a pull request or a public issue. When the gate passes, the state file records only the date, the scope and the result. Details are in [Security](/docs/concepts/security).
 
 ### 3.8 Review for excess
 
