@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/OpenWave-AppWave/AQUA/compare/v0.4.0...v0.4.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **toolkit:** stop adding MCP servers itself ([#140](https://github.com/OpenWave-AppWave/AQUA/issues/140)) ([8c7b673](https://github.com/OpenWave-AppWave/AQUA/commit/8c7b673d07c7ab79b40b3eb3edaf03f189f9a09a))
+
 ## [0.4.0](https://github.com/OpenWave-AppWave/AQUA/compare/v0.3.3...v0.4.0) (2026-12-21)
 
 
