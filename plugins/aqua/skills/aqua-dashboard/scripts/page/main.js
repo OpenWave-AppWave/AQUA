@@ -40,8 +40,7 @@ document.addEventListener('click', async e => {
   }
   else if (d.pick) pick(d.pick);
   else if (d.browse) browse(d.browse);
-  else if (d.chat) openChat(d.chat);
-  else if (d.run) { const r = (await runs()).find(x => x.id === d.run); if (r) { tab('claude'); watch(r); } }
+  else if (d.session || d.run) { await runs(); tab('claude'); openSession(d.session || d.run); }
   else if (d.agentRun) { tab('claude'); newRun(); $('agent').value = d.agentRun; $('prompt').focus(); }
   else if (d.agentEdit != null || d.agentNew != null) {
     const a = P.agents.find(x => x.name === d.agentEdit);

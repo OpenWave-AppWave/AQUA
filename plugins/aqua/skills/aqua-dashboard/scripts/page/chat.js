@@ -1,26 +1,64 @@
 // The chat: Claude Code runs started here, and the folder's other chats.
+let runList = [], chatList = [];
 async function runs() {
-  const all = (await api('/api/runs')).filter(r => !P || r.path === P.path).reverse();
-  $('stop').hidden = !(current && all.some(r => r.id === current.id && r.status === 'running'));
-  $('runs').innerHTML = all.map(r => `<button data-run="${r.id}" aria-current="${current && current.id === r.id}"><div>${esc(r.prompt.slice(0, 60))}</div><span class="muted mono">${esc(r.agent || 'main')} · ${r.waiting ? '<span class="badge warn">needs you</span>' : badge(r.status)}</span></button>`).join('') || '<p class="muted">None yet.</p>';
-  return all;
+  runList = (await api('/api/runs')).filter(r => !P || r.path === P.path);
+  $('stop').hidden = !(current && runList.some(r => r.id === current.id && r.status === 'running'));
+  sessions();
+  return runList;
 }
-
-// A chat whose file changed in the last minute is taken to be running somewhere
-// (the terminal, VS Code). ponytail: a guess from the file's age, nothing tells us more.
-const LIVE = 60;
-let chatList = [];
 async function chats() {
   chatList = await api('/api/chats?path=' + encodeURIComponent(P.path));
-  const now = Date.now() / 1000;
-  $('chats').innerHTML = chatList.map(c => `<button data-chat="${esc(c.id)}" aria-current="${!!(current && !current.id && current.session === c.id)}"><div>${esc(c.title || c.id.slice(0, 8))}</div><span class="muted mono">${now - c.updated < LIVE ? '<span class="badge ok">live</span>' : ''}${new Date(c.updated * 1000).toLocaleString([], {dateStyle: 'short', timeStyle: 'short'})}</span></button>`).join('') || '<p class="muted">No Claude Code chats in this folder yet.</p>';
+  sessions();
 }
-const isLive = id => { const c = chatList.find(x => x.id === id); return !!c && Date.now() / 1000 - c.updated < LIVE; };
+
+// Every message sent from this page is a run, and Claude Code keeps the whole
+// conversation as one chat. Here one conversation is one entry, whatever it is made of.
+function conversations() {
+  const moved = {}, all = new Map();
+  for (const r of runList) if (r.resume && r.session && r.resume !== r.session) moved[r.resume] = r.session;  // continued under a new id
+  const last = id => { for (let n = 0; moved[id] && n < 100; n++) id = moved[id]; return id; };
+  const at = key => all.get(key) || all.set(key, {key, runs: [], chat: null, updated: 0}).get(key);
+  for (const r of runList) { const g = at(last(r.session) || r.id); g.runs.push(r); g.updated = Math.max(g.updated, r.ended || r.started); }
+  for (const c of chatList) { const g = at(last(c.id)); if (!g.chat || c.id === g.key) g.chat = c; g.updated = Math.max(g.updated, c.updated); }
+  return [...all.values()].sort((x, y) => y.updated - x.updated);
+}
+const keyOf = c => c && ((runList.find(r => r.id === c.id) || c).session || c.id);
+
+function sessions() {
+  const list = conversations(), now = keyOf(current);
+  $('sessions').innerHTML = list.map(g => {
+    const r = g.runs[g.runs.length - 1], name = (g.chat && g.chat.title) || (g.runs[0] || {prompt: g.key.slice(0, 8)}).prompt;
+    const state = r && r.status === 'running' ? (r.waiting ? '<span class="badge warn">needs you</span>' : '<span class="badge warn">running</span>')
+      : isLive(g.key) ? '<span class="badge ok">live</span>' : r && r.status !== 'done' ? badge(r.status) : '';
+    return `<button data-session="${esc(g.key)}" aria-current="${g.key === now || g.runs.some(x => current && x.id === current.id)}"><div>${esc(name.slice(0, 80))}</div><span class="muted mono">${state}${r && r.agent ? esc(r.agent) + ' · ' : ''}${new Date(g.updated * 1000).toLocaleString([], {dateStyle: 'short', timeStyle: 'short'})}</span></button>`;
+  }).join('') || '<p class="muted" style="padding:0 8px">No sessions in this folder yet.</p>';
+}
+
+// A chat whose file changed in the last minute, and not by a run from this page,
+// is taken to be running somewhere else (the terminal, VS Code).
+// ponytail: a guess from the file's age, nothing tells us more.
+const LIVE = 60;
+const isLive = id => {
+  const c = chatList.find(x => x.id === id), mine = runList.filter(r => r.session === id);
+  return !!c && Date.now() / 1000 - c.updated < LIVE && !mine.some(r => r.status === 'running' || c.updated <= (r.ended || 0) + 5);
+};
+
+// Opens a conversation. One that is running here goes on where it is: what was
+// said before the run comes from its chat, the rest from the run itself.
+async function openSession(key) {
+  const g = conversations().find(x => x.key === key || x.runs.some(r => r.id === key));
+  if (!g) return;
+  const run = g.runs[g.runs.length - 1];
+  if (run && run.status === 'running') { if (g.chat) await openChat(g.chat.id, run.started); watch(run, !!g.chat); }
+  else if (g.chat) await openChat(g.chat.id);
+  else watch(run);
+}
 
 // A chat from Claude Code's history: shown, followed while it grows, and the
 // next message continues it.
-async function openChat(id) {
-  const {events, next} = await api('/api/chat?path=' + encodeURIComponent(P.path) + '&id=' + encodeURIComponent(id));
+async function openChat(id, until) {
+  const said = await api('/api/chat?path=' + encodeURIComponent(P.path) + '&id=' + encodeURIComponent(id)), next = said.next;
+  const events = until ? said.events.filter(e => e.at && Date.parse(e.at) / 1000 < until) : said.events;
   if (source) source.close();
   current = {path: P.path, session: id, next};
   openTools = new Map();

@@ -335,7 +335,8 @@ def chats(path):
     """The folder's Claude Code conversations, newest first, with their titles.
     A chat still running elsewhere (the terminal, VS Code) is here too: its file
     grows as it goes."""
-    files = sorted(glob.glob(os.path.join(chats_dir(path), "*.jsonl")), key=os.path.getmtime, reverse=True)
+    files = [f for f in glob.glob(os.path.join(chats_dir(path), "*.jsonl")) if SESSION.match(os.path.basename(f)[:-6])]
+    files.sort(key=os.path.getmtime, reverse=True)
     return [{"id": os.path.basename(f)[:-6], "title": title(f), "updated": os.path.getmtime(f),
              "size": os.path.getsize(f)} for f in files[:100]]
 
@@ -357,7 +358,7 @@ def chat(path, sid, start=0):
         except ValueError:
             continue
         if e.get("type") in ("user", "assistant") and not e.get("isSidechain") and not e.get("isMeta"):
-            events.append({"type": e["type"], "message": e.get("message") or {}})
+            events.append({"type": e["type"], "message": e.get("message") or {}, "at": e.get("timestamp")})
     return {"events": events, "next": max(0, start) + len(data)}
 
 
@@ -390,6 +391,7 @@ def start_run(body):
                             stderr=subprocess.STDOUT, text=True, bufsize=1)
     run = {"id": uuid.uuid4().hex[:12], "path": path, "prompt": prompt, "mode": mode,
            "agent": body.get("agent") or "", "session": body.get("resume") or "",
+           "resume": body.get("resume") or "", "ended": None,
            "status": "running", "started": time.time(), "lines": [], "proc": proc,
            "pending": {}, "lock": threading.Lock()}
     RUNS[run["id"]] = run
@@ -412,6 +414,7 @@ def start_run(body):
                 with run["lock"]:
                     proc.stdin.close()  # the turn is over: let claude exit
         proc.wait()
+        run["ended"] = time.time()
         if run["status"] == "running":
             run["status"] = "done" if proc.returncode == 0 else "failed (%d)" % proc.returncode
 

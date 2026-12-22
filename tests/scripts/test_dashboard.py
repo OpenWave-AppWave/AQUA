@@ -161,6 +161,9 @@ class Dashboard(unittest.TestCase):
         first = json.loads(self.call("/api/chat?id=" + SID)[1])
         self.assertEqual([e["type"] for e in first["events"]], ["user", "assistant"])  # meta and titles left out
         self.assertEqual(self.call("/api/chat?id=../../x")[0], 400)
+        with open(os.path.join(self.chats, "agent-1.jsonl"), "w") as f:  # a subagent's own file is no chat
+            f.write("{}\n")
+        self.assertEqual(len(json.loads(self.call("/api/chats")[1])), 1)
         # A chat running elsewhere grows: reading from `next` gives only what is new,
         # and a line still being written waits for its newline.
         with open(os.path.join(self.chats, SID + ".jsonl"), "a") as f:

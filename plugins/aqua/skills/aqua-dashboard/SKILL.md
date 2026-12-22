@@ -38,8 +38,8 @@ Optional. AQUA works fully without it.
    server's API yourself: approving is the user's, and the guard refuses it. Runs from the
    page are `claude -p` in the project, with the permission mode the user
    picks there (`acceptEdits` by default), "New session" starts a fresh one, and
-   sending while a run is selected continues that run's session. "Chats" lists the
-   folder's Claude Code conversations (from `~/.claude/projects/`); opening one
+   sending continues the session on screen. "Sessions" lists the
+   folder's Claude Code conversations, each once, those started here included (from `~/.claude/projects/`); opening one
    shows it, and the next message continues it. A chat still running elsewhere
    (the terminal, VS Code) is marked live and followed as it grows. "Adapt" (beside Open, or on a folder without
    `.aqua/state.json`) runs `/aqua adapt` there, bringing existing code into
