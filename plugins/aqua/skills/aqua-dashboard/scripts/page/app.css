@@ -232,3 +232,11 @@ aside .recent { padding: 0; }
 .call.failed { border-color: var(--bad-bd); }
 @media (max-width: 1100px) { .work { grid-template-columns: minmax(0, 1fr) minmax(300px, 44%); } }
 @media (max-width: 860px) { .work { grid-template-columns: 1fr; height: auto; } .side { border-left: none; border-top: 1px solid var(--border); } #claude { overflow: visible; } .sessions { max-height: 220px; } .out { max-height: 60vh; } }
+
+/* ---- suggestions over the chat box ---- */
+.composer { position: relative; }
+#suggest { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); max-height: 320px; overflow: auto; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 30px rgb(0 0 0 / .18); padding: 6px; z-index: 5; }
+#suggest [role=option] { padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+#suggest [aria-selected=true] { background: var(--accent); } #suggest [role=option]:hover { background: var(--accent); }
+#suggest b { font-family: var(--mono); font-weight: 600; } #suggest .badge { float: right; font-size: 11px; }
+#suggest div.muted { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -361,6 +361,32 @@ class Dashboard(unittest.TestCase):
             p.stdout.close()
         self.assertEqual(len({re.search(r":(\d+)/", u).group(1) for u in urls}), 2, urls)
 
+    def test_suggestions(self):
+        def put(rel, text):
+            os.makedirs(os.path.dirname(os.path.join(self.dir, rel)), exist_ok=True)
+            with open(os.path.join(self.dir, rel), "w") as f:
+                f.write(text)
+
+        put(".claude/skills/release/SKILL.md", "---\nname: release\ndescription: >\n  Ship it\n  safely.\nargument-hint: \"[version]\"\n---\nx\n")
+        put(".claude/skills/hidden/SKILL.md", "---\nuser-invocable: false\n---\n")
+        put(".claude/commands/db/reset.md", "Reset the database\n")
+        put("home/skills/mine/SKILL.md", "---\ndescription: Mine\n---\n")
+        for name in ("tool", "off"):
+            put("home/plugins/cache/{}/skills/go/SKILL.md".format(name), "---\ndescription: Go\n---\n")
+        put("home/plugins/installed_plugins.json", json.dumps({"version": 2, "plugins": {
+            n + "@m": [{"scope": "user", "installPath": os.path.join(self.dir, "home/plugins/cache", n)}] for n in ("tool", "off")}}))
+        put("home/settings.json", json.dumps({"enabledPlugins": {"tool@m": True, "off@m": False}}))
+        found = {c["name"]: c for c in json.loads(self.call("/api/commands")[1])}
+        self.assertEqual((found["release"]["description"], found["release"]["hint"]), ("Ship it safely.", "[version]"))
+        for name in ("aqua next", "db:reset", "mine", "tool:go", "aqua:aqua-map"):
+            self.assertIn(name, found)
+        for name in ("hidden", "off:go", "aqua:aqua"):
+            self.assertNotIn(name, found)
+        names = json.loads(self.call("/api/files")[1])
+        self.assertIn("src/booking.js", names)
+        self.assertFalse([n for n in names if n.startswith(".git/")])
+        self.assertEqual(self.call("/api/commands", token=False)[0], 403)
+
     def test_page_files(self):
         page = self.call("/", token=False)[1]
         for name in re.findall(r'(?:src|href)="(/[a-z]+\.(?:js|css))"', page):

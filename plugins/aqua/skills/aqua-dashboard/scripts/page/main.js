@@ -80,7 +80,7 @@ $('adapt').onclick = async () => { if (await load($('path').value)) { newRun(); 
 $('send').onclick = () => send($('prompt').value);
 // Enter sends, as in Claude Code. Not while an input method is still composing a character.
 const enter = e => e.key === 'Enter' && !e.shiftKey && !e.isComposing && !e.preventDefault();
-$('prompt').onkeydown = e => { if (enter(e)) send($('prompt').value); };
+$('prompt').onkeydown = e => { if (suggestKey(e)) return; if (enter(e)) send($('prompt').value); };
 $('newRun').onclick = () => { newRun(); $('prompt').focus(); };
 $('stop').onclick = () => current && api('/api/stop', {id: current.id}).then(runs);
 // Folder picker: browse the disk through the server and pick a folder, no typing.

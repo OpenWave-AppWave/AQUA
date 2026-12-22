@@ -299,6 +299,92 @@ def dirs(path):
             "dirs": [{"name": n, "aqua": os.path.isfile(os.path.join(path, n, ".aqua", "state.json"))} for n in names]}
 
 
+# ---- what the chat box suggests ----------------------------------------
+
+AQUA_COMMANDS = [("aqua next", "Build the next feature in the queue"),
+                 ("aqua map", "Map a process: paste client notes, or name a flow to change"),
+                 ("aqua map from code", "Draw the architecture and the processes from the code"),
+                 ("aqua map check", "Check that the map still matches the code"),
+                 ("aqua status", "Stages, queue and what waits for you"),
+                 ("aqua adapt", "Bring this folder's existing code into AQUA"),
+                 ("aqua", "Start or continue AQUA, or describe a feature after it")]
+
+
+def front_matter(text):
+    """The plain keys at the top of a SKILL.md or a command file. A folded or
+    indented value is joined into one line."""
+    m, out, key = re.match(r"---\r?\n(.*?)\r?\n---", text or "", re.S), {}, None
+    for line in m.group(1).splitlines() if m else []:
+        pair = re.match(r"([\w-]+):\s*(.*)$", line)
+        if pair:
+            key, value = pair.group(1), pair.group(2).strip()
+            out[key] = "" if re.fullmatch(r"[>|][+-]?", value) else value.strip("\"'")
+        elif key and line.startswith((" ", "\t")):
+            out[key] = (out[key] + " " + line.strip()).strip()
+    return out
+
+
+def commands_in(folder, prefix=""):
+    """The skills and slash commands under a .claude folder or a plugin."""
+    out = []
+    for file in sorted(glob.glob(os.path.join(folder, "skills", "*", "SKILL.md"))):
+        meta = front_matter(read(file))
+        if meta.get("user-invocable", "").lower() != "false":
+            out.append((prefix + os.path.basename(os.path.dirname(file)), meta))
+    base = os.path.join(folder, "commands")
+    for file in sorted(glob.glob(os.path.join(base, "**", "*.md"), recursive=True)):
+        out.append((prefix + os.path.relpath(file, base)[:-3].replace(os.sep, ":"), front_matter(read(file))))
+    return out
+
+
+def installed_plugins(config, root):
+    """{plugin name: folder} of the plugins that are on for this project."""
+    def load(*parts):
+        try:
+            data = json.loads(read(os.path.join(*parts)) or "{}")
+        except ValueError:
+            data = {}
+        return data if isinstance(data, dict) else {}
+    on = {}
+    for parts in ((config, "settings.json"), (root, ".claude", "settings.json"), (root, ".claude", "settings.local.json")):
+        on.update(load(*parts).get("enabledPlugins") or {})
+    out = {}
+    for name, entries in (load(config, "plugins", "installed_plugins.json").get("plugins") or {}).items():
+        for e in entries if isinstance(entries, list) else [entries]:
+            if isinstance(e, dict) and e.get("installPath") and on.get(name) is not False \
+                    and (not e.get("projectPath") or os.path.realpath(e["projectPath"]) == root):
+                out[name.split("@")[0]] = e["installPath"]
+    return out
+
+
+def commands(path):
+    """What can follow a / in the chat box: AQUA's own first, then the
+    project's, the user's and the plugins', then what Claude Code itself named
+    when a run started here."""
+    root = project_dir(path)
+    config = os.path.realpath(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude"))
+    found = {name: {"name": name, "description": text, "from": "AQUA"} for name, text in AQUA_COMMANDS}
+    plugins = installed_plugins(config, root)
+    plugins["aqua"] = PLUGIN
+    sources = [(root + "/.claude", "", "project"), (config, "", "yours")] + \
+        [(folder, name + ":", name) for name, folder in plugins.items()]
+    for folder, prefix, label in sources:
+        for name, meta in commands_in(folder, prefix):
+            found.setdefault(name, {"name": name, "description": meta.get("description", "")[:300],
+                                    "hint": meta.get("argument-hint", ""), "from": label})
+    found.pop("aqua:aqua", None)  # /aqua, above
+    for run in RUNS.values():
+        for name in run["commands"] if run["path"] == root else []:
+            found.setdefault(name, {"name": name, "description": "", "from": "Claude Code"})
+    return list(found.values())
+
+
+def files(path):
+    """What can follow an @: the project's files, without what git ignores."""
+    root = project_dir(path)
+    return sorted(product_map.tracked(root))[:20000]
+
+
 def chats_dir(path):
     """Where Claude Code keeps this folder's conversations."""
     # ponytail: Claude Code's own encoding; very long paths it shortens are not found.
@@ -391,7 +477,7 @@ def start_run(body):
                             stderr=subprocess.STDOUT, text=True, bufsize=1)
     run = {"id": uuid.uuid4().hex[:12], "path": path, "prompt": prompt, "mode": mode,
            "agent": body.get("agent") or "", "session": body.get("resume") or "",
-           "resume": body.get("resume") or "", "ended": None,
+           "resume": body.get("resume") or "", "ended": None, "commands": [],
            "status": "running", "started": time.time(), "lines": [], "proc": proc,
            "pending": {}, "lock": threading.Lock()}
     RUNS[run["id"]] = run
@@ -407,6 +493,8 @@ def start_run(body):
                 continue
             if event.get("session_id"):
                 run["session"] = event["session_id"]
+            if event.get("subtype") == "init":
+                run["commands"] = [str(c).lstrip("/") for c in event.get("slash_commands") or []]
             request = event.get("request") or {}
             if event.get("type") == "control_request" and request.get("subtype") == "can_use_tool":
                 run["pending"][event["request_id"]] = request
@@ -451,7 +539,7 @@ def answer(body):
 
 
 def public(run):
-    out = {k: v for k, v in run.items() if k not in ("lines", "proc", "pending", "lock")}
+    out = {k: v for k, v in run.items() if k not in ("lines", "proc", "pending", "lock", "commands")}
     out["waiting"] = len(run["pending"])
     return out
 
@@ -512,6 +600,9 @@ class Handler(BaseHTTPRequestHandler):
                                                     self.query.get("file", [""])[0])})
             if url.path == "/api/map":
                 return self.send(200, read_map(self.query.get("path", [""])[0] or self.server.start))
+            if url.path in ("/api/commands", "/api/files"):
+                return self.send(200, (commands if url.path.endswith("commands") else files)(
+                    self.query.get("path", [""])[0] or self.server.start))
             if url.path == "/api/dirs":
                 return self.send(200, dirs(self.query.get("path", [""])[0]))
             if url.path == "/api/chats":
