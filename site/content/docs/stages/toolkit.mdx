@@ -48,12 +48,12 @@ For UI projects the design skills are on by default. You can opt out here.
 
 ## Install scopes
 
-A skill, plugin or MCP server is installed at a scope that decides who and what it reaches.
+A skill or plugin is installed at a scope that decides who and what it reaches.
 
 | Scope | What it reaches | When AQUA uses it |
 |-------|-----------------|-------------------|
-| project | This project, shared with the team through the repository | Offered for skills and plugins so the team shares them. The default for MCP servers. |
-| local | This project only, not shared | For plugins and MCP servers when only you work through AQUA in an adapted project |
+| project | This project, shared with the team through the repository | Offered for skills and plugins so the team shares them. |
+| local | This project only, not shared | For plugins when only you work through AQUA in an adapted project |
 | user | Every project on your machine, for example `npx skills@1.11.0 add -g` | Only after you say yes to it |
 
 <Callout type="warn" title="User scope needs your explicit yes">
@@ -66,12 +66,8 @@ AQUA installs only what you chose.
 
 - **Packages.** AQUA adds them with the project's package manager, runs the audit command, then runs lint, typecheck, unit and smoke tests to confirm nothing broke.
 - **Skills and plugins.** They come from the original source, at the scope you chose. Slash commands such as `/plugin install` have to be typed by you, so AQUA hands you the exact lines to type. Afterwards it confirms each one is visible in the session.
-- **MCP servers.** AQUA adds them with `claude mcp add`, at project scope, or local scope when only you work through AQUA. Secrets are referenced by environment variable name, never written in. AQUA never opens an existing `.mcp.json` directly, because it can hold literal tokens.
+- **MCP servers.** AQUA adds none itself and gives no address or install command. It names the connector, or the plugin that ships the server, and tells you how to connect it: the `/plugin` list for a plugin, `/mcp` for a connector. A server your own organization runs is one you type the whole address of. Secrets stay in environment variables, never written in. AQUA never opens an existing `.mcp.json` directly, because it can hold literal tokens.
 - **Design system, for UI projects.** AQUA now runs the design system setup from the design stack and writes `DESIGN.md`, which replaces the placeholder Init left.
-
-```bash title="MCP server, project scope"
-claude mcp add --scope project <name> …
-```
 
 ## What it writes
 

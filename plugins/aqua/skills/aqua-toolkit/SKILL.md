@@ -32,8 +32,8 @@ such as its dependency policy, or that a queued feature will decide.
 propose no Figma MCP server and no skill that needs one, and the toolkit
 lists none. A Figma MCP server already in `toolkit` or in the project's MCP
 configuration contradicts that decision. Name it, and remove it from
-`toolkit` and from the project (`claude mcp remove <name>`, in the scope it
-was added) after the user's yes. The same goes for any item another
+`toolkit` after the user's yes, and ask the user to disconnect it from the
+project's MCP list (`/mcp`). The same goes for any item another
 decision rules out. Never open `.mcp.json` to find it: the names come from
 `env-scan.py`.
 
@@ -118,10 +118,13 @@ Install only what the user chose.
   plugins at local scope (`--scope local`, this project only, not shared).
   User scope, such as `npx skills@1.11.0 add -g`, reaches every project on the
   machine: say so when asking, and use it only with that yes.
-- MCP servers: add them with `claude mcp add --scope project <name> …`,
-  secrets referenced by environment variable name. Never open an existing
-  `.mcp.json` directly: it can hold literal tokens. When `adapt.who` is
-  `me`, use `--scope local` instead, which is not shared.
+- MCP servers: AQUA adds none itself and gives no address or install
+  command. Name the directory connector, or the plugin that ships the server,
+  and hand the user the way to connect it: the `/plugin` list for a plugin,
+  `/mcp` for a connector. For a server the user's own organization runs, the
+  user types the whole address. Secrets stay in environment variables, never
+  written in. Never open an existing `.mcp.json` directly: it can hold
+  literal tokens. Afterwards confirm the server is connected in the session.
 - For UI projects, now run the design system setup from the design stack
   reference and write `DESIGN.md`.
 
