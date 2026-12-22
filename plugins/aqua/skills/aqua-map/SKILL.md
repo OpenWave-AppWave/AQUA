@@ -46,7 +46,8 @@ a flow that exists.
    they agree.
 4. **Show.** `map.py check`, and fix every diagram it says cannot be drawn. Then
    `map.py view <names>` and open the page in the
-   user's browser (`open`, `xdg-open` or `start`), or give its path. Use
+   user's browser (`open`, `xdg-open` or `start`), or give its path. When it
+   notes that the dashboard is open, open nothing: the user sees the map there. Use
    `--base HEAD` for a change to a flow, so before and after stand side by
    side.
 5. **Correct.** Apply each change the user asks for in plain words, say what it
@@ -58,6 +59,7 @@ a flow that exists.
 7. **Approve.** For a user who writes code, `map.py open <id> <names>` for each
    item, then give them the full command to run:
    `! python3 <path>/map.py approve <names>`. Say they can `drop` it instead.
+   In the dashboard they click Approve on each flow, so give no command.
 8. Commit the map and the state file, and say that `/aqua next` builds the first
    item.
 

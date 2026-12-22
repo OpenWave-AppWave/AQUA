@@ -26,6 +26,7 @@ Then run `/aqua` in your project.
 - `aqua-finalize` (stage 7): CLAUDE.md, AGENTS.md and project docs
 - `aqua-tracker` (extension): optional Jira or Trello sync
 - `aqua-map` (extension): optional product map, design processes, screens and data flow or draw them from the code, kept in step with every change
+- `aqua-dashboard` (extension): optional local page on 127.0.0.1 with the product map, specs, stack and agents, and Claude Code runs from the browser
 - `aqua-figma` (extension): optional, reads a Figma design and builds and checks screens against it, never writes to it
 
 ## Data and network

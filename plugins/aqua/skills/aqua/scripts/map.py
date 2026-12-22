@@ -229,6 +229,12 @@ def problems(root, doc, files):
     return out
 
 
+def dashboard_note():
+    if os.environ.get("AQUA_DASHBOARD"):
+        print("note: the user has the map open in the AQUA dashboard, on the Map tab. Do not open a page; they approve "
+              "there with the Approve button.")
+
+
 def broken_diagrams(chosen, quiet=False):
     """Diagrams Mermaid cannot draw, printed unless quiet. Not part of
     problems(): the commit guard runs that, and it must stay quick and never
@@ -447,6 +453,7 @@ def cmd_open(root, item_id, names):
             entry["features"].append(item_id)
         print("{}: {}".format(doc.name, approval(root, items, doc)))
     aqua.save_local(root, path, local)
+    dashboard_note()
 
 
 def cmd_decide(root, word, names):
@@ -505,6 +512,7 @@ def cmd_view(root, args):
         f.write(arch.page("Product map", "changes since " + base if base else "as it is now", None,
                           "\n\n".join(parts)))
     print(out)
+    dashboard_note()
     return 1 if broken_diagrams(chosen) else 0
 
 

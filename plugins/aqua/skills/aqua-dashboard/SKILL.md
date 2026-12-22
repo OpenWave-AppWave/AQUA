@@ -2,12 +2,13 @@
 name: aqua-dashboard
 description: >
   AQUA optional extension. Starts a local dashboard on 127.0.0.1 for an AQUA
-  project: the Spec Kit specs rendered, the chosen tech stack and its
+  project: the product map, to look at, change and approve, the Spec Kit specs
+  rendered, the chosen tech stack and its
   rationale, stages, feature queue and decisions, and the project's agents
   (view, edit, add, delete, run a task with one). It runs Claude Code in the
   project from the browser and streams the output, and can create a new
   project with /aqua. Use when the user asks for the AQUA dashboard, a UI, a
-  preview of specs or stack, or to control agents from a browser.
+  preview of the map, specs or stack, or to control agents from a browser.
 argument-hint: "[project folder] [--port N]"
 allowed-tools:
   - Bash("${CLAUDE_SKILL_DIR}/scripts/dashboard.py" *)
@@ -27,7 +28,12 @@ Optional. AQUA works fully without it.
    Never write it to a file, a commit or a tracker. If the port is taken,
    start it again with another `--port`.
 3. Tell the user in two lines what the tabs do: Overview (project, stack,
-   stages, features, decisions), Specs, Agents, Claude Code. Runs from the
+   stages, features, decisions), Map, Specs, Agents, Claude Code. Map shows the
+   system and each process with its diagrams, and before and after for a design
+   that changes. The user changes a flow in plain words, which starts
+   `/aqua map`, or edits its text with a live preview, and approves a design
+   with a button. Never call the server's API yourself: approving is the
+   user's, and the guard refuses it. Runs from the
    page are `claude -p` in the project, with the permission mode the user
    picks there (`acceptEdits` by default), "New run" starts a fresh session, and
    sending while a run is selected continues that run's session. "Chats" lists the
@@ -44,6 +50,8 @@ Optional. AQUA works fully without it.
 
 The page reads the project's files and chats fresh on every load and keeps
 nothing of its own, apart from the list of recent folders in the browser. It writes only
-`.claude/agents/<name>.md` (an agent the user edits, adds or deletes) and,
-for a new project, creates its folder. Everything else changes through
+`.claude/agents/<name>.md` (an agent the user edits, adds or deletes), a
+file of the map the user edits, their approval in the local store and,
+for a new project, creates its folder. The library that draws the diagrams
+comes from this machine's copy, or from jsDelivr at a pinned version. Everything else changes through
 Claude Code runs, under the same rules and hooks as in the terminal.

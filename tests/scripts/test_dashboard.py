@@ -14,6 +14,7 @@ import urllib.error
 import urllib.request
 
 sys.dont_write_bytecode = True
+os.environ["AQUA_MERMAID"] = "off"  # no download; test_diagram_check.py covers Mermaid itself
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SCRIPT = os.path.join(ROOT, "plugins", "aqua", "skills", "aqua-dashboard", "scripts", "dashboard.py")
@@ -29,6 +30,36 @@ printf '%s\\n' "{\\"type\\":\\"result\\",\\"args\\":\\"$*\\",\\"first\\":$first,
 """
 
 
+FLOW = """---
+status: {}
+{}---
+# Client books a visit
+
+## Process
+
+```mermaid
+flowchart TD
+  pick["Pick a time"] --> save["Save"]
+```
+
+## Screens
+
+None.
+
+## Data
+
+None.
+
+## Rules
+
+- R1 [{}] One booking per hour.
+
+## Code
+
+- Save: `src/booking.js#book`
+"""
+
+
 class Dashboard(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -40,6 +71,9 @@ class Dashboard(unittest.TestCase):
             "specs/001-login/tasks.md": "- [ ] T001\n",
             ".claude/agents/reviewer.md": "---\nname: reviewer\n---\n",
             "bin/claude": STUB,
+            "src/booking.js": "function book() {}\n",
+            "docs/architecture/system.md": "# System\n\n```mermaid\nflowchart LR\n  a --> b\n```\n",
+            "docs/architecture/flows/booking.md": FLOW.format("live", "code:\n  - src/booking.js\n", "confirmed"),
         }
         for rel, text in files.items():
             path = os.path.join(cls.dir, rel)
@@ -47,6 +81,8 @@ class Dashboard(unittest.TestCase):
             with open(path, "w") as f:
                 f.write(text)
         os.chmod(os.path.join(cls.dir, "bin/claude"), 0o755)
+        for args in (["init", "-q", "-b", "main"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"]):
+            subprocess.run(["git", "-C", cls.dir] + args, check=True)
         chats = cls.chats = os.path.join(cls.dir, "home", "projects", re.sub(r"[^A-Za-z0-9]", "-", cls.dir))
         os.makedirs(chats)
         with open(os.path.join(chats, SID + ".jsonl"), "w") as f:
@@ -153,6 +189,56 @@ class Dashboard(unittest.TestCase):
         self.assertIn('"type": "control_answered"', stream)  # so a page opened later sees it answered
         self.assertIn("event: end\ndata: done", stream)
         self.assertEqual(run["session"], "00000000-0000-0000-0000-000000000001")
+
+    def test_map(self):
+        def booking(data):
+            return [d for d in json.loads(data)["docs"] if d["name"] == "booking"][0]
+
+        flow = booking(self.call("/api/map")[1])
+        self.assertEqual((flow["status"], flow["before"], flow["approval"], flow["problems"], flow["behind"]),
+                         ("live", None, "none", [], []))
+        self.assertEqual(self.call("/api/map", token=False)[0], 403)
+        # A design that changes: what it was, the approval, and the end of it with the next edit.
+        text = FLOW.format("changing", "feature: hours\ncode:\n  - src/booking.js\n", "planned").replace("One booking", "Two bookings")
+        body = {"path": self.dir, "name": "booking", "hash": flow["hash"], "text": text}
+        self.assertEqual(self.call("/api/map/save", body, token=False)[0], 403)
+        code, data = self.call("/api/map/save", body)
+        self.assertEqual(code, 200, data)
+        new = booking(data)
+        self.assertIn("One booking", new["before"])
+        code, data = self.call("/api/map/save", body)  # from the version that is gone
+        self.assertEqual(code, 400)
+        self.assertIn("changed since", data)
+        ask = {"path": self.dir, "name": "booking", "hash": flow["hash"]}
+        self.assertEqual(self.call("/api/map/approve", ask)[0], 400)
+        code, data = self.call("/api/map/approve", dict(ask, hash=new["hash"]))
+        self.assertEqual((code, booking(data)["approval"]), (200, "approved"))
+        broken = text.replace("[\"Save\"]", "[Save (now)]")
+        code, data = self.call("/api/map/save", dict(ask, hash=new["hash"], text=broken))
+        self.assertEqual(booking(data)["approval"], "changed")
+        code, data = self.call("/api/map/approve", dict(ask, hash=booking(data)["hash"]))
+        self.assertEqual(code, 400)
+        self.assertIn("cannot be drawn", data)
+        # Built and changed again later: the old approval no longer says anything.
+        built = FLOW.format("live", "code:\n  - src/booking.js\n", "confirmed").replace("One booking", "Three bookings")
+        code, data = self.call("/api/map/save", dict(ask, hash=booking(self.call("/api/map")[1])["hash"], text=built))
+        self.assertEqual(booking(data)["approval"], "none")
+        for name in ("nope", "../../src/booking", None):
+            self.assertEqual(self.call("/api/map/save", dict(body, name=name))[0], 400)
+
+    def test_page_checks_the_diagram_library(self):
+        page = self.call("/", token=False)[1]
+        self.assertRegex(page, r'src="/mermaid.js" integrity="sha384-[^"]+"')
+
+    def test_runs_use_this_copy_of_the_plugin(self):
+        rid = json.loads(self.call("/api/run", {"path": self.dir, "prompt": "x"})[1])["id"]
+        for _ in range(50):
+            if [r for r in json.loads(self.call("/api/runs")[1]) if r["id"] == rid][0]["waiting"]:
+                break
+            time.sleep(0.1)
+        self.call("/api/answer", {"id": rid, "request_id": "r1", "behavior": "deny"})
+        self.assertIn("--plugin-dir " + os.path.join(ROOT, "plugins", "aqua"), self.call("/api/stream?id=" + rid)[1])
+
 
 if __name__ == "__main__":
     unittest.main()

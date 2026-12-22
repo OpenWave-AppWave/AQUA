@@ -85,7 +85,7 @@ flowchart TD
 | + | + | `aqua-tracker` | Optional. Syncs large features with Jira or Trello. | as needed |
 | + | + | `aqua-map` | Optional. The product map: design processes, screens and data flow before you build, or draw them from existing code. AQUA keeps the map in step with every change. Start with `/aqua map`. | as needed |
 | + | + | `aqua-figma` | Optional. Reads a Figma design, never writes to it, and builds and checks screens against it. Paste a Figma link into `/aqua` to start. | as needed |
-| + | + | `aqua-dashboard` | Optional. A local page on 127.0.0.1: specs, the chosen stack, stages and agents, and Claude Code runs from the browser. Start it with `/aqua-dashboard`. | none |
+| + | + | `aqua-dashboard` | Optional. A local page on 127.0.0.1: the product map to view, change and approve, specs, the chosen stack, stages and agents, and Claude Code runs from the browser. Start it with `/aqua-dashboard`. | none |
 
 If you don't write code, say so. AQUA then asks only what you know from your
 own work and makes the developer choices itself, telling you each one in a
@@ -175,6 +175,11 @@ If you write code, a new design waits for your approval, which the agent cannot
 give for you, and so does the code of its features. If you don't, AQUA asks you
 only about the process, the screens and the rules. More in
 [Product map](https://aqua.appwave.dev/docs/concepts/map).
+
+To work on the map in a browser, start `/aqua-dashboard` and open the Map tab.
+You see each process with its diagram, compare before and after, ask for a
+change in plain words or edit the text with a live preview, and approve with a
+button.
 
 ## Install
 

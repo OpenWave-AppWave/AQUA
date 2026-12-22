@@ -56,20 +56,31 @@ def genuine(data):
     return "sha384-" + base64.b64encode(hashlib.sha384(data).digest()).decode() == INTEGRITY
 
 
+def cache_path():
+    return os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "aqua",
+                        "mermaid-{}.min.js".format(VERSION))
+
+
+def cached():
+    """The bytes of the verified library, when this machine has it."""
+    try:
+        with open(cache_path(), "rb") as f:
+            data = f.read()
+    except OSError:
+        return None
+    return data if genuine(data) else None
+
+
 def library():
     """(path of the verified library, None) or (None, why there is none)."""
     if os.environ.get("AQUA_MERMAID") == "off":
         return None, "switched off"
     if not shutil.which("node"):
         return None, "Node is not installed"
-    folder = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "aqua")
-    path = os.path.join(folder, "mermaid-{}.min.js".format(VERSION))
-    try:
-        with open(path, "rb") as f:
-            if genuine(f.read()):
-                return path, None
-    except OSError:
-        pass
+    path = cache_path()
+    folder = os.path.dirname(path)
+    if cached():
+        return path, None
     data = b""
     if shutil.which("curl"):
         try:

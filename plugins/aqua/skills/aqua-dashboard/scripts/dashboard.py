@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """AQUA's local dashboard: a page on 127.0.0.1 that shows a project's specs,
-stack, stages and agents, and runs Claude Code in it.
+stack, stages, product map and agents, and runs Claude Code in it.
 
     dashboard.py [PROJECT] [--port N] [--no-open]
 
@@ -11,7 +11,9 @@ site in the browser cannot reach it. Standard library only.
 
 import argparse
 import glob
+import hashlib
 import hmac
+import importlib.util
 import json
 import os
 import re
@@ -28,6 +30,11 @@ from urllib.parse import parse_qs, urlparse
 sys.dont_write_bytecode = True
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+PLUGIN = os.path.realpath(os.path.join(HERE, "..", "..", ".."))
+MAP_SCRIPT = os.path.join(PLUGIN, "skills", "aqua", "scripts", "map.py")
+spec = importlib.util.spec_from_file_location("aqua_map", MAP_SCRIPT)
+product_map = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(product_map)
 TOKEN = secrets.token_urlsafe(24)
 MODES = {"plan", "manual", "acceptEdits", "auto", "dontAsk", "bypassPermissions"}
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
@@ -67,6 +74,104 @@ def project(path):
               for f in sorted(glob.glob(os.path.join(path, ".claude", "agents", "*.md")))]
     return {"path": path, "state": state, "specs": specs, "agents": agents,
             "claudeMd": read(os.path.join(path, "CLAUDE.md"))}
+
+
+HISTORY = {}  # what git says about the map; it changes only with a commit or an edit
+
+
+def text_hash(text):
+    return hashlib.sha256((text or "").encode("utf-8")).hexdigest()
+
+
+def before(root, head, doc):
+    """The flow as it was before the change on screen: the last built version
+    of one that is changing, otherwise the last commit. None when the design
+    is the same."""
+    key = (root, head, doc.rel, doc.digest(), doc.status)
+    if key not in HISTORY:
+        found, commits = None, ["HEAD"]
+        if doc.status == "changing":
+            commits += (product_map.aqua.git(root, "log", "--format=%H", "-30", "--", doc.rel) or "").split()
+        for commit in commits:
+            text = product_map.aqua.git(root, "show", "{}:{}".format(commit, doc.rel))
+            old = product_map.Doc(doc.name, doc.rel, text + "\n") if text else None
+            if old and old.digest() != doc.digest() and (doc.status != "changing" or old.status == "live"):
+                found = text
+                break
+        HISTORY[key] = found
+    return HISTORY[key]
+
+
+def approval(root, items, queued, doc):
+    """The approval that still matters: of a design on its way, or one that
+    holds back a feature in the queue. An old one of a built flow does not."""
+    entry = items.get(doc.name) if isinstance(items, dict) else None
+    waits = isinstance(entry, dict) and queued & set(entry.get("features") or [])
+    return product_map.approval(root, items, doc) if waits or doc.status in ("planned", "changing") else "none"
+
+
+def read_map(path):
+    """The product map: every file with its text, what it was before, whether
+    the user approved it, and what is wrong with it."""
+    root = product_map.aqua.find_root(project_dir(path))
+    docs = product_map.docs(root)
+    local = product_map.aqua.load_local(root)[1]
+    head = product_map.aqua.git(root, "rev-parse", "HEAD") or ""
+    files = product_map.tracked(root) if docs else []
+    key = (root, head, "behind", tuple((d.name, d.status, tuple(d.code)) for d in docs.values()))
+    if key not in HISTORY:
+        HISTORY[key] = product_map.behind(root) if docs and head else {}
+    items = local.get(product_map.KEY)
+    queue = ((product_map.aqua.load_state(root)[1] or {}).get("features") or {}).get("queue")
+    queued = {str(i.get("id")) for i in queue if isinstance(i, dict)} if isinstance(queue, list) else set()
+    return {"technical": local.get("technical") is not False, "docs": [
+        {"name": d.name, "rel": d.rel, "title": d.title, "status": d.status, "features": d.features, "text": d.text,
+         "hash": text_hash(d.text), "before": before(root, head, d) if head else None,
+         "approval": approval(root, items, queued, d), "problems": product_map.problems(root, d, files),
+         "behind": HISTORY[key].get(d.name) or []} for d in docs.values()]}
+
+
+def map_doc(body):
+    """(root, the file of the map) a request names, if it still is what the
+    page showed: nobody approves or overwrites a text they have not seen."""
+    root = product_map.aqua.find_root(project_dir(body.get("path")))
+    doc = product_map.docs(root).get(body.get("name"))
+    if doc is None:
+        raise ValueError("no such flow")
+    if text_hash(doc.text) != body.get("hash"):
+        raise ValueError("this file changed since the page showed it; look at the new version first")
+    return root, doc
+
+
+def save_map(body):
+    root, doc = map_doc(body)
+    file, text = os.path.realpath(os.path.join(root, doc.rel)), body.get("text")
+    if not file.startswith(os.path.realpath(root) + os.sep):
+        raise ValueError("the file lies outside the project")
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("the text is empty")
+    with open(file, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text.replace("\r\n", "\n").rstrip("\n") + "\n")
+
+
+def approve_map(body):
+    """The user's click on Approve. commit-guard.py keeps the agent from
+    calling this."""
+    root, doc = map_doc(body)
+    r = subprocess.run([sys.executable, "-B", MAP_SCRIPT, "--root", root, "approve", doc.name], capture_output=True,
+                       text=True, timeout=120)
+    if r.returncode:
+        raise ValueError((r.stderr or r.stdout).strip() or "could not approve")
+
+
+def plugin_args():
+    """A run uses the AQUA this dashboard belongs to. An installed plugin is
+    loaded anyway; a copy started with --plugin-dir is not."""
+    config = os.path.realpath(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude"))
+    if not os.path.isfile(os.path.join(PLUGIN, ".claude-plugin", "plugin.json")) \
+            or PLUGIN.startswith(os.path.join(config, "plugins") + os.sep):
+        return []
+    return ["--plugin-dir", PLUGIN]
 
 
 def save_agent(path, name, text):
@@ -168,7 +273,7 @@ def start_run(body):
     # stream-json both ways: permission requests and AQUA's questions come out as
     # control requests, and the user's answers from the page go back in on stdin.
     cmd = ["claude", "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
-           "--include-partial-messages", "--permission-prompt-tool", "stdio", "--permission-mode", mode]
+           "--include-partial-messages", "--permission-prompt-tool", "stdio", "--permission-mode", mode] + plugin_args()
     if body.get("resume"):
         if not SESSION.match(body["resume"]):
             raise ValueError("bad session id")
@@ -178,7 +283,8 @@ def start_run(body):
             raise ValueError("bad agent name")
         cmd += ["--agent", body["agent"]]
     # The prompt goes in on stdin, so it can never be read as a flag.
-    proc = subprocess.Popen(cmd, cwd=path, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+    # AQUA_DASHBOARD tells map.py that the user has the map on screen already.
+    proc = subprocess.Popen(cmd, cwd=path, env=dict(os.environ, AQUA_DASHBOARD="1"), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, text=True, bufsize=1)
     run = {"id": uuid.uuid4().hex[:12], "path": path, "prompt": prompt, "mode": mode,
            "agent": body.get("agent") or "", "session": body.get("resume") or "",
@@ -231,11 +337,12 @@ def answer(body):
         reply = {"behavior": "allow", "updatedInput": given}
     else:
         reply = {"behavior": "deny", "message": body.get("message") or "The user denied this in the AQUA dashboard."}
-    write(run, {"type": "control_response",
-                "response": {"subtype": "success", "request_id": body["request_id"], "response": reply}})
-    # Recorded in the run's output, so a page that opens the run later sees it answered.
+    # Recorded in the run's output, so a page that opens the run later sees it answered,
+    # and before claude gets it, so nothing that follows from it can come first.
     run["lines"].append(json.dumps({"type": "control_answered", "request_id": body["request_id"],
                                     "behavior": reply["behavior"], "answers": body.get("answers") or {}}))
+    write(run, {"type": "control_response",
+                "response": {"subtype": "success", "request_id": body["request_id"], "response": reply}})
 
 
 def public(run):
@@ -275,13 +382,20 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/":
             if self.guard(api=False):
                 with open(os.path.join(HERE, "dashboard.html"), "rb") as f:
-                    self.send(200, f.read(), "text/html; charset=utf-8")
+                    self.send(200, f.read().replace(b"@@MERMAID@@", product_map.diagram.INTEGRITY.encode()),
+                              "text/html; charset=utf-8")
+            return
+        if url.path == "/mermaid.js":
+            if self.guard(api=False):
+                self.mermaid()
             return
         if not self.guard():
             return
         try:
             if url.path == "/api/project":
                 return self.send(200, project(self.query.get("path", [""])[0] or self.server.start))
+            if url.path == "/api/map":
+                return self.send(200, read_map(self.query.get("path", [""])[0] or self.server.start))
             if url.path == "/api/dirs":
                 return self.send(200, dirs(self.query.get("path", [""])[0]))
             if url.path == "/api/chats":
@@ -293,9 +407,20 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, [public(r) for r in RUNS.values()])
             if url.path == "/api/stream":
                 return self.stream(RUNS.get(self.query.get("id", [""])[0]))
-        except (ValueError, OSError) as e:
+        except (ValueError, OSError, product_map.Problem, subprocess.TimeoutExpired) as e:
             return self.send(400, {"error": str(e)})
         self.send(404, {"error": "not found"})
+
+    def mermaid(self):
+        """The library that draws the diagrams: this machine's copy, or the
+        same release from the CDN. The page checks its hash either way."""
+        data = product_map.diagram.cached()
+        if data:
+            return self.send(200, data, "text/javascript; charset=utf-8")
+        self.send_response(302)
+        self.send_header("Location", product_map.diagram.URL)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def do_POST(self):
         url = urlparse(self.path)
@@ -315,10 +440,13 @@ class Handler(BaseHTTPRequestHandler):
                     run["status"] = "stopped"
                     run["proc"].terminate()
                 return self.send(200, {"ok": True})
+            if url.path in ("/api/map/save", "/api/map/approve"):
+                (save_map if url.path.endswith("save") else approve_map)(body)
+                return self.send(200, read_map(body.get("path")))
             if url.path == "/api/agent":
                 save_agent(body.get("path"), body.get("name"), body.get("text"))
                 return self.send(200, {"ok": True})
-        except (ValueError, OSError) as e:
+        except (ValueError, OSError, product_map.Problem, subprocess.TimeoutExpired) as e:
             return self.send(400, {"error": str(e)})
         self.send(404, {"error": "not found"})
 

@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 sys.dont_write_bytecode = True
 os.environ["AQUA_MERMAID"] = "off"  # no download; test_diagram_check.py covers Mermaid itself
@@ -248,10 +249,11 @@ class Map(unittest.TestCase):
         self.assertEqual(self.run_map("open", "sms", "remind")[0], 1)
 
     def test_the_agent_cannot_approve(self):
-        for command in ("python3 {} approve remind".format(MAP), "{} --root /p drop remind".format(MAP),
+        for command in ("curl -X POST http://127.0.0.1:4317/api/map/approve?t=x -d '{}'",
+                        "python3 - <<'E'\nopen_url('/api/map/approve')\nE", "python3 {} approve remind".format(MAP), "{} --root /p drop remind".format(MAP),
                         "{} local set mapApprovals.remind.approved '\"x\"'".format(STATE)):
             self.assertEqual(self.bash(command)[0], 2, command)
-        for command in ("{} view remind".format(MAP), "python3 roadmap.py approve x", "{} check".format(MAP)):
+        for command in ("{} view remind".format(MAP), "python3 roadmap.py approve x", "git commit -m 'fix: api/map/approve'", "grep -r api/map/approve src", "{} check".format(MAP)):
             self.assertEqual(self.bash(command)[0], 0, command)
 
     def test_a_broken_design_cannot_be_approved(self):
@@ -271,6 +273,11 @@ class Map(unittest.TestCase):
         self.planned(status="live", meta="code:\n  - src/booking/**\n", tag="confirmed", code="",
                      process="pick[Client (web)] --> save")
         self.assertIn("cannot be drawn", self.run_map("settle", "sms")[1])
+
+    def test_the_dashboard_shows_the_map_itself(self):
+        with unittest.mock.patch.dict(os.environ, {"AQUA_DASHBOARD": "1"}):
+            self.assertIn("Do not open a page", self.run_map("view")[1])
+        self.assertNotIn("Do not open a page", self.run_map("view")[1])
 
     # behind and view
 

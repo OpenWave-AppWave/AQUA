@@ -79,6 +79,7 @@ LIMITED_AGENTS = ("security-reviewer", "test-runner")
 EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
 # Writable before the plan is shown: AQUA's own files, the spec, and what Spec Kit writes.
 OPEN_PATHS = (".aqua/", ".specify/", "specs/", "docs/architecture/", ".claude/skills/speckit-", "CLAUDE.md", "AGENTS.md")
+WEB_CLIENTS = ("curl", "wget", "http", "https", "xh", "nc", "python", "python3", "uv", "node", "deno", "bun", "ruby", "perl")
 SHELLS = ("bash", "sh", "zsh", "dash")
 WRAPPERS = ("env", "command", "sudo", "time", "nohup", "exec", "builtin", "nice", "ionice", "timeout",
             "!", "{", "do", "then", "else")
@@ -545,7 +546,10 @@ def architecture_findings(root, item_id):
 def approves_architecture(command):
     """Whether a shell line approves or drops an architecture review or a
     design of the product map, or writes the approval into the local store by hand."""
-    for _, words, i in invocations(command):
+    for prog, words, i in invocations(command):
+        # The dashboard's Approve button is the user's too.
+        if "api/map/approve" in command and prog in WEB_CLIENTS:
+            return True
         for k in range(i, len(words)):
             name = os.path.basename(words[k])
             if name not in ("architecture.py", "map.py", "aqua-state.py"):
@@ -641,7 +645,7 @@ def hook(data):
     agent = str(data.get("agent_type") or "")
     if not command:
         return 0
-    if re.search(r"architecture|map\.py|mapApprovals", command) and approves_architecture(command):
+    if re.search(r"architecture|map\.py|mapApprovals|api/map/approve", command) and approves_architecture(command):
         return block(["only the user approves or drops a design. Show them the design and give them "
                       "the command to run themselves (in Claude Code, start it with !)."],
                      "AQUA blocked this command:")

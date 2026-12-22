@@ -124,6 +124,7 @@ approval before its code: `map.py open <id> <names>`, and they run
 `! python3 <path>/map.py approve <names>`. It works like the architecture
 review (`architecture.md`): the agent can never approve, and a later change to
 the design ends the approval. Filling in the front matter and Code does not.
+In the dashboard's Map tab, the Approve button does the same.
 For a user who is not technical there is no approval command: they confirm the
 process, screens and rules in the chat, and you settle the rest.
 

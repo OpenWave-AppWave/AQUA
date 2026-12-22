@@ -85,7 +85,7 @@ flowchart TD
 | + | + | `aqua-tracker` | Opcjonalny. Synchronizuje duże funkcje z Jirą albo Trello. | wg potrzeb |
 | + | + | `aqua-map` | Opcjonalny. Mapa produktu: projektujesz procesy, ekrany i przepływ danych przed budową albo rysujesz je z istniejącego kodu. AQUA aktualizuje mapę przy każdej zmianie. Start: `/aqua map`. | wg potrzeb |
 | + | + | `aqua-figma` | Opcjonalny. Czyta projekt z Figmy, nigdy w nim nie zapisuje, a ekrany buduje i sprawdza według niego. Na start wklej link do Figmy w `/aqua`. | wg potrzeb |
-| + | + | `aqua-dashboard` | Opcjonalny. Lokalna strona na 127.0.0.1: specyfikacje, wybrany stack, etapy i agenci oraz uruchamianie Claude Code z przeglądarki. Start: `/aqua-dashboard`. | brak |
+| + | + | `aqua-dashboard` | Opcjonalny. Lokalna strona na 127.0.0.1: mapa produktu do oglądania, zmieniania i zatwierdzania, specyfikacje, wybrany stack, etapy i agenci oraz uruchamianie Claude Code z przeglądarki. Start: `/aqua-dashboard`. | brak |
 
 Jeśli nie programujesz, powiedz to. AQUA zapyta wtedy tylko o to, co znasz
 z własnej pracy, a decyzje programistyczne podejmie sama i każdą opisze
@@ -177,6 +177,11 @@ Jeśli programujesz, nowy projekt czeka na Twoją zgodę, której agent nie moż
 dać za Ciebie, a razem z nim czeka kod jego funkcji. Jeśli nie programujesz,
 AQUA pyta tylko o proces, ekrany i zasady. Więcej:
 [Mapa produktu](https://aqua.appwave.dev/pl/docs/concepts/map).
+
+Żeby pracować na mapie w przeglądarce, uruchom `/aqua-dashboard` i otwórz
+zakładkę Map. Widzisz tam każdy proces z diagramem i porównanie przed i po.
+Zmieniasz go zwykłymi słowami albo edytujesz tekst z podglądem na żywo,
+a projekt zatwierdzasz przyciskiem.
 
 ## Instalacja
 
