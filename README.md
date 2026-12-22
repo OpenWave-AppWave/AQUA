@@ -64,6 +64,8 @@ flowchart TD
 
     questions -. "opens issue" .-> tracker["Tracker, optional<br/>Jira or Trello"]
     close -. "updates issue" .-> tracker
+    pmap["Product map, optional<br/>processes, screens, data flow"] -. "designs become features" .-> s6
+    close -. "kept in step with the code" .-> pmap
     figma["Figma, optional<br/>reads a design, never writes"] -. "screens and tokens" .-> impl
     review -. "compared with the design" .-> figma
 ```
@@ -136,6 +138,43 @@ A project with a UI gets a design skill stack by default: impeccable,
 ui-ux-pro-max, frontend-design, web-design-guidelines, and an accessibility
 review. AQUA writes a `DESIGN.md`, and every UI feature is built against it.
 
+## Product map
+
+Optional. The product map lets you design a system before it is built, and
+keeps the design true to the code afterwards. It lives in your repository:
+
+- `docs/architecture/system.md`: the parts, data stores and outside systems
+- `docs/architecture/flows/`: one file per business process, such as "client
+  books a visit", with its steps as a diagram, its screens, data flow, rules
+  and the code behind them
+
+```
+/aqua map <client notes, a transcript or an idea>
+/aqua map from code
+/aqua map check
+```
+
+1. **Design.** AQUA turns your notes into processes and draws them. You correct
+   them in plain words and approve them. AQUA splits them into features and
+   puts them in the queue.
+2. **Existing code.** AQUA draws the system and the processes you pick. Every
+   step points to a file and a symbol. Rules it read from the code are marked
+   until you confirm them. Several agents work at the same time, one per
+   process and up to five at once, and a different agent then checks each
+   diagram against the code.
+3. **After every change.** A script finds the processes whose files changed. The
+   plugin blocks the commit that closes the change until the map is settled.
+   When the code came out different from your design, AQUA asks you which one
+   gives way.
+
+AQUA parses every diagram with Mermaid before you see it, so a syntax error is
+fixed first and a design with a broken diagram cannot be approved.
+
+If you write code, a new design waits for your approval, which the agent cannot
+give for you, and so does the code of its features. If you don't, AQUA asks you
+only about the process, the screens and the rules. More in
+[Product map](https://aqua.appwave.dev/docs/concepts/map).
+
 ## Install
 
 ```
@@ -203,7 +242,8 @@ branch.
 5. Fixes and missing tooling become a queue of features. You merge the
    branch, or open a pull request. Once it is merged, `/aqua` continues:
    first the toolkit and agents stages if you chose them, then the queue.
-   `/aqua <change>` puts your change first.
+   `/aqua <change>` puts your change first, and `/aqua map from code` draws
+   the architecture and the main processes ([Product map](#product-map)).
 
 Some projects need more:
 

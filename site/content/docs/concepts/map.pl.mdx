@@ -32,7 +32,11 @@ AQUA wypisuje znalezione procesy, pyta o to, czego brakuje, i rysuje flow. Popra
 /aqua map from code
 ```
 
-AQUA rysuje system, wypisuje procesy i pyta, które rozrysować dokładnie. Każdy krok wskazuje plik i symbol, a skrypt sprawdza, czy istnieją. Potem osobny agent porównuje każdy flow z kodem. Zasada odczytana z kodu ma znacznik `[from code]`, dopóki jej nie potwierdzisz, bo dzisiejsze zachowanie może być błędem. To, czego AQUA nie ustaliła, ma znacznik `[unsure]`.
+AQUA rysuje system, wypisuje procesy i pyta, które rozrysować dokładnie. Każdy krok wskazuje plik i symbol, a skrypt sprawdza, czy istnieją. Pracuje nad tym wielu agentów jednocześnie, po jednym na proces i do pięciu naraz. Potem agent, który danego flow nie rysował, porównuje go z kodem, a AQUA łączy wyniki, żeby ta sama część wszędzie nazywała się tak samo. Zasada odczytana z kodu ma znacznik `[from code]`, dopóki jej nie potwierdzisz, bo dzisiejsze zachowanie może być błędem. To, czego AQUA nie ustaliła, ma znacznik `[unsure]`.
+
+## Diagramy, które się rysują
+
+Zanim zobaczysz diagram, skrypt sprawdza go w Mermaid i wskazuje linię z błędem składni, więc AQUA najpierw go poprawia. Projektu z popsutym diagramem nie da się zatwierdzić, a zmiany z takim diagramem nie da się zamknąć. Do sprawdzania potrzebny jest Node. Skrypt raz pobiera bibliotekę Mermaid w ustalonej wersji, a żaden diagram nie opuszcza twojego komputera. Bez Node albo bez sieci typowe błędy łapie kilka prostych reguł, a AQUA mówi, że sprawdzenie nie było pełne.
 
 ## Po każdej zmianie
 

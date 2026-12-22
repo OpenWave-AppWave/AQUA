@@ -12,7 +12,8 @@ For the agent:
                     plugin's guard holds back the feature's code until the
                     user approves. Refused when local.technical is false.
   view ID           Write a page with the diagrams to git's folder and print
-                    its path. Options stand side by side. Read-only.
+                    its path. Options stand side by side. Read-only. Names every
+                    diagram that cannot be drawn, and then exits 1.
   status ID         Print one of: none, open, approved, changed. "changed"
                     means architecture.md is not the version approved.
 
@@ -42,17 +43,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 KEY = "architecture"
 STEP = "architectureApproved"
 DESIGN, OPTIONS = "architecture.md", "alternatives.md"
-# Pinned: bump the release and its hash together.
-MERMAID = "https://cdn.jsdelivr.net/npm/mermaid@13.0.0/dist/mermaid.min.js"
-MERMAID_HASH = "sha384-TxQHtmX41zT7+Usuq2Lc2q3Scx8O5jnvSSzQp9Gc4i6ikEsihcZ8gi3eLehP3b5F"
 DIAGRAM = re.compile(r"^```mermaid[ \t]*\n(.*?)^```[ \t]*$", re.M | re.S)
 
 
-def load_state_module():
-    spec = importlib.util.spec_from_file_location("aqua_state", os.path.join(HERE, "aqua-state.py"))
+def load(name, file):
+    spec = importlib.util.spec_from_file_location(name, os.path.join(HERE, file))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+mermaid = load("diagram_check", "diagram-check.py")
 
 
 def read_text(path):
@@ -172,7 +173,18 @@ pre{overflow:auto;background:#f4f6f8;border-radius:6px;padding:12px;font-size:13
 pre.mermaid[data-processed]{background:none;padding:0;text-align:center}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{border:1px solid #d5dbe3;padding:6px 10px;text-align:left;vertical-align:top}
-.status{color:#4d5968}"""
+.status{color:#4d5968}
+.broken{color:#a4161a;font-weight:600}"""
+
+
+# Draws each diagram on its own, so a broken one shows its error and its text
+# and the others still appear.
+DRAW = """(async()=>{if(!window.mermaid)return;
+mermaid.initialize({startOnLoad:false,securityLevel:'strict',suppressErrorRendering:true});
+for(const el of document.querySelectorAll('pre.mermaid')){const text=el.textContent;
+try{await mermaid.run({nodes:[el]})}catch(e){const p=document.createElement('p');p.className='broken';
+p.textContent='This diagram cannot be drawn: '+String(e&&e.message||e).split('\\n')[0];
+const c=document.createElement('pre');c.className='code';c.textContent=text;el.replaceWith(p,c)}}})()"""
 
 
 def page(title, state, design, options):
@@ -190,8 +202,8 @@ def page(title, state, design, options):
             "<title>{0}</title><style>{1}</style></head><body><main>"
             '<p class="status">{0}: {2}</p>{3}</main>'
             '<script src="{4}" integrity="{5}" crossorigin="anonymous"></script>'
-            "<script>if(window.mermaid)mermaid.initialize({{startOnLoad:true,securityLevel:'strict'}})</script>"
-            "</body></html>\n").format(html.escape(title), CSS, state, "".join(parts), MERMAID, MERMAID_HASH)
+            "<script>{6}</script>"
+            "</body></html>\n").format(html.escape(title), CSS, state, "".join(parts), mermaid.URL, mermaid.INTEGRITY, DRAW)
 
 
 # ---- commands ----------------------------------------------------------
@@ -234,6 +246,16 @@ def entry_of(aqua, local, item_id):
     return entry
 
 
+def report(files):
+    """Print every diagram that cannot be drawn. Returns the exit code."""
+    found, note = mermaid.check(files)
+    for name, line, text in found:
+        print("PROBLEM {}:{}: {}".format(name, line, text))
+    if note:
+        print("note: " + note)
+    return 1 if found else 0
+
+
 def cmd_view(aqua, root, item_id):
     lpath, local = aqua.load_local(root)
     folder = os.path.join(root, entry_of(aqua, local, item_id)["spec"])
@@ -246,6 +268,7 @@ def cmd_view(aqua, root, item_id):
     with open(out, "w", encoding="utf-8") as f:
         f.write(page(item_id, status_of(root, local, item_id), design, options))
     print(out)
+    return report({n: t for n, t in ((DESIGN, design), (OPTIONS, options)) if t is not None})
 
 
 def cmd_approve(aqua, root, item_id):
@@ -259,6 +282,9 @@ def cmd_approve(aqua, root, item_id):
         raise aqua.StateError("{} does not exist yet; pick an option first".format(rel))
     if not DIAGRAM.search(text.replace("\r\n", "\n")):
         raise aqua.StateError("{} has no mermaid diagram; there is nothing to approve yet".format(rel))
+    broken, _ = mermaid.check({rel: text})
+    if broken:
+        raise aqua.StateError("{} has a diagram that cannot be drawn, line {}: {}".format(rel, *broken[0][1:]))
     entry.update(approved=digest(file), date=datetime.date.today().isoformat())
     aqua.save_local(root, lpath, local)
     if not isinstance(item.get("steps"), dict):
@@ -288,14 +314,14 @@ def main(argv):
     if not argv or argv[0] in ("-h", "--help", "help"):
         print(__doc__.strip())
         return 0
-    aqua = load_state_module()
+    aqua = load("aqua_state", "aqua-state.py")
     root = aqua.find_root(root or os.getcwd())
     cmd, args = argv[0], argv[1:]
     try:
         if cmd == "open" and len(args) == 2:
             cmd_open(aqua, root, *args)
         elif cmd == "view" and len(args) == 1:
-            cmd_view(aqua, root, args[0])
+            return cmd_view(aqua, root, args[0])
         elif cmd == "status" and len(args) == 1:
             print(status_of(root, aqua.load_local(root)[1], args[0]))
         elif cmd == "approve" and len(args) == 1:

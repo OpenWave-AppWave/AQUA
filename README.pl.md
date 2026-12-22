@@ -64,6 +64,8 @@ flowchart TD
 
     questions -. "zakłada zgłoszenie" .-> tracker["Tracker, opcjonalnie<br/>Jira albo Trello"]
     close -. "aktualizuje zgłoszenie" .-> tracker
+    pmap["Mapa produktu, opcjonalnie<br/>procesy, ekrany, przepływ danych"] -. "projekty stają się funkcjami" .-> s6
+    close -. "aktualizowana razem z kodem" .-> pmap
     figma["Figma, opcjonalnie<br/>czyta projekt, nic w nim nie zmienia"] -. "ekrany i tokeny" .-> impl
     review -. "porównanie z projektem" .-> figma
 ```
@@ -138,6 +140,43 @@ impeccable, ui-ux-pro-max, frontend-design, web-design-guidelines i przegląd
 dostępności. AQUA zapisuje `DESIGN.md`, a każda funkcja z UI powstaje według
 niego.
 
+## Mapa produktu
+
+Opcjonalna. Na mapie produktu projektujesz system, zanim powstanie, a potem
+AQUA pilnuje, żeby projekt zgadzał się z kodem. Mapa leży w Twoim repozytorium:
+
+- `docs/architecture/system.md`: części systemu, bazy danych i systemy
+  zewnętrzne
+- `docs/architecture/flows/`: jeden plik na proces biznesowy, na przykład
+  „klient rezerwuje wizytę”. Zawiera kroki na diagramie, ekrany, przepływ
+  danych, zasady i kod, który je realizuje
+
+```
+/aqua map <notatki od klienta, transkrypcja albo pomysł>
+/aqua map from code
+/aqua map check
+```
+
+1. **Projekt.** AQUA zamienia notatki w procesy i je rysuje. Poprawiasz je
+   zwykłymi słowami i zatwierdzasz. AQUA dzieli je na funkcje i dodaje do
+   kolejki.
+2. **Istniejący kod.** AQUA rysuje system i procesy, które wybierzesz. Każdy
+   krok wskazuje plik i symbol. Zasady odczytane z kodu są oznaczone, dopóki
+   ich nie potwierdzisz. Pracuje nad tym wielu agentów jednocześnie, po jednym
+   na proces i do pięciu naraz, a potem inny agent porównuje każdy diagram
+   z kodem.
+3. **Po każdej zmianie.** Skrypt znajduje procesy, których pliki się zmieniły.
+   Plugin blokuje commit zamykający zmianę, dopóki mapa nie jest z nią
+   uzgodniona. Gdy kod wyszedł inaczej niż projekt, AQUA pyta, co ma ustąpić.
+
+Zanim zobaczysz diagram, AQUA sprawdza jego składnię w Mermaid. Błąd jest
+najpierw poprawiany, a projektu z popsutym diagramem nie da się zatwierdzić.
+
+Jeśli programujesz, nowy projekt czeka na Twoją zgodę, której agent nie może
+dać za Ciebie, a razem z nim czeka kod jego funkcji. Jeśli nie programujesz,
+AQUA pyta tylko o proces, ekrany i zasady. Więcej:
+[Mapa produktu](https://aqua.appwave.dev/pl/docs/concepts/map).
+
 ## Instalacja
 
 ```
@@ -207,7 +246,8 @@ testy idą w tymczasowej kopii, a konfiguracja powstaje na osobnej gałęzi.
 5. Poprawki i brakujące narzędzia trafiają do kolejki funkcji. Scalasz
    gałąź albo otwierasz pull request. Po scaleniu `/aqua` prowadzi dalej:
    najpierw etapy toolkit i agents, jeśli tak zdecydujesz, potem kolejka.
-   `/aqua <zmiana>` stawia Twoją zmianę na początku.
+   `/aqua <zmiana>` stawia Twoją zmianę na początku, a `/aqua map from code`
+   rysuje architekturę i główne procesy ([Mapa produktu](#mapa-produktu)).
 
 Niektóre projekty wymagają więcej:
 

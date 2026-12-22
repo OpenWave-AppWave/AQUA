@@ -44,7 +44,8 @@ a flow that exists.
    `../aqua/references/architecture.md` says, for a user who writes code. Tag
    rules the user stated `[planned]`, and your own proposals `[unsure]` until
    they agree.
-4. **Show.** `map.py check`, then `map.py view <names>` and open the page in the
+4. **Show.** `map.py check`, and fix every diagram it says cannot be drawn. Then
+   `map.py view <names>` and open the page in the
    user's browser (`open`, `xdg-open` or `start`), or give its path. Use
    `--base HEAD` for a change to a flow, so before and after stand side by
    side.
@@ -77,9 +78,25 @@ landed, as its own change.
    last effect, failures included. Every step gets its place in Code. Rules
    found in code and tests are `[from code]`; what you could not follow is
    `[unsure]`. Status is `live`.
-4. **Check** with `map.py check`, then have a separate agent read each flow
-   against the code with one task: find a step, data write or rule that is wrong
-   or missing. Fix what it finds. If no agent can start, do a second pass
+
+   With two or more flows, draw them in parallel: one agent per flow, at most
+   five at a time, the next one starting when one finishes. Tell the user how
+   many run. Give each agent the format from `map.md`, `system.md`, its flow's
+   name and entry point, and the names of the other flows, so it stops where
+   another flow begins. It writes only its own
+   `docs/architecture/flows/<name>.md`: never `system.md`, another flow, the
+   state file or code, and it never commits. Before it finishes it runs
+   `map.py check <name>` and fixes what is wrong with its own file, so every
+   diagram draws. It returns the shared code it met,
+   what it could not follow, and any part or outside system `system.md` lacks.
+   If agents cannot start, draw the flows one after another.
+   Then join the results yourself: update `system.md`, give a step that two
+   flows describe to one of them, use one name for the same part or data
+   everywhere, and move shared code to `code:` of the system.
+4. **Check** with `map.py check`, then have each flow read against the code by
+   an agent that did not draw it, in parallel in the same way, with one task:
+   find a step, data write or rule that is wrong or missing. It reports and
+   edits nothing. Fix what it finds. If no agent can start, do a second pass
    yourself and say so.
 5. **Show** the page. List the `[unsure]` items and the `[from code]` rules that
    look like bugs, and ask about those only. The user's yes makes a rule
@@ -88,7 +105,9 @@ landed, as its own change.
 
 ## Check
 
-1. `map.py check` and `map.py behind`.
+1. `map.py check` and `map.py behind`. A diagram that cannot be drawn gets its
+   syntax fixed, as `map.md` ("Diagrams that draw") says, and its steps stay
+   as they were.
 2. For each flow named by `behind`, read those commits and compare. Propose
    the update; where the code left a design the user approved, ask which one
    gives way.

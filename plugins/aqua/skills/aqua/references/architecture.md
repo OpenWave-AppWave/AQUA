@@ -35,7 +35,10 @@ It runs after `speckit-checklist` and before `speckit-plan`.
    `alternatives.md` in the spec folder. Two or three designs that really
    differ. When only one is sensible, write that one and say why. Never
    invent a weak option to fill the list.
-3. **Show.** Run `architecture.py view <id>` and open the page it prints in the
+3. **Show.** Run `architecture.py view <id>`. It parses every diagram with
+   Mermaid; when it prints `PROBLEM`, fix the syntax and run it again before
+   the user sees it. Write diagrams as `map.md` ("Diagrams that draw") says:
+   every label in double quotes. Then open the page it prints in the
    user's browser (`open`, `xdg-open` or `start`). When that is not
    possible, give the path. The page is read-only, and its diagrams need a
    network connection for the pinned Mermaid library; nothing about the
@@ -92,8 +95,8 @@ provider", "customer database"), never addresses, accounts or weaknesses.
 
 ```mermaid
 flowchart LR
-  checkout --> payments
-  payments --> provider[Payment provider]
+  checkout["Checkout"] --> payments["Payments"]
+  payments --> provider["Payment provider"]
 ```
 
 - **Good at:** ...

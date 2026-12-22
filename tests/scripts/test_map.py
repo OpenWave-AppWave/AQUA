@@ -9,6 +9,7 @@ import tempfile
 import unittest
 
 sys.dont_write_bytecode = True
+os.environ["AQUA_MERMAID"] = "off"  # no download; test_diagram_check.py covers Mermaid itself
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SCRIPTS = os.path.join(ROOT, "plugins", "aqua", "skills", "aqua", "scripts")
@@ -108,7 +109,8 @@ class Map(unittest.TestCase):
     # check
 
     def test_a_good_map_passes(self):
-        self.assertEqual(self.run_map("check"), (0, "ok"))
+        code, out = self.run_map("check")
+        self.assertEqual((code, out.split("\n")[-1]), (0, "ok"))
         self.assertIn("booking [live] Client books a visit", self.run_map("list")[1])
         self.assertEqual(self.run_map("find", "src/booking/x/y.js")[1], FLOW_REL)
 
@@ -128,7 +130,7 @@ class Map(unittest.TestCase):
 
     def test_a_planned_flow_needs_no_code(self):
         self.write("docs/architecture/flows/remind.md", FLOW.format(status="planned", meta="", tag="planned", code=""))
-        self.assertEqual(self.run_map("check"), (0, "ok"))
+        self.assertEqual(self.run_map("check")[0], 0)
 
     # settle
 
@@ -256,6 +258,20 @@ class Map(unittest.TestCase):
         self.planned(tag="guess")
         self.assertIn("not ready", self.run_map("approve", "remind")[1])
 
+    def test_a_diagram_that_cannot_be_drawn_stops_everything(self):
+        self.planned(process="pick[Client (web)] --> save")
+        self.state([self.item()])
+        code, out = self.run_map("check")
+        self.assertEqual(code, 1)
+        self.assertIn("remind.md:11: the diagram cannot be drawn", out)
+        self.assertIn("cannot be drawn", self.run_map("approve", "remind")[1])
+        code, out = self.run_map("view", "remind")
+        self.assertEqual(code, 1)
+        self.assertTrue(os.path.exists(out.split("\n")[0]))
+        self.planned(status="live", meta="code:\n  - src/booking/**\n", tag="confirmed", code="",
+                     process="pick[Client (web)] --> save")
+        self.assertIn("cannot be drawn", self.run_map("settle", "sms")[1])
+
     # behind and view
 
     def test_behind_names_flows_changed_outside_aqua(self):
@@ -282,13 +298,14 @@ class Map(unittest.TestCase):
         self.write(FLOW_REL, LIVE.replace("pick --> save", "pick --> pay --> save"))
         code, path = self.run_map("view", "--base", "HEAD")
         self.assertEqual(code, 0)
+        path = path.split("\n")[0]
         with open(path, encoding="utf-8") as f:
             text = f.read()
         self.assertEqual(text.count("<article>"), 2)
         self.assertIn("Before: Client books a visit", text)
         self.assertIn("pick --&gt; pay", text)
         code, path = self.run_map("view")
-        with open(path, encoding="utf-8") as f:
+        with open(path.split("\n")[0], encoding="utf-8") as f:
             self.assertEqual(f.read().count("<article>"), 2)
 
 

@@ -41,10 +41,10 @@ Who does it, and what they get out of it, in one or two sentences.
 
 ```mermaid
 flowchart TD
-  pick[Client picks a time] --> free{Still free?}
-  free -- yes --> save[Booking saved]
-  free -- no --> pick
-  save --> sms[Confirmation sent]
+  pick["Client picks a time"] --> free{"Still free?"}
+  free -- "yes" --> save["Booking saved"]
+  free -- "no" --> pick
+  save --> sms["Confirmation sent"]
 ```
 
 ## Screens
@@ -97,6 +97,25 @@ under 100 lines, because it is read at the start of every feature.
 All of it is committed. Name roles ("payment provider"), never hosts,
 accounts, secrets or weaknesses. Write it in the user's language when they
 show it to clients; keep headings, status and tags as above.
+
+## Diagrams that draw
+
+Most broken diagrams come from labels. In every mermaid block:
+
+- put **every label in double quotes**: `api["POST /visits (new)"]`,
+  `a -- "yes (24h)" --> b`, `subgraph s ["Our system"]`. Unquoted brackets,
+  slashes, quotes and braces break the diagram.
+- a double quote inside a label is `#quot;`. A line break is `<br/>`.
+- node ids are plain ASCII words, unique, and never `end`, `graph`,
+  `subgraph`, `class`, `style` or `click`. The text people read is the label.
+- one statement per line, and no `;` in a message of a sequence diagram.
+
+`map.py check <name>` parses each diagram with Mermaid itself and names the
+line. Run it after every edit of a diagram, before you show it or say it is
+done, and fix what it reports. Fix the syntax only: the steps stay as they
+were. When it notes that Mermaid did not run, only simple rules were checked:
+tell the user, and ask them to look at the page. `approve`, `settle` and `view`
+run the same check.
 
 ## Approval
 

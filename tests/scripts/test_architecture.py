@@ -9,6 +9,7 @@ import tempfile
 import unittest
 
 sys.dont_write_bytecode = True
+os.environ["AQUA_MERMAID"] = "off"  # no download; test_diagram_check.py covers Mermaid itself
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SCRIPTS = os.path.join(ROOT, "plugins", "aqua", "skills", "aqua", "scripts")
@@ -122,6 +123,8 @@ class Review(unittest.TestCase):
         self.assertIn("does not exist", self.arch("approve", "pay")[1])
         self.write(DESIGN_REL, "# words only\n")
         self.assertIn("no mermaid", self.arch("approve", "pay")[1])
+        self.write(DESIGN_REL, DESIGN.replace("a -->", "a[Pay (card)] -->"))
+        self.assertIn("cannot be drawn, line 5", self.arch("approve", "pay")[1])
         self.assertEqual(self.arch("status", "pay"), (0, "open"))
 
     def test_not_for_a_user_who_is_not_technical(self):
@@ -173,6 +176,7 @@ class Review(unittest.TestCase):
                    "- **Good at:** speed\n  and calm\n\n## B: queue\n\n| Part | Owns |\n|---|---|\n| x | y |\n| lone\n")
         code, path = self.arch("view", "pay")
         self.assertEqual(code, 0)
+        path = path.split("\n")[0]
         self.assertIn(os.path.join(".git", "aqua"), path)
         with open(path, encoding="utf-8") as f:
             text = f.read()

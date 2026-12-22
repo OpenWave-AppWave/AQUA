@@ -6,8 +6,9 @@ Usage: python3 map.py [--root DIR] <command> [args]
 
 For the agent:
   list              One line per file: name, status, feature, title.
-  check [NAME...]   Check the format, and that every file and symbol the map
-                    points to exists. Exit 1 on a problem.
+  check [NAME...]   Check the format, that every diagram can be drawn, and that
+                    every file and symbol the map points to exists. Exit 1 on
+                    a problem.
   find PATH...      The flows whose code covers these files.
   impact BASE       What the change since commit BASE means for the map.
   settle ID [--same NAME=REASON]... [--unmapped REASON]
@@ -21,7 +22,8 @@ For the agent:
                     code of queue item ID. NAME is a flow or "system".
   view [NAME...] [--base REV]
                     Write a page with the diagrams to git's folder and print
-                    its path. With --base, before and after side by side.
+                    its path. With --base, before and after side by side. Names
+                    every diagram that cannot be drawn, and then exits 1.
 
 For the user only (in Claude Code, start the command with !; the guard
 refuses it when the agent runs it):
@@ -68,6 +70,7 @@ def load(name, file):
 aqua = load("aqua_state", "aqua-state.py")
 structure = load("structure_check", "structure-check.py")
 structure.glob_regex = functools.lru_cache(None)(structure.glob_regex)  # one pattern meets every file
+diagram = load("diagram_check", "diagram-check.py")
 Problem = aqua.StateError
 
 
@@ -226,6 +229,18 @@ def problems(root, doc, files):
     return out
 
 
+def broken_diagrams(chosen, quiet=False):
+    """Diagrams Mermaid cannot draw, printed unless quiet. Not part of
+    problems(): the commit guard runs that, and it must stay quick and never
+    download anything."""
+    found, note = diagram.check({d.rel: d.text for d in chosen})
+    out = ["{}:{}: the diagram cannot be drawn: {}".format(*x) for x in found]
+    if not quiet:
+        for text in out + ([note] if note else []):
+            print(("PROBLEM " if text in out else "note: ") + text)
+    return out
+
+
 def tracked(root):
     names = git_lines(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard") or []
     return [n for n in names if os.path.exists(os.path.join(root, n))]
@@ -235,10 +250,12 @@ def cmd_check(root, names):
     found, files, bad = docs(root), tracked(root), 0
     if "system" not in found:
         raise Problem("no {}".format(SYSTEM))
-    for doc in pick(found, names):
+    chosen = pick(found, names)
+    for doc in chosen:
         for text in problems(root, doc, files):
             print("PROBLEM {}: {}".format(doc.rel, text))
             bad += 1
+    bad += len(broken_diagrams(chosen))
     print("ok" if not bad else "{} problem(s)".format(bad))
     return 1 if bad else 0
 
@@ -352,6 +369,9 @@ def cmd_settle(root, args):
             left.append("the design of {} is not the one the user approved. If the code came out differently, the user "
                         "decides: change the code back to the design, or approve the new design with `! python3 {} "
                         "approve {}`".format(doc.name, os.path.join(HERE, "map.py"), doc.name))
+    if not left:
+        updated = impact(root, item["base"])[1]
+        left = broken_diagrams([d for d in docs(root).values() if d.name in updated], quiet=True)
     if left:
         for text in left:
             print("OPEN {}".format(text))
@@ -438,7 +458,7 @@ def cmd_decide(root, word, names):
             items.pop(doc.name, None)
             print("dropped: {}".format(doc.name))
             continue
-        bad = problems(root, doc, files)
+        bad = problems(root, doc, files) + broken_diagrams([doc], quiet=True)
         if bad:
             raise Problem("{} is not ready to approve: {}".format(doc.rel, "; ".join(bad[:5])))
         items.setdefault(doc.name, {}).update(approved=doc.digest(), date=datetime.date.today().isoformat())
@@ -477,7 +497,7 @@ def cmd_view(root, args):
         parts.append("## {}\n{}".format(label, now))
     if not parts:
         print("no design changed since {}".format(base))
-        return
+        return 0
     name = re.sub(r"[^A-Za-z0-9_-]", "-", "-".join(args) or "map")
     out = os.path.join(os.path.dirname(lpath), "architecture", name[:80] + ".html")
     os.makedirs(os.path.dirname(out), exist_ok=True)
@@ -485,6 +505,7 @@ def cmd_view(root, args):
         f.write(arch.page("Product map", "changes since " + base if base else "as it is now", None,
                           "\n\n".join(parts)))
     print(out)
+    return 1 if broken_diagrams(chosen) else 0
 
 
 def main(argv):
@@ -519,7 +540,7 @@ def main(argv):
         elif cmd in ("approve", "drop") and args:
             cmd_decide(root, cmd, args)
         elif cmd == "view":
-            cmd_view(root, args)
+            return cmd_view(root, args)
         else:
             raise Problem("unknown command; run with --help")
     except Problem as e:

@@ -25,12 +25,14 @@ Then run `/aqua` in your project.
 - `aqua-feature` (stage 6): the feature loop, repeated for every feature
 - `aqua-finalize` (stage 7): CLAUDE.md, AGENTS.md and project docs
 - `aqua-tracker` (extension): optional Jira or Trello sync
+- `aqua-map` (extension): optional product map, design processes, screens and data flow or draw them from the code, kept in step with every change
 - `aqua-figma` (extension): optional, reads a Figma design and builds and checks screens against it, never writes to it
 
 ## Data and network
 
 AQUA collects nothing. It has no telemetry, no analytics and no server of its
-own. What it keeps stays in your project, in `.aqua/` and `.git/aqua/`.
+own. What it keeps stays in your project, in `.aqua/` and `.git/aqua/`, apart from
+one cached copy of the Mermaid library in `~/.cache/aqua/`.
 
 A stage reaches the network only when you ask for the step that needs it, and
 anything that leaves your machine waits for your yes first. These are all the
@@ -45,6 +47,10 @@ places it can reach:
 - Figma (`api.figma.com` and Figma's image storage): only with `aqua-figma`,
   read-only, with a token you provide. The token never goes into the state
   file, a log or a commit, and every request is counted in a local file.
+- jsDelivr (`cdn.jsdelivr.net`): the Mermaid library at a pinned version,
+  loaded by your browser when you open a page with architecture diagrams, and
+  downloaded once to check that diagrams can be drawn. Its hash is checked
+  before every use. The diagrams stay on your machine.
 - Jira or Trello: only with `aqua-tracker`, through the MCP server you
   connected yourself. Issues carry feature titles, goals and acceptance
   criteria.

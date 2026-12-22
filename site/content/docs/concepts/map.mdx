@@ -32,7 +32,11 @@ AQUA lists the processes it found, asks what is missing, and draws the flows. Yo
 /aqua map from code
 ```
 
-AQUA draws the system, lists the processes and asks which ones to draw in detail. Every step points to a file and a symbol, and a script checks that both exist. A separate agent then compares each flow with the code. A rule read from the code is marked `[from code]` until you confirm it, because what the code does today may be a bug. What AQUA could not work out is marked `[unsure]`.
+AQUA draws the system, lists the processes and asks which ones to draw in detail. Every step points to a file and a symbol, and a script checks that both exist. Several agents work at the same time, one per process and up to five at once. An agent that did not draw a flow then compares it with the code, and AQUA joins the results so the same part has one name everywhere. A rule read from the code is marked `[from code]` until you confirm it, because what the code does today may be a bug. What AQUA could not work out is marked `[unsure]`.
+
+## Diagrams that draw
+
+Before you see a diagram, a script parses it with Mermaid and names the line of any syntax error, so AQUA fixes it first. A design with a broken diagram cannot be approved, and a change cannot close with one. The check needs Node. It downloads the Mermaid library once, at a pinned version, and no diagram leaves your machine. Without Node or a network, a few simple rules catch the common mistakes, and AQUA tells you that the check was not complete.
 
 ## After every change
 
