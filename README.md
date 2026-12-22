@@ -81,6 +81,7 @@ flowchart TD
 | 6 | 4 | `aqua-feature` | The feature loop. It repeats for every change. | 3 per large feature |
 | 7 | 5 | `aqua-finalize` | AQUA writes CLAUDE.md, AGENTS.md, the README and a decision record from what was built. In an adapted project it updates only `.aqua/AQUA.md` unless you ask. | as needed |
 | + | + | `aqua-tracker` | Optional. Syncs large features with Jira or Trello. | as needed |
+| + | + | `aqua-map` | Optional. The product map: design processes, screens and data flow before you build, or draw them from existing code. AQUA keeps the map in step with every change. Start with `/aqua map`. | as needed |
 | + | + | `aqua-figma` | Optional. Reads a Figma design, never writes to it, and builds and checks screens against it. Paste a Figma link into `/aqua` to start. | as needed |
 
 If you don't write code, say so. AQUA then asks only what you know from your
@@ -250,6 +251,7 @@ plugins/aqua/          the plugin: only this folder goes into the plugin cache
     aqua-feature/      stage 6
     aqua-finalize/     stage 7
     aqua-tracker/      Jira and Trello extension
+    aqua-map/          product map extension
     aqua-figma/        Figma extension, read only
   evals/               cases for `claude plugin eval`
 site/                  documentation site, not part of the plugin

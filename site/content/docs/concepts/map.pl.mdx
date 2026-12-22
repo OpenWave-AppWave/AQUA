@@ -1,0 +1,51 @@
+---
+title: Mapa produktu
+seoTitle: "Mapa produktu: procesy, ekrany i przepływ danych zgodne z kodem"
+description: Jak zaprojektować system w AQUA przed budową, narysować go z istniejącego kodu i utrzymać diagramy w zgodzie z kodem po każdej zmianie.
+icon: Map
+---
+
+Mapa produktu pokazuje, co robi twój produkt i z czego się składa. Projektujesz na niej, AQUA z niej buduje, a mapa zmienia się razem z kodem. Jest opcjonalna: projekt bez mapy działa jak dotąd.
+
+## Co zawiera
+
+| Plik | Co w nim jest |
+|---|---|
+| `docs/architecture/system.md` | Części systemu, bazy danych i systemy zewnętrzne |
+| `docs/architecture/flows/<nazwa>.md` | Jeden proces biznesowy: kroki na diagramie, ekrany, przepływ danych, zasady i kod, który je realizuje |
+
+Flow to coś, co ktoś chce załatwić, na przykład „klient rezerwuje wizytę”. To nie funkcja w kodzie.
+
+Mapa mówi, jak jest albo jak ma być po waszych ustaleniach. Specyfikacja [Spec Kit](/pl/docs/concepts/spec-kit) mówi, co robi jedna zmiana. Dla kodu, który już istnieje, AQUA nie pisze specyfikacji.
+
+## Najpierw projekt
+
+```text
+/aqua map <notatki od klienta, transkrypcja albo pomysł>
+```
+
+AQUA wypisuje znalezione procesy, pyta o to, czego brakuje, i rysuje flow. Poprawiasz je zwykłymi słowami. Potem AQUA dzieli je na funkcje i dodaje do kolejki. Jeśli programujesz, zatwierdzasz projekt poleceniem, którego agent nie może uruchomić, a kod tych funkcji na to czeka.
+
+## Rysowanie z kodu
+
+```text
+/aqua map from code
+```
+
+AQUA rysuje system, wypisuje procesy i pyta, które rozrysować dokładnie. Każdy krok wskazuje plik i symbol, a skrypt sprawdza, czy istnieją. Potem osobny agent porównuje każdy flow z kodem. Zasada odczytana z kodu ma znacznik `[from code]`, dopóki jej nie potwierdzisz, bo dzisiejsze zachowanie może być błędem. To, czego AQUA nie ustaliła, ma znacznik `[unsure]`.
+
+## Po każdej zmianie
+
+Każdy flow ma listę swoich plików, więc skrypt wie, których dotyczy zmiana:
+
+| Co się stało | Co robi AQUA |
+|---|---|
+| Zmiana nie dotyka żadnego flow | Nic |
+| Zmienił się kod, ale nie proces | Zapisuje to jednym zdaniem |
+| Zmienił się proces, dane albo ekrany | Aktualizuje flow i pokazuje stan przed i po |
+| Nowe pliki nie należą do żadnego flow | Dodaje je do flow albo rysuje nowy |
+| Kod różni się od projektu | Zatrzymuje się i pyta, co ma ustąpić |
+
+Wtyczka blokuje commit zamykający zmianę, dopóki mapa nie jest z nią uzgodniona. Gdy kod zmieni się poza AQUA, `/aqua` przy następnym uruchomieniu wskaże flow, które mogą być nieaktualne.
+
+Skrypt wie, które pliki się zmieniły i czy wskazania nadal działają. To, czy proces naprawdę został ten sam, ocenia agent, a jego uzasadnienie możesz przeczytać w pull requeście.

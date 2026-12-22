@@ -1,0 +1,96 @@
+---
+name: aqua-map
+description: >
+  AQUA optional extension. Designs and keeps the product map: the system, each
+  business process with its steps, screens, data flow and rules, as diagrams
+  in docs/architecture. Turns client notes, a transcript or an idea into flows
+  the user corrects in plain words, then queues them as features. Also draws
+  the map from existing code. Use when the user wants to map a process, design
+  the architecture, screens or data flow before building, draw the
+  architecture of a project, or check that the map is still true.
+argument-hint: "[notes or a process to map] | from code | check | <flow name>"
+allowed-tools:
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/map.py" *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/aqua-state.py" *)
+---
+
+# AQUA product map
+
+First read `../aqua/references/protocol.md` and `../aqua/references/map.md`
+(relative to this skill's directory), then `.aqua/state.json`. Commits follow
+the protocol's Git section. Settle whether the user writes code first, as the
+protocol says.
+
+Pick by argument: `check` runs Check. `from code`, or no argument in a project
+with code and no map, runs From the code. Anything else is Design.
+
+## Design
+
+The user brings a process: client notes, a transcript, an idea, or a change to
+a flow that exists.
+
+1. **Read** the map, if there is one. Then list the processes you found in what
+   the user gave, one line each, marked new or a change to `<flow>`, and let
+   them correct the list. What the source does not say is a question, never a
+   guess.
+2. **Ask** what decides the shape, by the protocol's rules: who starts it, what
+   can go wrong, which data is personal, what already exists outside, what is
+   out of the first version. With a user who is not technical, ask only about
+   the process, the screens and the rules.
+3. **Draw.** Write each flow as `map.md` says: `planned` for a new one,
+   `changing` for one that is live. Update `system.md` when a part, store or
+   outside system is new, or write it first. When the parts can reasonably
+   be arranged in more than one way, show two or three as
+   `../aqua/references/architecture.md` says, for a user who writes code. Tag
+   rules the user stated `[planned]`, and your own proposals `[unsure]` until
+   they agree.
+4. **Show.** `map.py check`, then `map.py view <names>` and open the page in the
+   user's browser (`open`, `xdg-open` or `start`), or give its path. Use
+   `--base HEAD` for a change to a flow, so before and after stand side by
+   side.
+5. **Correct.** Apply each change the user asks for in plain words, say what it
+   changed and what follows from it in other flows, and show it again.
+6. **Queue.** When they are happy, propose how the flows split into features, in
+   order, each one usable when it lands. After a yes, add them to
+   `features.queue` with id, title and size, and put the ids in `feature:` of
+   the flows they build.
+7. **Approve.** For a user who writes code, `map.py open <id> <names>` for each
+   item, then give them the full command to run:
+   `! python3 <path>/map.py approve <names>`. Say they can `drop` it instead.
+8. Commit the map and the state file, and say that `/aqua next` builds the first
+   item.
+
+Write no product code here.
+
+## From the code
+
+For a project that exists. An adapted project runs this after `aqua/adapt` has
+landed, as its own change.
+
+1. **System.** Read the manifests, entry points, routes, data model, jobs and
+   outside clients. Write `system.md`.
+2. **List the flows** with the entry point each starts from. Show the list and
+   ask which to draw in detail now: recommend the three to five that matter
+   most to the business or change most often. The rest get drawn when a
+   feature touches them. Name them in `system.md` under "Not drawn yet".
+3. **Draw** each chosen one by following the code from its entry point to its
+   last effect, failures included. Every step gets its place in Code. Rules
+   found in code and tests are `[from code]`; what you could not follow is
+   `[unsure]`. Status is `live`.
+4. **Check** with `map.py check`, then have a separate agent read each flow
+   against the code with one task: find a step, data write or rule that is wrong
+   or missing. Fix what it finds. If no agent can start, do a second pass
+   yourself and say so.
+5. **Show** the page. List the `[unsure]` items and the `[from code]` rules that
+   look like bugs, and ask about those only. The user's yes makes a rule
+   `[confirmed]`. A bug goes to the queue, not into the map as a rule.
+6. Commit it, following `git.landing`.
+
+## Check
+
+1. `map.py check` and `map.py behind`.
+2. For each flow named by `behind`, read those commits and compare. Propose
+   the update; where the code left a design the user approved, ask which one
+   gives way.
+3. Fix broken pointers by finding where the code moved. A pointer whose code is
+   gone means the flow changed.

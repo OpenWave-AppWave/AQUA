@@ -156,6 +156,11 @@ Notes:
   when a large feature closed (a file missing, requirements or tasks without
   Spec Kit's numbers, tasks left open), one short sentence each. An entry
   without it needs no migration: it means no gap was recorded.
+- `map` on a queue item and its history entry is written by `map.py settle`
+  (`map.md`): the `base` it compared with, the `flows` updated, the ones whose
+  code changed while the flow stayed the `same`, each with the reason, and why
+  new files are `unmapped`. Only a project with a product map has it. An
+  entry without it needs no migration.
 - `security.last` records the last security gate that passed, written by
   `security-check.py gate --record`: the date, the method version, the scope,
   the result and which optional tools ran. It proves the gate ran and holds no
@@ -235,6 +240,7 @@ an issue, a tracker or `docs/aqua.md`.
   "technical": true,
   "architectureReview": "ask | always | never",
   "architecture": { "<item id>": { "spec": "specs/<folder>", "approved": "<sha256>", "date": "" } },
+  "mapApprovals": { "<flow | system>": { "features": [], "approved": "<sha256>", "date": "" } },
   "decisions": [],
   "trusted": { "commands": {}, "checkEnv": [], "aquaMd": "<sha256>", "date": "" },
   "visibility": { "value": "public | private | internal | unknown | no remote", "checked": "" }
@@ -267,8 +273,9 @@ an issue, a tracker or `docs/aqua.md`.
 - `architectureReview` says whether large features get an architecture review
   (`architecture.md`): ask each time, always or never. Absent means ask.
   `architecture` holds each open review and the version of the design the
-  user approved, written by `architecture.py`; skills do not set it. A store
-  without either needs no migration.
+  user approved, written by `architecture.py`; `mapApprovals` holds the same
+  for designs of the product map, written by `map.py`. Skills set neither. A
+  store without them needs no migration.
 - `trusted` and `visibility` are written by `aqua-state.py`; skills do not
   set them.
 
@@ -321,6 +328,9 @@ Lines that start with `ASK` or `ALERT` come before everything else:
   itself, raw Figma files in the repository, or merged branches. It gives
   counts only. Say so, and offer `aqua-adapt`'s cleanup plan. Delete
   nothing before the user has seen that plan.
+- `ALERT map`: the code of a flow changed in commits that did not update the
+  product map. Name the flows and offer the update (`map.md`). It never
+  blocks work.
 - `ALERT forUser`: the local store's `forUser` still holds steps only the
   user can take. Remind them on every preflight. `aqua-adapt` is not done
   while one is open.

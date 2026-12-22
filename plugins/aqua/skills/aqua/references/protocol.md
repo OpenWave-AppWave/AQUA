@@ -132,6 +132,14 @@ not suppressed. The manifest, its baseline and a boundary tool's config change
 only with the user's yes, and a loosened config is never the fix for a
 violation.
 
+## Product map
+
+When `docs/architecture/system.md` exists, the project has a product map
+(`map.md`). Read `system.md` and the flows a change touches before planning it,
+and settle the map before any change closes. The user's designs decide; code
+that came out differently is a question to them, never a silent edit of the
+map.
+
 ## Secrets
 
 Read `secrets.md` before asking for or touching any credential.

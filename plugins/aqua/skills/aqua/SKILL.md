@@ -30,7 +30,7 @@ and settle its `ASK` and `ALERT` lines with the user before routing, as
 `state.md` describes. With `status`, only report them. `ALERT copies` means
 the project was set up by hand from copies of AQUA's skills: route to
 `aqua-adapt`, which takes it over, whatever the state file says. For
-`ALERT legacy`, `ALERT forUser`, `ALERT schema` and `ALERT version`, tell the
+`ALERT legacy`, `ALERT map`, `ALERT forUser`, `ALERT schema` and `ALERT version`, tell the
 user in a line or two what each means and what you suggest, as `state.md`
 describes, then carry on with their request.
 
@@ -47,6 +47,7 @@ describes, then carry on with their request.
 | 6 | `aqua-feature` | The feature loop. Small change: lean path. Large change: research, questions, full Spec Kit, security gate, tests. | 3 per large feature |
 | 7 | `aqua-finalize` | Write CLAUDE.md, AGENTS.md and project docs from what was actually built. | as needed |
 | + | `aqua-tracker` | Optional Jira or Trello sync. Can be switched on at any point. | as needed |
+| + | `aqua-map` | Optional: the product map. Design processes, screens and data flow before building, or draw them from the code, and keep them true to it. | as needed |
 | + | `aqua-figma` | Optional: read a Figma design, never write to it, and build and check screens against it. Can be switched on at any point. | as needed |
 
 Stages 1 to 5 run once, in order. Stage 6 repeats for every feature. Stage 7
@@ -98,6 +99,8 @@ to the user, number stages along their own path; state keys are stage names.
      `pending`. Stages that are `done` or `skipped` are passed over. When none
      is pending, go to `aqua-feature`.
    - a figma.com link, or `figma`: run `aqua-figma` with it.
+   - `map`, or a request to map a process or draw the architecture: run
+     `aqua-map` with the rest of the argument.
    - anything else: a feature request. If one of stages 1 to 5 is
      `pending`, put the request first in `features.queue`, say which stage
      runs first, and run it. Otherwise hand it to `aqua-feature`.

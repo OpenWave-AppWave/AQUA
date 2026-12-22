@@ -1,0 +1,51 @@
+---
+title: Product map
+seoTitle: "Product map: design processes, screens and data flow, kept true to the code"
+description: How to design a system in AQUA before it is built, draw it from existing code, and keep the diagrams true after every change.
+icon: Map
+---
+
+The product map shows what your product does and how it is put together. You design on it, AQUA builds from it, and it changes together with the code. It is optional: a project without a map works as before.
+
+## What it holds
+
+| File | What is in it |
+|---|---|
+| `docs/architecture/system.md` | The parts, data stores and outside systems |
+| `docs/architecture/flows/<name>.md` | One business process: its steps as a diagram, screens, data flow, rules and the code behind them |
+
+A flow is something a person sets out to do, such as "client books a visit". It is not a function in the code.
+
+The map says how things are, or how you agreed they will be. A [Spec Kit](/docs/concepts/spec-kit) spec says what one change does. AQUA does not write specs for code that already exists.
+
+## Design first
+
+```text
+/aqua map <client notes, a transcript or an idea>
+```
+
+AQUA lists the processes it found, asks what is missing, and draws the flows. You correct them in plain words. Then it splits them into features and adds them to the queue. If you write code, you approve the design with a command that the agent cannot run, and the features' code waits for it.
+
+## Draw it from the code
+
+```text
+/aqua map from code
+```
+
+AQUA draws the system, lists the processes and asks which ones to draw in detail. Every step points to a file and a symbol, and a script checks that both exist. A separate agent then compares each flow with the code. A rule read from the code is marked `[from code]` until you confirm it, because what the code does today may be a bug. What AQUA could not work out is marked `[unsure]`.
+
+## After every change
+
+Each flow names its files, so a script knows which flows a change touches:
+
+| What happened | What AQUA does |
+|---|---|
+| No flow is touched | Nothing |
+| The code changed, the process did not | Records that in one sentence |
+| The process, data or screens changed | Updates the flow and shows before and after |
+| New files belong to no flow | Adds them to one, or draws a new flow |
+| The code differs from the design | Stops and asks you which one gives way |
+
+The plugin blocks the commit that closes a change until the map is settled. When code changes outside AQUA, `/aqua` names the flows that may be out of date the next time it runs.
+
+The script knows which files changed and whether the pointers still work. Whether a process really stayed the same is the agent's judgement, and its reason is in the pull request for you to read.

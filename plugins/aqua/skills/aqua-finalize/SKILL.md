@@ -48,6 +48,9 @@ an agent works in this repo. Aim for under 100 lines.
   close, with AQUA's own method; the last passed run is in `security.last`
   in the state file. Unit and smoke after every feature, full e2e every
   third large feature or when the queue ends.
+- with `docs/architecture/system.md`, one line: the product map lives in
+  `docs/architecture/`, read `system.md` and the flow you are about to change
+  first, and update them with the code. Never paste the map in
 - conventions that were actually adopted and are not obvious from the code
 - which agents exist and when to use each
 - which skills to use for what in this project

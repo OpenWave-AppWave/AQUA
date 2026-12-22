@@ -101,9 +101,10 @@ STATE_KEYS = {
 FEATURE_KEYS = {"largeSinceE2E", "lastE2E", "queue", "history"}
 ITEM_KEYS = {
     "decisions": {"stage", "question", "answer", "date"},
-    "features.queue": {"id", "title", "size", "weight", "spec", "branch", "base", "screens", "steps"},
+    "features.queue": {"id", "title", "size", "weight", "spec", "branch", "base", "screens", "steps",
+                       "map"},
     "features.history": {"id", "title", "size", "weight", "spec", "branch", "pr", "tracker", "tests",
-                         "screens", "steps", "traceGaps", "date"},
+                         "screens", "steps", "traceGaps", "map", "date"},
 }
 PERMISSIONS = ("autoPush", "autoSync", "autoDeploy")
 # v1 field -> permission name in the local store
@@ -888,6 +889,19 @@ def cmd_trace(root, args):
 
 # ---- commands ----------------------------------------------------------
 
+def map_alert(root):
+    """Flows of the product map whose code changed outside AQUA. Never stops
+    preflight."""
+    if not os.path.isfile(os.path.join(root, "docs", "architecture", "system.md")):
+        return
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "map.py")
+    r = run([sys.executable, "-B", script, "--root", root, "behind"], root)
+    names = [x.split(":")[0][7:] for x in (r.stdout if r else "").splitlines() if x.startswith("BEHIND ")]
+    if names:
+        print("ALERT map: code of these flows changed in commits that did not update the product map: {}. "
+              "`map.py behind` names the commits; offer to update the flows (map.md).".format(", ".join(names)))
+
+
 def cmd_preflight(root):
     lines = []
     moved = relocate_pre_git(root)
@@ -935,6 +949,8 @@ def cmd_preflight(root):
     if local.get("forUser"):
         print("ALERT forUser: {} step(s) only the user can take are open (`aqua-state.py local get "
               "forUser`). Remind the user. An adapt is not done while one is open.".format(len(local["forUser"])))
+    if state is not None:
+        map_alert(root)
     running = plugin_version()
     seen = (local.get("plugin") or {}).get("version")
     if running and seen and version_tuple(running) < version_tuple(seen):

@@ -68,6 +68,13 @@ A feature continued in another clone has no approval there. When
 its spec folder holds `architecture.md` and the queue item has no
 `architectureApproved`, open the review in that clone too.
 
+## With a product map
+
+In a project with a map (`map.md`), `architecture.md` describes only this
+change: what it adds to or changes in `system.md` and the flows it touches. A
+feature built from flows the user already approved needs no review of its own
+unless the plan needs a structure the map does not show.
+
 ## The files
 
 Both are committed, so what the security stack says about findings and what
