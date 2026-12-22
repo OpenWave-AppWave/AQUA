@@ -1,38 +1,58 @@
-/**
- * Monochrome Shiki themes in the AppWave greys: tokens differ by luminance and style,
- * never by hue. Comments stay above 4.5:1 on the code card in both themes.
- */
-type Theme = {
-  name: string;
-  type: 'light' | 'dark';
-  colors: Record<string, string>;
-  tokenColors: { scope: string[]; settings: { foreground?: string; fontStyle?: string } }[];
-};
+import type { Theme } from '@pierre/highlights/core';
 
-function theme(
-  name: string,
-  type: 'light' | 'dark',
-  c: { fg: string; strong: string; body: string; muted: string },
-): Theme {
+/**
+ * Monochrome code themes in the AppWave greys: tokens differ by luminance and style,
+ * never by hue. Comments stay above 4.5:1 on the code card in both themes.
+ * Format: Zed-compatible themes, which Highlights (fumadocs 17) reads.
+ */
+type Palette = { fg: string; strong: string; body: string; muted: string };
+
+function theme(name: string, appearance: 'light' | 'dark', c: Palette): Theme {
+  const strong = { color: c.strong, font_weight: 700 } as const;
+  const body = { color: c.body } as const;
+  const muted = { color: c.muted } as const;
   return {
     name,
-    type,
-    colors: { 'editor.foreground': c.fg, 'editor.background': '#00000000' },
-    tokenColors: [
-      { scope: ['comment', 'punctuation.definition.comment'], settings: { foreground: c.muted, fontStyle: 'italic' } },
-      {
-        scope: ['keyword', 'storage', 'keyword.operator.word', 'support.function.builtin', 'entity.name.function', 'support.function'],
-        settings: { foreground: c.strong, fontStyle: 'bold' },
+    appearance,
+    style: {
+      'editor.foreground': c.fg,
+      'editor.background': '#00000000',
+      syntax: {
+        comment: { color: c.muted, font_style: 'italic' },
+        'comment.doc': { color: c.muted, font_style: 'italic' },
+        keyword: strong,
+        'function': strong,
+        'function.builtin': strong,
+        'function.method': strong,
+        constructor: strong,
+        string: body,
+        'string.escape': body,
+        'string.regex': body,
+        'string.special': body,
+        'string.special.symbol': body,
+        'text.literal': body,
+        number: body,
+        boolean: body,
+        constant: body,
+        'constant.builtin': body,
+        tag: { color: c.strong },
+        property: { color: c.strong },
+        attribute: { color: c.strong },
+        variable: { color: c.fg },
+        'variable.parameter': { color: c.fg },
+        'variable.member': { color: c.fg },
+        type: { color: c.fg },
+        'type.builtin': { color: c.fg },
+        operator: muted,
+        punctuation: muted,
+        'punctuation.bracket': muted,
+        'punctuation.delimiter': muted,
+        'punctuation.special': muted,
+        'punctuation.list_marker': muted,
+        title: strong,
+        'emphasis.strong': strong,
       },
-      { scope: ['string', 'markup.inline.raw', 'string.quoted'], settings: { foreground: c.body } },
-      { scope: ['constant', 'constant.numeric', 'constant.language', 'support.constant'], settings: { foreground: c.body } },
-      { scope: ['entity.name.tag', 'support.type.property-name', 'entity.other.attribute-name'], settings: { foreground: c.strong } },
-      { scope: ['variable', 'variable.other', 'variable.parameter'], settings: { foreground: c.fg } },
-      { scope: ['punctuation', 'meta.brace', 'keyword.operator'], settings: { foreground: c.muted } },
-      { scope: ['markup.heading', 'markup.bold'], settings: { foreground: c.strong, fontStyle: 'bold' } },
-      { scope: ['markup.deleted'], settings: { foreground: c.muted, fontStyle: 'strikethrough' } },
-      { scope: ['markup.inserted'], settings: { foreground: c.strong } },
-    ],
+    },
   };
 }
 
