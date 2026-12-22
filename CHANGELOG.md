@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/OpenWave-AppWave/AQUA/compare/v0.4.1...v0.5.0) (2026-12-22)
+
+
+### Features
+
+* **feature:** security gate built into the core plugin ([#143](https://github.com/OpenWave-AppWave/AQUA/issues/143)) ([bcb08c4](https://github.com/OpenWave-AppWave/AQUA/commit/bcb08c4dde5f0ca681bfba2de53ab4d16bedefc6))
+
 ## [0.4.1](https://github.com/OpenWave-AppWave/AQUA/compare/v0.4.0...v0.4.1) (2026-12-22)
 
 
