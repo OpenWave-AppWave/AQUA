@@ -73,7 +73,7 @@ async function mapAsk(text) {
   const d = mapDoc(), last = mapRun && mapRun.path === P.path ? mapRun : null, same = last && last.flow === mapSel;
   if (last && last.status === 'running') return mapState('Claude is still working on the last request.');
   try {
-    mapRun = await api('/api/run', {path: P.path, prompt: '/aqua map ' + (d ? `In ${d.rel}: ` : '') + text, mode: $('mode').value, agent: '', resume: same ? last.session : ''});
+    mapRun = await api('/api/run', {path: P.path, prompt: '/aqua map ' + (d ? `In ${d.rel}: ` : '') + text, ...choices(), agent: '', resume: same ? last.session : ''});
     mapRun.flow = mapSel;
     $('mapPrompt').value = '';
     mapState();

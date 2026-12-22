@@ -174,8 +174,10 @@ class Dashboard(unittest.TestCase):
         self.assertEqual(again["events"], [])
 
     def test_run(self):
-        self.assertEqual(self.call("/api/run", {"path": self.dir, "prompt": "x", "mode": "yolo"})[0], 400)
-        code, body = self.call("/api/run", {"path": self.dir, "prompt": "--help", "agent": "reviewer"})
+        for bad in ({"mode": "yolo"}, {"model": "--help"}, {"model": "a b"}, {"effort": "huge"}):
+            self.assertEqual(self.call("/api/run", dict({"path": self.dir, "prompt": "x"}, **bad))[0], 400, bad)
+        code, body = self.call("/api/run", {"path": self.dir, "prompt": "--help", "agent": "reviewer", "model": "opus",
+                                           "effort": "high"})
         self.assertEqual(code, 200)
         rid = json.loads(body)["id"]
         for _ in range(50):  # until the question is waiting for the user
@@ -191,6 +193,7 @@ class Dashboard(unittest.TestCase):
         result = json.loads(re.findall(r"^data: (\{.*\})$", stream, re.M)[-1])
         self.assertEqual(result["first"]["message"]["content"], "--help")  # on stdin, never a flag
         self.assertIn("--agent reviewer", result["args"])
+        self.assertIn("--model opus --effort high", result["args"])
         reply = result["reply"]["response"]
         self.assertEqual(reply["request_id"], "r1")
         self.assertEqual(reply["response"]["updatedInput"]["answers"], {"Color?": "Red"})

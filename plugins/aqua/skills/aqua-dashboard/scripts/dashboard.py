@@ -41,6 +41,8 @@ spec.loader.exec_module(product_map)
 architecture = product_map.load("aqua_architecture", "architecture.py")
 TOKEN = secrets.token_urlsafe(24)
 MODES = {"plan", "manual", "acceptEdits", "auto", "dontAsk", "bypassPermissions"}
+MODEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/@\[\]-]{0,120}$")  # an alias such as opus, or a full name
+EFFORTS = {"low", "medium", "high", "xhigh", "max"}
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 SESSION = re.compile(r"^[0-9a-fA-F-]{36}$")
 RUNS = {}  # ponytail: in-memory, runs are gone when the server stops
@@ -467,6 +469,14 @@ def start_run(body):
         if not SESSION.match(body["resume"]):
             raise ValueError("bad session id")
         cmd += ["--resume", body["resume"]]
+    if body.get("model"):
+        if not MODEL.match(body["model"]):
+            raise ValueError("bad model name")
+        cmd += ["--model", body["model"]]
+    if body.get("effort"):
+        if body["effort"] not in EFFORTS:
+            raise ValueError("unknown effort")
+        cmd += ["--effort", body["effort"]]
     if body.get("agent"):
         if not NAME.match(body["agent"]):
             raise ValueError("bad agent name")

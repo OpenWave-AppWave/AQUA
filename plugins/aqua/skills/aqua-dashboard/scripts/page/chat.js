@@ -250,6 +250,14 @@ function watch(run, keep) {
   runs();
 }
 
+// Model and effort stay chosen for the next visit. The permission mode does not:
+// what Claude may do without asking is decided anew each time.
+const choices = () => ({mode: $('mode').value, model: $('model').value, effort: $('effort').value});
+for (const id of ['model', 'effort']) {
+  $(id).value = localStorage['aqua-' + id] || '';
+  $(id).onchange = () => { localStorage['aqua-' + id] = $(id).value; };
+}
+
 async function send(prompt, opts = {}) {
   prompt = (prompt || '').trim();
   if (!prompt) return;
@@ -258,7 +266,7 @@ async function send(prompt, opts = {}) {
     sid = current.id ? ((await api('/api/runs')).find(r => r.id === current.id) || {}).session || '' : current.session;
   if (sid && !current.id && isLive(sid) && !confirm('This chat is still running in another Claude Code window. Writing to it from here at the same time can mix up both. Send anyway?')) return;
   try {
-    const run = await api('/api/run', {path: opts.path || P.path, prompt, mode: $('mode').value, agent: opts.agent ?? $('agent').value,
+    const run = await api('/api/run', {path: opts.path || P.path, prompt, ...choices(), agent: opts.agent ?? $('agent').value,
       resume: sid, create: !!opts.create});
     $('prompt').value = '';
     tab('claude'); watch(run, !!sid);

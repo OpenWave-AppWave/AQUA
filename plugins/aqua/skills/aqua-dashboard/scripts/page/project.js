@@ -62,7 +62,7 @@ function render() {
   $('specs').innerHTML = specs();
   $('agents').innerHTML = agents();
   const agent = $('agent').value;
-  $('agent').innerHTML = '<option value="">main</option>' + P.agents.map(a => `<option>${esc(a.name)}</option>`).join('');
+  $('agent').innerHTML = '<option value="">main agent</option>' + P.agents.map(a => `<option>${esc(a.name)}</option>`).join('');
   $('agent').value = P.agents.some(a => a.name === agent) ? agent : '';
 }
 

@@ -181,7 +181,7 @@ dialog#picker::backdrop { background: rgb(0 0 0 / .4); backdrop-filter: blur(2px
 .hero .row { justify-content: center; margin-top: 20px; }
 @media (max-width: 860px) { body { grid-template-columns: 1fr; grid-template-rows: auto; height: auto; } aside { border-right: none; border-bottom: 1px solid var(--border); } .split, .two { grid-template-columns: 1fr; } }
 
-#mode { max-width: 150px; } #agent { max-width: 130px; }
+.composer select { max-width: 138px; padding: 0 26px 0 10px; background-position: right 7px center; }
 
 /* ---- Work: the chat, and what it is about beside it ---- */
 aside .list button { padding: 6px 10px; font-size: 13px; }
