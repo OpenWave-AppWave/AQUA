@@ -301,6 +301,73 @@ def dirs(path):
             "dirs": [{"name": n, "aqua": os.path.isfile(os.path.join(path, n, ".aqua", "state.json"))} for n in names]}
 
 
+# ---- GitHub, Jira and Figma, as the project already uses them ----------
+
+PULLS = {}  # (project, branch) -> (time, answer): GitHub is asked once a minute at most
+
+
+def checks(rollup):
+    """One word for all checks of a pull request: fail, running, pass or none."""
+    words = {str(c.get("conclusion") or c.get("state") or c.get("status") or "").upper() for c in rollup or []}
+    if words & {"FAILURE", "ERROR", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE"}:
+        return "fail"
+    if words & {"QUEUED", "IN_PROGRESS", "PENDING", "EXPECTED", "WAITING", "REQUESTED", ""}:
+        return "running"
+    return "pass" if words else "none"
+
+
+def github(root):
+    """The repository and the current branch's pull request, asked through the
+    user's own `gh`. The dashboard never sees a token."""
+    git = product_map.aqua.git
+    remote = git(root, "remote", "get-url", "origin")
+    if not remote:
+        return {"state": "no remote"}
+    m = product_map.aqua.GITHUB.search(remote)
+    if not m:
+        return {"state": "other host"}
+    name = "{}/{}".format(m.group(1), m.group(2))
+    out = {"state": "no pr", "name": name, "url": "https://github.com/" + name}
+    branch = git(root, "rev-parse", "--abbrev-ref", "HEAD")
+    if not shutil.which("gh"):
+        return dict(out, state="no gh")
+    if not branch or branch == "HEAD":
+        return out
+    kept = PULLS.get((root, branch))
+    if kept and time.time() - kept[0] < 60:
+        return kept[1]
+    r = product_map.aqua.run(["gh", "pr", "view", branch, "--repo", name, "--json",
+                              "number,title,url,state,isDraft,reviewDecision,statusCheckRollup"], root, timeout=15)
+    if r is None:
+        out["state"] = "unreachable"
+    elif r.returncode == 0:
+        pr = json.loads(r.stdout)
+        out.update(state="pr", pr={"number": pr["number"], "title": pr["title"], "url": pr["url"],
+                                   "state": "draft" if pr.get("isDraft") and pr["state"] == "OPEN" else pr["state"].lower(),
+                                   "review": (pr.get("reviewDecision") or "").lower().replace("_", " "),
+                                   "checks": checks(pr.get("statusCheckRollup"))})
+    elif "auth login" in r.stderr or "GH_TOKEN" in r.stderr:
+        out["state"] = "signed out"
+    elif "no pull requests found" not in r.stderr:
+        out["state"] = "unreachable"
+    PULLS[(root, branch)] = (time.time(), out)
+    return out
+
+
+def links(path):
+    root, _, item, _ = in_progress(path)
+    state, local = product_map.aqua.load_state(root)[1] or {}, product_map.aqua.load_local(root)[1]
+    tracker, design = state.get("tracker") or {}, state.get("design") or {}
+    key = (tracker.get("map") or {}).get(str(item.get("id"))) if item else None
+    out = {"github": github(root), "tracker": {"type": tracker.get("type") or "none", "project": tracker.get("project") or "",
+                                               "key": key if isinstance(key, str) else ""}, "figma": {"on": bool(design)}}
+    known = (local.get("design") or {}).get("files") if isinstance(local.get("design"), dict) else None
+    file = known[0] if isinstance(known, list) and known and isinstance(known[0], dict) else {}
+    if design and re.fullmatch(r"[A-Za-z0-9]+", str(file.get("fileKey") or "")):
+        out["figma"]["url"] = "https://www.figma.com/design/" + file["fileKey"]
+    return out
+
+
 # ---- what the chat box suggests ----------------------------------------
 
 AQUA_COMMANDS = [("aqua next", "Build the next feature in the queue"),
@@ -651,6 +718,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, project(self.query.get("path", [""])[0] or self.server.start))
             if url.path == "/api/work":
                 return self.send(200, work(self.query.get("path", [""])[0] or self.server.start))
+            if url.path == "/api/links":
+                return self.send(200, links(self.query.get("path", [""])[0] or self.server.start))
             if url.path == "/api/diff":
                 return self.send(200, {"diff": diff(self.query.get("path", [""])[0] or self.server.start,
                                                     self.query.get("file", [""])[0])})

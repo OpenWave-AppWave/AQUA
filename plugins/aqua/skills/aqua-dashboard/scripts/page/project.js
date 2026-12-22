@@ -21,7 +21,7 @@ function overview() {
   const feats = (title, rows) => rows && rows.length ? `<h3>${title}</h3><table><tr><th>Feature</th><th>Size</th><th>Spec</th><th>Branch</th></tr>` +
     rows.map(x => `<tr><td>${esc(x.title || x.id)}</td><td>${esc([x.size, x.weight].filter(Boolean).join(' · '))}</td><td class="mono">${esc(x.spec)}</td><td class="mono">${esc(x.branch)}${x.pr ? ` <a href="${esc(x.pr)}" target="_blank" rel="noopener">PR</a>` : ''}</td></tr>`).join('') + '</table>' : '';
   const tk = s.toolkit || {};
-  return `${adapting}<div class="grid">
+  return `${adapting}<div class="card" id="linkCard" style="margin-bottom:16px">${linkCard()}</div><div class="grid">
     <div class="card"><h2>Project ${pr.type ? badge(pr.type) : ''}</h2>${kv({goal: pr.goal, problem: pr.problem, users: pr.users})}</div>
     <div class="card"><h2>Tech stack ${st.status ? badge(st.status) : ''}</h2>${kv(items)}${st.rationale ? `<h3>Why</h3><p>${esc(st.rationale)}</p>` : ''}</div>
     <div class="card"><h2>Deploy</h2>${kv({containerized: d.containerized, target: d.target, environments: d.environments})}<h3>Commands</h3>${kv(s.commands)}</div>
@@ -79,6 +79,7 @@ async function load(path) {
     if (!started && !P.state) tab('overview');  // what to do with a folder AQUA does not know yet
     started = true;
     if (W && W.path !== P.path) { W = null; sideFlow = sideSpec = null; }
+    LINKS = null; drawLinks(); loadLinks().catch(() => {});
     loadWork().catch(e => { $('sideBody').innerHTML = $('mapBody').innerHTML = `<div class="card err">${esc(e.message)}</div>`; });
     return true;
   } catch (e) { alertBox(e.message); return false; }

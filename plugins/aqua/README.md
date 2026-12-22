@@ -52,6 +52,8 @@ places it can reach:
   loaded by your browser when you open a page with architecture diagrams, and
   downloaded once to check that diagrams can be drawn. Its hash is checked
   before every use. The diagrams stay on your machine.
+- GitHub, through your own `gh`: the dashboard asks for the state of the
+  current branch's pull request, once a minute at most while it is open.
 - Jira or Trello: only with `aqua-tracker`, through the MCP server you
   connected yourself. Issues carry feature titles, goals and acceptance
   criteria.

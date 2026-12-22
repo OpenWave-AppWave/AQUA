@@ -249,3 +249,9 @@ aside .recent { padding: 0; }
 .agent > .log { border-top: 1px solid var(--border); padding: 10px 12px; max-height: 460px; overflow: auto; } .agent > .log:empty { display: none; }
 .agent .log .ev { margin-bottom: 8px; font-size: 13px; } .agent .answer { border-top: 1px solid var(--border); padding-top: 4px; }
 #sideBody .list .now { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- GitHub, Jira, Figma ---- */
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--border); flex: none; } .dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); }
+#links { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 12px; margin-bottom: 12px; } #links:empty { display: none; }
+.link { display: inline-flex; gap: 6px; align-items: center; color: var(--muted-fg); text-decoration: none; } .link b { color: var(--foreground); font-weight: 600; } a.link:hover { text-decoration: underline; }
+.linkrow { display: flex; gap: 10px; align-items: center; min-height: 40px; border-top: 1px solid var(--border); font-size: 13px; } .linkrow b { width: 60px; } .linkrow span { flex: 1; color: var(--muted-fg); }

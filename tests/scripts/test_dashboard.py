@@ -440,6 +440,35 @@ sys.stdin.read()  # until the page lets go
         self.assertEqual([(a["prompt"], len(a["events"])) for a in found], [("Draw booking", 1)])
         self.assertEqual(self.call("/api/subagents?id=../x")[0], 400)
 
+    def test_links(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = os.path.realpath(tmp)
+            subprocess.run(["git", "init", "-q", "-b", "feat/x", root], check=True)
+            subprocess.run(["git", "-C", root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty",
+                            "-m", "x"], check=True)
+
+            def links():
+                return json.loads(self.call("/api/links?path=" + root)[1])
+            self.assertEqual(links(), {"github": {"state": "no remote"}, "figma": {"on": False},
+                                       "tracker": {"type": "none", "project": "", "key": ""}})
+            subprocess.run(["git", "-C", root, "remote", "add", "origin", "git@github.com:acme/shop.git"], check=True)
+            os.makedirs(os.path.join(root, ".aqua"))
+            with open(os.path.join(root, ".aqua/state.json"), "w") as f:
+                json.dump({"version": 2, "tracker": {"type": "jira", "project": "SHOP", "map": {"x": "SHOP-4"}}, "design": {"source": "figma"},
+                           "features": {"queue": [{"id": "x", "branch": "feat/x", "size": "large"}]}}, f)
+            pr = {"number": 7, "title": "X", "url": "https://github.com/acme/shop/pull/7", "state": "OPEN", "isDraft": False,
+                  "reviewDecision": "CHANGES_REQUESTED", "statusCheckRollup": [{"status": "COMPLETED", "conclusion": "SUCCESS"},
+                                                                                {"state": "FAILURE"}]}
+            gh = os.path.join(self.dir, "bin/gh")
+            with open(gh, "w") as f:
+                f.write("#!/bin/sh\ncat <<'E'\n" + json.dumps(pr) + "\nE\n")
+            os.chmod(gh, 0o755)
+            found = links()
+            self.assertEqual(found["github"]["url"], "https://github.com/acme/shop")
+            self.assertEqual({k: found["github"]["pr"][k] for k in ("number", "state", "review", "checks")},
+                             {"number": 7, "state": "open", "review": "changes requested", "checks": "fail"})
+            self.assertEqual((found["tracker"]["key"], found["figma"]), ("SHOP-4", {"on": True}))
+
     def test_always_allow_sends_claudes_own_rule(self):
         def reply(**more):
             rid = json.loads(self.call("/api/run", {"path": self.dir, "prompt": "x"})[1])["id"]
