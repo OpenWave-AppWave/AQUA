@@ -19,7 +19,7 @@ function overview() {
   const kv = o => '<dl>' + Object.entries(o || {}).filter(([, v]) => v !== '' && v != null && !(Array.isArray(v) && !v.length))
     .map(([k, v]) => `<dt>${esc(k)}</dt><dd>${Array.isArray(v) ? '<div class="chips">' + v.map(chip).join('') + '</div>' : esc(typeof v === 'object' ? JSON.stringify(v) : v)}</dd>`).join('') + '</dl>';
   const feats = (title, rows) => rows && rows.length ? `<h3>${title}</h3><table><tr><th>Feature</th><th>Size</th><th>Spec</th><th>Branch</th></tr>` +
-    rows.map(x => `<tr><td>${esc(x.title || x.id)}</td><td>${esc([x.size, x.weight].filter(Boolean).join(' · '))}</td><td class="mono">${esc(x.spec)}</td><td class="mono">${esc(x.branch)}${x.pr ? ` <a href="${esc(x.pr)}" target="_blank" rel="noopener">PR</a>` : ''}</td></tr>`).join('') + '</table>' : '';
+    rows.map(x => `<tr><td>${esc(x.title || x.id)}${title === 'Queue' ? `<div class="muted">${x.branch ? esc(stepNow({...x, steps: x.steps || {}})) : 'waiting'}</div>${bar(tasksOf(specOf(x)))}` : ''}</td><td>${esc([x.size, x.weight].filter(Boolean).join(' · '))}</td><td class="mono">${esc(x.spec)}</td><td class="mono">${esc(x.branch)}${x.pr ? ` <a href="${esc(x.pr)}" target="_blank" rel="noopener">PR</a>` : ''}</td></tr>`).join('') + '</table>' : '';
   const tk = s.toolkit || {};
   return `${adapting}<div class="card" id="linkCard" style="margin-bottom:16px">${linkCard()}</div><div class="grid">
     <div class="card"><h2>Project ${pr.type ? badge(pr.type) : ''}</h2>${kv({goal: pr.goal, problem: pr.problem, users: pr.users})}</div>
@@ -27,7 +27,7 @@ function overview() {
     <div class="card"><h2>Deploy</h2>${kv({containerized: d.containerized, target: d.target, environments: d.environments})}<h3>Commands</h3>${kv(s.commands)}</div>
     <div class="card"><h2>Toolkit</h2>${kv(tk)}</div>
   </div>
-  <div class="card" style="margin-top:16px"><h2>Stages</h2><div class="stages">${Object.entries(s.stages || {}).map(([k, v]) => `<div class="stage"><div>${esc(k)}</div>${badge(v)}</div>`).join('')}</div></div>
+  <div class="card" style="margin-top:16px"><h2>Stages</h2><div class="stages">${Object.entries(s.stages || {}).map(([k, v]) => `<div class="stage ${k === stageNow() ? 'now' : ''}"><div>${esc(k)}</div>${badge(v)}</div>`).join('')}</div></div>
   <div class="card" style="margin-top:16px"><h2>Features</h2>${feats('Queue', f.queue)}${feats('Done', (f.history || []).slice().reverse())}${!(f.queue || []).length && !(f.history || []).length ? '<p class="muted">No features yet.</p>' : ''}</div>
   ${(s.decisions || []).length ? `<div class="card" style="margin-top:16px"><h2>Decisions</h2><table><tr><th>Stage</th><th>Question</th><th>Answer</th><th>Date</th></tr>${s.decisions.slice().reverse().map(x => `<tr><td>${esc(x.stage)}</td><td>${esc(x.question)}</td><td>${esc(x.answer)}</td><td class="mono">${esc(x.date)}</td></tr>`).join('')}</table></div>` : ''}`;
 }
@@ -37,8 +37,10 @@ function specs() {
   if (!P.specs.length) return '<p class="muted">No Spec Kit specs in <code>specs/</code> yet.</p>';
   const sp = P.specs.find(x => specSel && x.id === specSel[0]) || P.specs[P.specs.length - 1];
   const file = specSel && sp.files[specSel[1]] != null ? specSel[1] : Object.keys(sp.files).includes('spec.md') ? 'spec.md' : Object.keys(sp.files)[0];
-  return `<div class="split"><div class="list">${P.specs.map(x => `<button data-spec="${esc(x.id)}" aria-current="${x === sp}">${esc(x.id)}</button>`).join('')}</div>
-    <div><div class="pills">${Object.keys(sp.files).map(f => `<button data-spec="${esc(sp.id)}" data-file="${esc(f)}" ${f === file ? 'class="primary"' : ''}>${esc(f)}</button>`).join('')}</div>${md(sp.files[file])}</div></div>`;
+  if (!$('specs').hidden) fresh.delete(sp.id + '/' + file);
+  const news = (id, f) => [...fresh].some(k => f ? k === id + '/' + f : k.startsWith(id + '/')) ? '<i class="dot new" title="Changed since you looked"></i>' : '';
+  return `<div class="split"><div class="list">${P.specs.map(x => `<button data-spec="${esc(x.id)}" aria-current="${x === sp}">${esc(x.id)}${news(x.id)}${bar(tasksOf(x))}</button>`).join('')}</div>
+    <div><div class="pills">${Object.keys(sp.files).map(f => `<button data-spec="${esc(sp.id)}" data-file="${esc(f)}" ${f === file ? 'class="primary"' : ''}>${esc(f)}${news(sp.id, f)}</button>`).join('')}</div>${md(sp.files[file])}</div></div>`;
 }
 
 function agents() {
@@ -54,14 +56,21 @@ function agents() {
     <div class="row" style="margin-top:8px"><button class="primary" id="agentSave">Save</button><button id="agentCancel">Cancel</button></div></div>`;
 }
 
-function render() {
+function title() {
   const s = P.state || {};
   $('title').textContent = (s.project && s.project.name) || P.path.split('/').pop();
   $('where').textContent = P.path;
-  $('overview').innerHTML = overview();
-  $('specs').innerHTML = specs();
-  $('agents').innerHTML = agents();
+}
+const draws = {
+  overview: () => { $('overview').innerHTML = overview(); drawLinks(); },
+  specs: () => { $('specs').innerHTML = specs(); },
+  agents: () => { $('agents').innerHTML = agents(); agentChoice(); },
+};
+function render() { title(); late.clear(); fresh.clear(); document.querySelectorAll('nav .news').forEach(b => b.classList.remove('news')); Object.values(draws).forEach(d => d()); }
+
+function agentChoice() {
   const agent = $('agent').value;
+  if ([...$('agent').options].slice(1).map(o => o.value).join() === P.agents.map(a => a.name).join()) return;
   $('agent').innerHTML = '<option value="">main agent</option>' + P.agents.map(a => `<option>${esc(a.name)}</option>`).join('');
   $('agent').value = P.agents.some(a => a.name === agent) ? agent : '';
 }
@@ -89,5 +98,8 @@ const alertBox = msg => { $('overview').innerHTML = `<div class="card err">${esc
 function tab(name) {
   document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
   document.querySelectorAll('main section').forEach(s => s.hidden = s.id !== name);
+  document.querySelector(`nav [data-tab="${name}"]`).classList.remove('news');
+  if (name === 'specs' && P && fresh.size) draws.specs();  // what is open now counts as seen
+  live();
 }
 

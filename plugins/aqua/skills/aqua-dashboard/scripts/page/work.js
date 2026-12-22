@@ -4,18 +4,26 @@ let W = null, side = 'map', sideFlow = null, sideSpec = null;
 const STEPS = [['Research', 'research'], ['Questions', 'questions'], ['Architecture', 'architectureApproved'], ['Spec', 'specify'],
   ['Plan', 'planShown'], ['Code', null], ['Security', 'securityGate'], ['Review', 'excessReview'], ['Tests', 'tests']];
 
+const stepDone = (s, k) => k ? s[k] : s.securityGate || s.excessReview || s.tests;
+// The name of the step a feature is at. Architecture is optional, so it is never the missing one.
+function stepNow(i) {
+  if (String(i.size).toLowerCase() !== 'large') return 'in progress';
+  const x = STEPS.find(([, k]) => k !== 'architectureApproved' && !stepDone(i.steps, k));
+  return x ? x[0] : 'closing';
+}
+
 function stage() {
   const i = W.item;
   if (!i) return `<h2>No feature in progress</h2>` + (W.queue.length ? `<ol class="queue">${W.queue.slice(0, 5).map(q => `<li>${esc(q.title)}</li>`).join('')}</ol>${W.queue.length > 5 ? `<p class="muted" style="margin:0 0 8px">and ${W.queue.length - 5} more in the queue</p>` : ''}<button class="sm" data-say="/aqua next">Build the next one</button>`
     : `<p class="muted" style="margin:0">${W.files.length ? 'Changes since the last commit are below.' : 'The queue is empty. Ask for a change.'}</p>`) + unbuilt();
-  const s = i.steps, after = s.securityGate || s.excessReview || s.tests, waits = W.waiting.length;
+  const s = i.steps, waits = W.waiting.length;
   // Architecture is optional: shown when it was reviewed or is waiting.
   const steps = STEPS.filter(([, k]) => k !== 'architectureApproved' || s[k] || waits);
-  const done = ([, k]) => k ? s[k] : after;
+  const done = ([, k]) => stepDone(s, k);
   const now = steps.findIndex(x => !done(x));
   return `<h2>${esc(i.title || i.id)} ${i.size ? `<span class="badge">${esc(i.size)}</span>` : ''}</h2>`
     + (String(i.size).toLowerCase() === 'large' ? `<ul class="steps">${steps.map((x, n) => { const v = done(x), skipped = v && v.skipped;
-      return `<li class="${skipped ? 'skipped' : v ? 'done' : n === now ? 'now' : ''}" ${skipped ? `title="Skipped: ${esc(v.skipped)}"` : ''}>${x[0]}</li>`; }).join('')}</ul>` : '')
+      return `<li class="${skipped ? 'skipped' : v ? 'done' : n === now ? 'now' : ''}" ${skipped ? `title="Skipped: ${esc(v.skipped)}"` : ''}>${x[0]}</li>`; }).join('')}</ul>` : '') + bar(tasksOf(specOf(i)))
     + W.waiting.map((w, n) => `<div class="notice waits" style="margin:12px 0 0"><span style="flex:1">Your approval: <b>${esc(w.title)}</b>. The code waits for it.</span><button class="sm primary" data-wait="${n}">Look at it</button></div>`).join('') + strayed();
 }
 
@@ -109,12 +117,11 @@ function markSteps(el) {
 }
 
 async function loadWork() {
-  const path = P.path, next = await api('/api/work?path=' + encodeURIComponent(path));
+  const redrawn = await loadMap(), path = P.path, next = await api('/api/work?path=' + encodeURIComponent(path));
   if (path !== P.path) return;
   const changed = JSON.stringify(next) !== JSON.stringify(W);
   W = next;
-  if (changed) { const fresh = await api('/api/project?path=' + encodeURIComponent(path)); if (path === P.path) P = fresh; }
-  if (await loadMap() || changed) renderSide();
+  if (redrawn || changed) renderSide();
 }
 
 async function approveSide(kind) {
@@ -128,11 +135,3 @@ async function approveSide(kind) {
     renderSide();
   } catch (e) { $('sideError').textContent = e.message; }
 }
-
-let workBusy = false;
-setInterval(async () => {
-  if (workBusy || !P || $('claude').hidden) return;
-  workBusy = true;
-  try { await loadWork(); } catch { /* the next round tries again */ }
-  workBusy = false;
-}, 2000);

@@ -96,7 +96,6 @@ setInterval(async () => {
       const r = (await api('/api/runs')).find(x => x.id === mapRun.id);
       if (r && (r.status !== mapRun.status || r.waiting !== mapRun.waiting)) { mapRun = {...r, flow: mapRun.flow}; mapState(); } else if (r) mapRun = {...r, flow: mapRun.flow};
     }
-    await loadMap();
   } catch { /* the server is gone or busy; the next round tries again */ }
   mapBusy = false;
 }, 2000);

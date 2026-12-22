@@ -184,7 +184,8 @@ AQUA pyta tylko o proces, ekrany i zasady. Więcej:
 
 Żeby pracować w przeglądarce, uruchom `/aqua-dashboard`. Żeby otwierać
 go z terminala, wykonaj raz `/aqua-dashboard install` w Claude Code, a potem
-w dowolnym projekcie wpisuj `aqua .`. W zakładce Work
+w dowolnym projekcie wpisuj `aqua .`. Strona sama śledzi pliki projektu,
+więc specyfikacje, etapy i zadania są aktualne, gdy Claude pracuje. W zakładce Work
 rozmawiasz z Claude Code, a obok czatu widzisz, czego dotyczy praca: etapy
 funkcji, jej procesy z zaznaczonymi zmienionymi krokami, specyfikację i każdą
 zmianę w kodzie. Plik, który należy do innego procesu, jest oznaczony jako poza

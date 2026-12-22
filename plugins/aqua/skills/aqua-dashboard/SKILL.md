@@ -56,7 +56,9 @@ Optional. AQUA works fully without it.
 5. Stop the server when the user asks, by its task id. Stopping it stops the
    runs it started.
 
-The page reads the project's files and chats fresh on every load and keeps
+The page follows the project's files by itself, about every two seconds and on
+every tab, whoever changes them; the header says which stage or step the
+project is at, and a dot marks what changed since the user looked. It keeps
 nothing of its own, apart from the list of recent folders in the browser. It writes only
 `.claude/agents/<name>.md` (an agent the user edits, adds or deletes), a
 file of the map the user edits, their approval in the local store and,

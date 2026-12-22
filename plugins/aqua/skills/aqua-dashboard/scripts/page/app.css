@@ -257,3 +257,14 @@ aside .recent { padding: 0; }
 .linkrow { display: flex; gap: 10px; align-items: center; min-height: 40px; border-top: 1px solid var(--border); font-size: 13px; } .linkrow b { width: 60px; } .linkrow span { flex: 1; color: var(--muted-fg); }
 
 .queue { margin: 0 0 8px; padding-left: 20px; font-size: 13px; }
+
+#status { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted-fg); max-width: 46ch; }
+#status b { color: var(--foreground); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#status span { white-space: nowrap; }
+.dot.beat { animation: beat 1.6s ease-in-out infinite; }
+@keyframes beat { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .dot.beat { animation: none; } }
+.dot.new, nav .news::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--brand); vertical-align: middle; }
+.stage.now { border-color: var(--brand); }
+.tasks { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--muted-fg); white-space: nowrap; }
+.tasks i { flex: 1; max-width: 160px; height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; } .tasks b { display: block; height: 100%; background: var(--ok); }

@@ -63,8 +63,9 @@ def project_dir(path):
     return path
 
 
-def project(path):
-    """Everything the page shows about one project, read fresh each time."""
+def project(path, seen=None):
+    """Everything the page shows about one project, read fresh each time.
+    `seen` is the stamp of the version the page already has."""
     path = project_dir(path)
     state = read(os.path.join(path, ".aqua", "state.json"))
     try:
@@ -78,8 +79,11 @@ def project(path):
             specs.append({"id": os.path.basename(os.path.dirname(d)), "files": files})
     agents = [{"name": os.path.basename(f)[:-3], "text": read(f)}
               for f in sorted(glob.glob(os.path.join(path, ".claude", "agents", "*.md")))]
-    return {"path": path, "state": state, "specs": specs, "agents": agents,
-            "claudeMd": read(os.path.join(path, "CLAUDE.md"))}
+    out = {"path": path, "state": state, "specs": specs, "agents": agents,
+           "claudeMd": read(os.path.join(path, "CLAUDE.md"))}
+    # The page asks every two seconds: it gets the files only when they changed.
+    out["stamp"] = text_hash(json.dumps(out))
+    return {"same": True} if seen == out["stamp"] else out
 
 
 HISTORY = {}  # what git says about the map; it changes only with a commit or an edit
@@ -718,7 +722,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             if url.path == "/api/project":
-                return self.send(200, project(self.query.get("path", [""])[0] or self.server.start))
+                return self.send(200, project(self.query.get("path", [""])[0] or self.server.start,
+                                              self.query.get("seen", [None])[0]))
             if url.path == "/api/work":
                 return self.send(200, work(self.query.get("path", [""])[0] or self.server.start))
             if url.path == "/api/links":

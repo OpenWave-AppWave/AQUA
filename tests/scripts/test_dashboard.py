@@ -137,6 +137,20 @@ class Dashboard(unittest.TestCase):
         self.assertEqual(sorted(data["specs"][0]["files"]), ["spec.md", "tasks.md"])
         self.assertEqual(data["agents"][0]["name"], "reviewer")
 
+    def test_a_page_that_is_up_to_date_gets_no_files(self):
+        first = json.loads(self.call("/api/project")[1])
+        again = "/api/project?seen=" + first["stamp"]
+        self.assertEqual(json.loads(self.call(again)[1]), {"same": True})
+        tasks = os.path.join(self.dir, "specs", "001-login", "tasks.md")
+        with open(tasks) as f:
+            text = f.read()
+        self.addCleanup(lambda: open(tasks, "w").write(text))
+        with open(tasks, "a") as f:
+            f.write("\n- [x] T099 new\n")
+        now = json.loads(self.call(again)[1])
+        self.assertIn("T099", now["specs"][0]["files"]["tasks.md"])
+        self.assertNotEqual(now["stamp"], first["stamp"])
+
     def test_dirs(self):
         listed = json.loads(self.call("/api/dirs?path=" + self.dir)[1])
         self.assertEqual(listed["path"], self.dir)

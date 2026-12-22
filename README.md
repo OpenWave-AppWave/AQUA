@@ -181,7 +181,7 @@ only about the process, the screens and the rules. More in
 [Product map](https://aqua.appwave.dev/docs/concepts/map).
 
 To work in a browser, start `/aqua-dashboard`. To open it from a terminal, run
-`/aqua-dashboard install` once in Claude Code, and then `aqua .` in any project. On the Work tab you talk to Claude
+`/aqua-dashboard install` once in Claude Code, and then `aqua .` in any project. The page follows the files of the project by itself, so specs, stages and tasks are current while Claude works. On the Work tab you talk to Claude
 Code, and beside the chat you see what it is about: the feature's steps, its
 processes with the changed steps outlined, its spec and every diff. A file that
 belongs to another process is marked as outside the scope. On the Map tab you
