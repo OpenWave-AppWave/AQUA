@@ -112,7 +112,7 @@ dotyka logowania, płatności lub danych osobowych. Przechodzi całą ścieżkę
 1. AQUA sprawdza, jak zrobić to dobrze i które paczki oraz skille mogą pomóc.
 2. Zadaje Ci co najmniej 3 pytania.
 3. Jeśli działa Jira albo Trello, zakłada zgłoszenie.
-4. Uruchamia pełny Spec Kit: specify, clarify, checklist, plan, tasks, analyze.
+4. Uruchamia pełny Spec Kit: specify, clarify, checklist, plan, tasks, analyze. Jeśli programujesz, możesz przed planem włączyć przegląd architektury: AQUA rysuje 2-3 warianty, Ty wybierasz, poprawiasz promptem i zatwierdzasz, a kod czeka na Twoją zgodę.
 5. Agenci projektu implementują zadania z Ponytailem.
 6. Rusza bramka bezpieczeństwa: własny przegląd AQUA, niezależne sprawdzenie każdego znaleziska i werdykt ze skryptu, a do tego opcjonalne skanery, które masz zainstalowane, i audyt zależności.
 7. Ponytail przegląda diff pod kątem nadmiaru. Praca nad UI dostaje też przegląd designu i dostępności.

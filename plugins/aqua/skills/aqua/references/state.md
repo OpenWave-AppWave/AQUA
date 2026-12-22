@@ -144,7 +144,8 @@ Notes:
   entry's `pr` is the pull request link when one was opened.
 - `steps` on a large item records which steps of the feature loop ran, each as
   `true` or `{ "skipped": "<reason>" }` when the user said to skip it. Names:
-  `research`, `questions`, `trackerOpen`, `specify`, `planShown`,
+  `research`, `questions`, `trackerOpen`, `architectureApproved` (only with
+  an architecture review; the user's own command writes it), `specify`, `planShown`,
   `tasksSynced`, `securityGate`, `excessReview`, `tests`.
   `aqua-state.py step <id> <name> [--skip <reason>]` writes them. The plugin's
   guard holds back edits and commits of the item's branch until `planShown`
@@ -232,6 +233,8 @@ an issue, a tracker or `docs/aqua.md`.
   ],
   "trackerPrivate": false,
   "technical": true,
+  "architectureReview": "ask | always | never",
+  "architecture": { "<item id>": { "spec": "specs/<folder>", "approved": "<sha256>", "date": "" } },
   "decisions": [],
   "trusted": { "commands": {}, "checkEnv": [], "aquaMd": "<sha256>", "date": "" },
   "visibility": { "value": "public | private | internal | unknown | no remote", "checked": "" }
@@ -261,6 +264,11 @@ an issue, a tracker or `docs/aqua.md`.
 - `technical` says whether the person working in this clone writes code
   (`protocol.md`, "Who you are talking to"). It is absent until AQUA has
   settled it, so a store written before it existed needs no migration.
+- `architectureReview` says whether large features get an architecture review
+  (`architecture.md`): ask each time, always or never. Absent means ask.
+  `architecture` holds each open review and the version of the design the
+  user approved, written by `architecture.py`; skills do not set it. A store
+  without either needs no migration.
 - `trusted` and `visibility` are written by `aqua-state.py`; skills do not
   set them.
 

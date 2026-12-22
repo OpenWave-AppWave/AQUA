@@ -23,7 +23,10 @@ its root) and blocks:
   any commit of them until the feature's plan has been shown (and, with a
   tracker on, its tasks synced): `steps.planShown` and `steps.tasksSynced`
   in the queue item, set by `aqua-state.py step`. Spec files, `.aqua/`,
-  `.specify/`, Spec Kit's skills, CLAUDE.md and AGENTS.md stay writable.
+  `.specify/`, Spec Kit's skills, CLAUDE.md and AGENTS.md stay writable. When
+  an architecture review is open for the feature (architecture.py), the same
+  edits and commits wait until the user approved architecture.md as it is now;
+- the agent approving or dropping an architecture review: only the user does.
 
 A commit is recognised by parsing the shell line, so the words "git commit"
 inside a heredoc, a quoted message, an issue body or a JSON value are data and
@@ -503,13 +506,48 @@ def gate_findings(root):
     steps = item.get("steps") if isinstance(item.get("steps"), dict) else {}
     tracker = (state.get("tracker") or {}).get("type") not in (None, "", "none")
     missing = [s for s in ("planShown", "tasksSynced") if (s != "tasksSynced" or tracker) and not step_done(steps.get(s))]
+    waiting = architecture_findings(root, item.get("id"))
     if not missing:
-        return []
+        return waiting
     command = "python3 {} step {} <name>".format(os.path.join(HERE, "aqua-state.py"), item.get("id"))
-    return ["the large feature {} has no recorded {}: show the user the plan and the task list{}, then "
+    return waiting + ["the large feature {} has no recorded {}: show the user the plan and the task list{}, then "
             "record each with `{}`. With the user's yes, skip one with `--skip \"<reason>\"`. Spec files, "
             ".aqua/, .specify/, Spec Kit's skills, CLAUDE.md and AGENTS.md stay writable.".format(
                 item.get("id"), " and ".join(missing), " and sync the tasks to the tracker" if tracker else "", command)]
+
+
+def architecture_findings(root, item_id):
+    """Why an open architecture review still holds the feature's code back.
+    Empty when no review was opened or the current design is approved."""
+    state_mod = load("aqua_state", os.path.join(HERE, "aqua-state.py"))
+    arch = load("aqua_architecture", os.path.join(HERE, "architecture.py"))
+    status = arch.status_of(root, state_mod.load_local(root)[1], str(item_id))
+    if status not in ("open", "changed"):
+        return []
+    return ["the architecture of {} {}: show it to the user, who approves it by running `! python3 {} approve {}` "
+            "themselves. `drop` in place of `approve` goes on without the review.".format(
+                item_id, "is not approved yet" if status == "open" else "changed after the user approved it",
+                shlex.quote(os.path.join(HERE, "architecture.py")), item_id)]
+
+
+def approves_architecture(command):
+    """Whether a shell line approves or drops an architecture review, or
+    writes the approval into the local store by hand."""
+    for _, words, i in invocations(command):
+        for k in range(i, len(words)):
+            name = os.path.basename(words[k])
+            if name not in ("architecture.py", "aqua-state.py"):
+                continue
+            rest = words[k + 1:]
+            if rest[:1] == ["--root"]:
+                rest = rest[2:]
+            if name == "architecture.py" and rest[:1] and rest[0] in ("approve", "drop"):
+                return True
+            if name == "aqua-state.py" and len(rest) > 2 and rest[0] == "local" and rest[1] != "get" \
+                    and rest[2].split(".")[0] == "architecture":
+                return True
+            break
+    return False
 
 
 def edit_hook(data):
@@ -564,6 +602,10 @@ def hook(data):
     agent = str(data.get("agent_type") or "")
     if not command:
         return 0
+    if "arch" in command and approves_architecture(command):
+        return block(["only the user approves or drops an architecture review. Show them the design and give them "
+                      "the command to run themselves (in Claude Code, start it with !)."],
+                     "AQUA blocked this command:")
     reasons = []
     is_commit = bool(git_commits(command))
     calls = scanner_calls(command)

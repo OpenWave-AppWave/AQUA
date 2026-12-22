@@ -112,7 +112,7 @@ touches auth, payments or personal data. It goes through all of this:
 1. AQUA researches how to build it well, and which packages and skills can help.
 2. It asks you at least 3 questions.
 3. If Jira or Trello is on, it opens an issue.
-4. It runs the full Spec Kit flow: specify, clarify, checklist, plan, tasks, analyze.
+4. It runs the full Spec Kit flow: specify, clarify, checklist, plan, tasks, analyze. If you write code, you can turn on an architecture review before the plan: AQUA draws 2 or 3 designs, you pick one, correct it with a prompt and approve it, and the code waits for your yes.
 5. The project agents implement the tasks under Ponytail.
 6. The security gate runs: AQUA's own review, an independent check of every finding and a scripted verdict, plus the optional scanners you have installed and a dependency audit.
 7. Ponytail reviews the diff for excess. UI work also gets a design and accessibility review.

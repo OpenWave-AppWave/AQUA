@@ -11,6 +11,7 @@ argument-hint: "<feature description> | queue <feature; feature; ...> | next"
 allowed-tools:
   - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/aqua-state.py" *)
   - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/structure-check.py" *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/architecture.py" *)
   - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/security-check.py" *)
   - Bash("${CLAUDE_SKILL_DIR}/../aqua-figma/scripts/figma.py" *)
 ---
@@ -194,13 +195,16 @@ Ask at least 3 questions about this feature, grounded in the research:
 - each new package or skill you propose: take it, or build without it
 - acceptance: how the user will judge that it works
 - rollout: feature flag, migration order, backward compatibility
+- architecture review, unless `local.architectureReview` settles it: whether
+  the user wants to pick and approve the design first, as
+  `../aqua/references/architecture.md` says. It does not count towards the 3.
 
 Record `questions` once they are answered.
 
 With a user who is not technical (`local.technical` is `false`), ask only
 about what users see and do, the content, and how they will judge that it
 works. Decide the approach, packages and rollout yourself and say them in
-one plain line.
+one plain line. Never offer them the architecture review.
 
 ### 3.3 Tracker: open
 
@@ -223,10 +227,16 @@ Run the full Spec Kit flow. Do not skip the gates on a large feature.
 3. `speckit-clarify` to close remaining ambiguity. Its questions go to the
    user.
 4. `speckit-checklist` to validate the requirements.
-5. `speckit-plan` with the stack and the chosen packages. The plan names the
+   With the architecture review on, run it now, as
+   `../aqua/references/architecture.md` says, and go on only when
+   `architecture.py status <id>` prints `approved`, or `none` after the
+   user dropped the review.
+5. `speckit-plan` with the stack and the chosen packages. After an
+   architecture review, the plan follows the approved `architecture.md`
+   and the `architect` agent is not asked again. The plan names the
    feature folder (new or existing) and any dependency on another feature; a
    new pair goes into `crossFeature` only with the user's yes, and the
-   plan never reaches into another feature's internals. Where the
+   plan never reaches into another feature's internals. Otherwise, where the
    `architect` agent exists, ask it for the design first and give its
    answer to `speckit-plan`, which this session runs. Ponytail applies to
    the plan: every new dependency, abstraction, service or table in the plan
@@ -240,7 +250,8 @@ Run the full Spec Kit flow. Do not skip the gates on a large feature.
    spec, plan or tasks, not later in code.
 
 Record `specify` when `speckit-analyze` is clean. Show the user the plan
-summary and the task list before implementing, then record `planShown`.
+summary and the task list before implementing, then record `planShown`. After
+an architecture review, record it only once the user has said yes to the plan.
 
 ### 3.5 Tracker: tasks
 
@@ -327,7 +338,10 @@ Record `tests` on a green run. Nothing is closed on a red run.
    in `warn` mode list each in the summary. Never fix one by loosening the
    manifest, its baseline or a tool's config.
 2. Check the result against the spec's acceptance criteria and say which are
-   met. Run `speckit-converge` if the code and the spec drifted apart. On a
+   met. After an architecture review, also compare the code with
+   `architecture.md`: its parts, data stores, integrations and dependencies.
+   Name each difference in the summary, and fix the code or have the user
+   approve the changed design. Run `speckit-converge` if the code and the spec drifted apart. On a
    large feature, run `aqua-state.py trace`: it finds a missing spec, plan or
    task file, requirements and tasks without Spec Kit's numbers (a plan or
    task list written by hand instead of with the skills), and tasks still

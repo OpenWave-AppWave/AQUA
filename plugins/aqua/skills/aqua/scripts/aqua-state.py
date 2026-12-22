@@ -89,7 +89,7 @@ STATE_REL = os.path.join(".aqua", "state.json")
 AQUA_MD_REL = os.path.join(".aqua", "AQUA.md")
 PRE_GIT_REL = os.path.join(".aqua", "local.json")
 # The steps of a large feature, in order (aqua-feature, section 3).
-STEPS = ("research", "questions", "trackerOpen", "specify", "planShown", "tasksSynced",
+STEPS = ("research", "questions", "trackerOpen", "architectureApproved", "specify", "planShown", "tasksSynced",
          "securityGate", "excessReview", "tests")
 # The state file's schema, as references/state.md defines it.
 STATE_KEYS = {
@@ -1026,6 +1026,8 @@ def cmd_step(root, args):
     if len(args) != 2 or args[1] not in STEPS:
         raise StateError("usage: step ID NAME [--skip REASON]; NAME is one of {}".format(", ".join(STEPS)))
     item_id, name = args
+    if name == "architectureApproved":
+        raise StateError("only the user records this step, with architecture.py approve or drop")
     path, state = load_state(root)
     if state is None:
         raise StateError("no {}".format(STATE_REL))

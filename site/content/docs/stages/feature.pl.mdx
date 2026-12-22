@@ -127,7 +127,8 @@ AQUA zadaje co najmniej 3 pytania oparte na researchu. Dotyczą na przykład:
 - podejścia, jeśli research znalazł dwa sensowne,
 - każdej proponowanej paczki albo skilla: bierzesz ją, czy obywasz się bez niej,
 - akceptacji: po czym poznasz, że działa,
-- wdrożenia: feature flag, kolejność migracji, zgodność wsteczna.
+- wdrożenia: feature flag, kolejność migracji, zgodność wsteczna,
+- tego, czy chcesz [przeglądu architektury](#przegląd-architektury) dla tej funkcji.
 
 ### 3.3 Tracker: otwarcie
 
@@ -146,6 +147,19 @@ AQUA przechodzi pełny przepływ Spec Kit i przy dużej funkcji nie pomija żadn
 7. `speckit-analyze` rusza, zanim powstanie jakikolwiek kod. To, co znajdzie, poprawia się w specyfikacji, planie albo zadaniach, a nie później w kodzie.
 
 Przed implementacją AQUA pokazuje ci podsumowanie planu i listę zadań i zapisuje, że to zrobiła.
+
+#### Przegląd architektury
+
+Ten krok jest opcjonalny i przeznaczony dla osób, które programują. Jeśli go wybierzesz, AQUA zatrzymuje się przed `speckit-plan` i daje ci ustalić projekt:
+
+1. Architekt przygotowuje dwa albo trzy warianty, które naprawdę się różnią. Każdy ma diagram, mocne strony, koszt i główne ryzyko. Trafiają do `alternatives.md` w folderze specyfikacji.
+2. W przeglądarce otwiera się strona z wariantami obok siebie. Wybierasz jeden albo je łączysz.
+3. Poprawiasz projekt zwykłymi słowami, na przykład „usuń kolejkę, niech zamówienia wołają płatności bezpośrednio”. AQUA zmienia diagram, mówi, co się zmieniło, i pokazuje go jeszcze raz.
+4. Zatwierdzasz, uruchamiając polecenie, które poda ci AQUA, z `!` na początku. Agent nie może zrobić tego za ciebie.
+
+Zatwierdzony projekt leży w `architecture.md` obok specyfikacji, a plan się go trzyma. Zgoda dotyczy dokładnie tej wersji: jeśli plik się później zmieni, wtyczka wstrzymuje kod funkcji, dopóki nie zatwierdzisz go ponownie. Po takim przeglądzie AQUA czeka też na twoje „tak” dla planu.
+
+Możesz wybrać „zawsze” albo „nigdy” i AQUA przestanie pytać. Jeśli powiesz, że nie programujesz, w ogóle nie zaproponuje tego kroku i sama ustali projekt. Diagramy rysuje w twojej przeglądarce biblioteka Mermaid pobierana z CDN. Twój projekt nie jest nigdzie wysyłany.
 
 ### 3.5 Tracker: zadania
 
