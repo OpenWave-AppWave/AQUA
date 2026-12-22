@@ -82,6 +82,7 @@ flowchart TD
 | 7 | 5 | `aqua-finalize` | AQUA writes CLAUDE.md, AGENTS.md, the README and a decision record from what was built. In an adapted project it updates only `.aqua/AQUA.md` unless you ask. | as needed |
 | + | + | `aqua-tracker` | Optional. Syncs large features with Jira or Trello. | as needed |
 | + | + | `aqua-figma` | Optional. Reads a Figma design, never writes to it, and builds and checks screens against it. Paste a Figma link into `/aqua` to start. | as needed |
+| + | + | `aqua-dashboard` | Optional. A local page on 127.0.0.1: specs, the chosen stack, stages and agents, and Claude Code runs from the browser. Start it with `/aqua-dashboard`. | none |
 
 If you don't write code, say so. AQUA then asks only what you know from your
 own work and makes the developer choices itself, telling you each one in a
@@ -251,6 +252,7 @@ plugins/aqua/          the plugin: only this folder goes into the plugin cache
     aqua-finalize/     stage 7
     aqua-tracker/      Jira and Trello extension
     aqua-figma/        Figma extension, read only
+    aqua-dashboard/    local dashboard (specs, stack, agents, Claude Code)
   evals/               cases for `claude plugin eval`
 site/                  documentation site, not part of the plugin
 ```
