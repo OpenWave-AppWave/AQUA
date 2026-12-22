@@ -37,7 +37,8 @@ Optional. AQUA works fully without it.
    and Agents hold the rest. Designs are approved with a button. Never call the
    server's API yourself: approving is the user's, and the guard refuses it. Runs from the
    page are `claude -p` in the project, with the permission mode the user
-   picks there (`acceptEdits` by default), "New session" starts a fresh one, and
+   picks there (`acceptEdits` by default; `auto` runs commands without asking and
+   still asks the user's decisions), "New session" starts a fresh one, and
    sending continues the session on screen. "Sessions" lists the
    folder's Claude Code conversations, each once, those started here included (from `~/.claude/projects/`); opening one
    shows it, and the next message continues it. A chat still running elsewhere

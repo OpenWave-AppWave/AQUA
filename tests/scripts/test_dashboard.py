@@ -25,7 +25,7 @@ SID = "22222222-2222-2222-2222-222222222222"
 STUB = """#!/bin/sh
 read -r first
 echo '{"type":"system","subtype":"init","session_id":"00000000-0000-0000-0000-000000000001"}'
-echo '{"type":"control_request","request_id":"r1","request":{"subtype":"can_use_tool","tool_name":"AskUserQuestion","input":{"questions":[{"question":"Color?","options":[{"label":"Red"}]}]}}}'
+echo '{"type":"control_request","request_id":"r1","request":{"subtype":"can_use_tool","tool_name":"AskUserQuestion","permission_suggestions":[{"type":"addRules"}],"input":{"questions":[{"question":"Color?","options":[{"label":"Red"}]}]}}}'
 read -r reply
 printf '%s\\n' "{\\"type\\":\\"result\\",\\"args\\":\\"$*\\",\\"first\\":$first,\\"reply\\":$reply}"
 """
@@ -402,6 +402,19 @@ class Dashboard(unittest.TestCase):
     def test_page_checks_the_diagram_library(self):
         page = self.call("/", token=False)[1]
         self.assertRegex(page, r'src="/mermaid.js" integrity="sha384-[^"]+"')
+
+    def test_always_allow_sends_claudes_own_rule(self):
+        def reply(**more):
+            rid = json.loads(self.call("/api/run", {"path": self.dir, "prompt": "x"})[1])["id"]
+            for _ in range(50):
+                if [r for r in json.loads(self.call("/api/runs")[1]) if r["id"] == rid][0]["waiting"]:
+                    break
+                time.sleep(0.1)
+            self.call("/api/answer", dict({"id": rid, "request_id": "r1", "behavior": "allow"}, **more))
+            stream = self.call("/api/stream?id=" + rid)[1]
+            return json.loads(re.findall(r'^data: (\{"type":"result".*\})$', stream, re.M)[-1])["reply"]["response"]["response"]
+        self.assertNotIn("updatedPermissions", reply())
+        self.assertEqual(reply(always=True, permission_suggestions=["mine"])["updatedPermissions"], [{"type": "addRules"}])
 
     def test_runs_use_this_copy_of_the_plugin(self):
         rid = json.loads(self.call("/api/run", {"path": self.dir, "prompt": "x"})[1])["id"]

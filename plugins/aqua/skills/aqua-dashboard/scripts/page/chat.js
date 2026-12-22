@@ -110,13 +110,19 @@ function toolBody(name, input) {
   return `<pre>${esc(JSON.stringify(input, null, 2).slice(0, 1500))}</pre>`;
 }
 
+// What "Always allow" would allow, in words.
+function rulesOf(list) {
+  return (Array.isArray(list) ? list : []).map(s => s.rules ? s.rules.map(r => r.toolName + (r.ruleContent ? `(${r.ruleContent})` : '')).join(', ')
+    : s.directories ? 'folder ' + s.directories.join(', ') : s.mode ? 'mode ' + s.mode : '').filter(Boolean).join('; ');
+}
+
 // A permission request or a question from a run started here: answered on the page.
 function approval(ev) {
-  const r = ev.request, ask = r.tool_name === 'AskUserQuestion', d = document.createElement('div');
+  const r = ev.request, ask = r.tool_name === 'AskUserQuestion', always = rulesOf(r.permission_suggestions), d = document.createElement('div');
   d.className = 'ev approval'; d.id = 'req-' + ev.request_id; d.dataset.req = ev.request_id;
   d.innerHTML = (ask ? '<div class="head">Claude asks</div>' + questions((r.input || {}).questions || [], ev.request_id)
       : `<div class="head">Allow <code>${esc(r.display_name || r.tool_name)}</code>?</div>${r.description ? `<div class="muted">${esc(r.description)}</div>` : ''}${toolBody(r.tool_name, r.input)}`)
-    + `<div class="row actions">${ask ? '<button class="primary sm" data-answer="ask">Answer</button>' : '<button class="primary sm" data-answer="allow">Allow</button>'}
+    + `<div class="row actions">${ask ? '<button class="primary sm" data-answer="ask">Answer</button>' : '<button class="primary sm" data-answer="allow">Allow</button>' + (always ? `<button class="sm" data-answer="always" title="${esc(always)}">Always allow</button>` : '')}
       <input class="why" placeholder="${ask ? 'Or tell Claude something else' : 'Why not, or what to do instead (optional)'}"><button class="danger sm" data-answer="deny">${ask ? 'Skip' : 'Deny'}</button></div>`;
   $('out').appendChild(d);
   $('out').scrollTop = $('out').scrollHeight;
@@ -250,12 +256,11 @@ function watch(run, keep) {
   runs();
 }
 
-// Model and effort stay chosen for the next visit. The permission mode does not:
-// what Claude may do without asking is decided anew each time.
+// These stay chosen for the next visit, but never the mode without any checks.
 const choices = () => ({mode: $('mode').value, model: $('model').value, effort: $('effort').value});
-for (const id of ['model', 'effort']) {
-  $(id).value = localStorage['aqua-' + id] || '';
-  $(id).onchange = () => { localStorage['aqua-' + id] = $(id).value; };
+for (const [id, first] of [['mode', 'acceptEdits'], ['model', ''], ['effort', '']]) {
+  $(id).value = localStorage['aqua-' + id] || first;
+  $(id).onchange = () => { if ($(id).value !== 'bypassPermissions') localStorage['aqua-' + id] = $(id).value; };
 }
 
 async function send(prompt, opts = {}) {

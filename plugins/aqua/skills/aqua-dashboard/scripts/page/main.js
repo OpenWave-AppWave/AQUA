@@ -31,6 +31,7 @@ document.addEventListener('click', async e => {
     if (d.answer === 'deny') Object.assign(body, {behavior: 'deny', message: card.querySelector('.why').value.trim()});
     else {
       body.behavior = 'allow';
+      if (d.answer === 'always') body.always = true;
       if (d.answer === 'ask') {
         body.answers = {};
         for (const fs of card.querySelectorAll('fieldset.q')) {

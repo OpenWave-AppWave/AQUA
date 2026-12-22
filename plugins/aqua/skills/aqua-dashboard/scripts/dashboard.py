@@ -538,6 +538,9 @@ def answer(body):
         if body.get("answers"):  # AskUserQuestion: question text -> the chosen label(s)
             given["answers"] = {str(k): str(v) for k, v in body["answers"].items()}
         reply = {"behavior": "allow", "updatedInput": given}
+        if body.get("always") and request.get("permission_suggestions"):
+            # Claude Code's own rule for "don't ask again", never one the page made up.
+            reply["updatedPermissions"] = request["permission_suggestions"]
     else:
         reply = {"behavior": "deny", "message": body.get("message") or "The user denied this in the AQUA dashboard."}
     # Recorded in the run's output, so a page that opens the run later sees it answered,
@@ -557,6 +560,12 @@ def public(run):
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
+
+    def handle_one_request(self):
+        try:
+            super().handle_one_request()
+        except (BrokenPipeError, ConnectionResetError):  # the page was reloaded or closed meanwhile
+            self.close_connection = True
 
     def guard(self, api=True):
         port = self.server.server_address[1]
