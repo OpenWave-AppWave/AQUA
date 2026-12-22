@@ -12,7 +12,7 @@ export default async function Layout({ params, children }: LayoutProps<'/[lang]/
       tree={source.getPageTree(lang)}
       {...options}
       // Source, language and theme sit in one row at the foot of the sidebar instead.
-      i18n={false}
+      slots={{ languageSelect: false }}
       themeSwitch={{ enabled: false }}
       sidebar={{ footer: <DocsSidebarFooter lang={lang} /> }}
     >
