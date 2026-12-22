@@ -269,6 +269,21 @@ class Map(unittest.TestCase):
         for command in ("{} view remind".format(MAP), "python3 roadmap.py approve x", "git commit -m 'fix: api/map/approve'", "grep -r api/map/approve src", "{} check".format(MAP)):
             self.assertEqual(self.bash(command)[0], 0, command)
 
+    def test_a_design_that_nothing_builds_is_named(self):
+        def preflight():
+            return subprocess.run([sys.executable, STATE, "--root", self.dir, "preflight"], capture_output=True, text=True).stdout
+        self.assertNotIn("ALERT queue", preflight())
+        self.planned(meta="")
+        self.assertEqual(self.run_map("unbuilt"), (0, "UNBUILT remind"))
+        self.assertIn("no feature in the queue builds remind", self.run_map("approve", "remind")[1])
+        self.assertRegex(preflight(), "ALERT queue: .*remind")
+        self.planned()  # names a feature that is not in the queue
+        self.assertIn("ALERT queue", preflight())
+        self.state([self.item()])
+        self.assertEqual(self.run_map("unbuilt"), (0, ""))
+        self.assertNotIn("next:", self.run_map("approve", "remind")[1])
+        self.assertNotIn("ALERT queue", preflight())
+
     def test_a_broken_design_cannot_be_approved(self):
         self.planned(tag="guess")
         self.assertIn("not ready", self.run_map("approve", "remind")[1])

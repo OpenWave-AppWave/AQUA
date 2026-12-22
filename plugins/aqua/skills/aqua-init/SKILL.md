@@ -135,5 +135,7 @@ If the user connected a host in stage 2 and allowed it, do a first deployment
 of the empty app and verify the live URL, so that deployment problems surface
 before there are features.
 
-Set `stages.init` to `done`, summarise what exists and how to run it, and
+As soon as the cold start has passed and the scaffold is committed, set
+`stages.init` to `done` and commit that. Do not leave it for after a question
+about the remote or a deployment. Then summarise what exists and how to run it, and
 continue to `aqua-toolkit`.

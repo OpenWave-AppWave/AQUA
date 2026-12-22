@@ -890,8 +890,8 @@ def cmd_trace(root, args):
 # ---- commands ----------------------------------------------------------
 
 def map_alert(root):
-    """Flows of the product map whose code changed outside AQUA. Never stops
-    preflight."""
+    """Flows of the product map whose code changed outside AQUA, and designs
+    that no feature builds. Never stops preflight."""
     if not os.path.isfile(os.path.join(root, "docs", "architecture", "system.md")):
         return
     script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "map.py")
@@ -900,6 +900,28 @@ def map_alert(root):
     if names:
         print("ALERT map: code of these flows changed in commits that did not update the product map: {}. "
               "`map.py behind` names the commits; offer to update the flows (map.md).".format(", ".join(names)))
+    r = run([sys.executable, "-B", script, "--root", root, "unbuilt"], root)
+    names = [x[8:] for x in (r.stdout if r else "").splitlines() if x.startswith("UNBUILT ")]
+    if names:
+        print("ALERT queue: no feature in the queue builds these designs of the product map: {}. Propose how to split "
+              "them into features and in which order, and queue them after the user's yes (aqua-map, Design, step 6). "
+              "Do not say that the queue is empty before that.".format(", ".join(names)))
+
+
+def stage_alert(state):
+    """Stages left pending although the work after them is there: `next` would
+    run them again."""
+    stages, commands = state.get("stages") or {}, state.get("commands") or {}
+    if state.get("adapt") or not isinstance(stages, dict):
+        return
+    begun = {"toolkit": bool((state.get("toolkit") or {}).get("packages")), "agents": bool(state.get("agents"))}
+    if stages.get("init") == "pending" and commands.get("unit") and any(begun.values()):
+        print("ALERT stage: init is pending, but the project is scaffolded and a later stage has begun. Check that the "
+              "cold start passed (aqua-init, section 3), finish what is missing, and set stages.init to done. Do not "
+              "scaffold again.")
+    if stages.get("toolkit") == "pending" and begun["agents"]:
+        print("ALERT stage: toolkit is pending, but the project has its agents. Finish what is open in it and set "
+              "stages.toolkit to done.")
 
 
 def cmd_preflight(root):
@@ -951,6 +973,7 @@ def cmd_preflight(root):
               "forUser`). Remind the user. An adapt is not done while one is open.".format(len(local["forUser"])))
     if state is not None:
         map_alert(root)
+        stage_alert(state)
     running = plugin_version()
     seen = (local.get("plugin") or {}).get("version")
     if running and seen and version_tuple(running) < version_tuple(seen):

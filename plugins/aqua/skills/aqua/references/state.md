@@ -331,6 +331,11 @@ Lines that start with `ASK` or `ALERT` come before everything else:
 - `ALERT map`: the code of a flow changed in commits that did not update the
   product map. Name the flows and offer the update (`map.md`). It never
   blocks work.
+- `ALERT queue`: designs of the product map that no queue item builds. Propose
+  the features and their order, and queue them after a yes, so the approved
+  work is not lost. A user who only sketches may say "later".
+- `ALERT stage`: a stage is `pending` although later work exists. Confirm what
+  it still needs, finish that, and set it to `done`, or `next` repeats it.
 - `ALERT forUser`: the local store's `forUser` still holds steps only the
   user can take. Remind them on every preflight. `aqua-adapt` is not done
   while one is open.

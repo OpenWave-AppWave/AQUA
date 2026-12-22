@@ -30,7 +30,7 @@ and settle its `ASK` and `ALERT` lines with the user before routing, as
 `state.md` describes. With `status`, only report them. `ALERT copies` means
 the project was set up by hand from copies of AQUA's skills: route to
 `aqua-adapt`, which takes it over, whatever the state file says. For
-`ALERT legacy`, `ALERT map`, `ALERT forUser`, `ALERT schema` and `ALERT version`, tell the
+`ALERT legacy`, `ALERT map`, `ALERT queue`, `ALERT stage`, `ALERT forUser`, `ALERT schema` and `ALERT version`, tell the
 user in a line or two what each means and what you suggest, as `state.md`
 describes, then carry on with their request.
 
@@ -101,7 +101,9 @@ to the user, number stages along their own path; state keys are stage names.
      a stage revises its decisions, it does not wipe later stages).
    - `next` or no argument: run the first of stages 1 to 5 whose status is
      `pending`. Stages that are `done` or `skipped` are passed over. When none
-     is pending, go to `aqua-feature`.
+     is pending, go to `aqua-feature`. When the queue is empty and preflight
+     printed `ALERT queue`, settle that with the user first: the designs are the
+     next work.
    - a figma.com link, or `figma`: run `aqua-figma` with it.
    - `map`, or a request to map a process or draw the architecture: run
      `aqua-map` with the rest of the argument.

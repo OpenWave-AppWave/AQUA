@@ -53,9 +53,12 @@ a flow that exists.
    them correct the list. What the source does not say is a question, never a
    guess.
 2. **Ask** what decides the shape, by the protocol's rules: who starts it, what
-   can go wrong, which data is personal, what already exists outside, what is
+   can go wrong, which data is personal, who may see it and how they
+   sign in, what already exists outside, what is
    out of the first version. With a user who is not technical, ask only about
    the process, the screens and the rules.
+   Signing in is a flow of its own when the product holds anyone's data: when
+   other flows speak of "the signed-in user" and none says how they got in, say so.
 3. **Draw.** Write each flow as `map.md` says: `planned` for a new one,
    `changing` for one that is live. Update `system.md` when a part, store or
    outside system is new, or write it first. When the parts can reasonably
@@ -73,7 +76,8 @@ a flow that exists.
    side.
 5. **Correct.** Apply each change the user asks for in plain words, say what it
    changed and what follows from it in other flows, and show it again.
-6. **Queue.** When they are happy, propose how the flows split into features, in
+6. **Queue.** Never skip this: a design that no feature names is never built.
+   When they are happy, propose how the flows split into features, in
    order, each one usable when it lands. After a yes, add them to
    `features.queue` with id, title and size, and put the ids in `feature:` of
    the flows they build.
@@ -81,7 +85,9 @@ a flow that exists.
    item, then give them the full command to run:
    `! python3 <path>/map.py approve <names>`. Say they can `drop` it instead.
    In the dashboard they click Approve on each flow, so give no command.
-8. Commit the map and the state file (not before `git init`), and say that
+   Do not give the approval command before step 6 is done.
+8. `map.py unbuilt` must print nothing, unless the user said to leave a flow for
+   later. Commit the map and the state file (not before `git init`), and say that
    `/aqua next` builds the first item.
 
 Write no product code here.

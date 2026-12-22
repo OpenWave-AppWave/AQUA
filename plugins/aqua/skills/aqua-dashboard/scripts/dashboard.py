@@ -206,7 +206,7 @@ def work(path):
     root, branch, item, base = in_progress(path)
     docs, local = product_map.docs(root), product_map.aqua.load_local(root)[1]
     if product_map.aqua.git(root, "rev-parse", "HEAD") is None:
-        return {"path": project_dir(path), "branch": branch, "item": None, "scope": [], "waiting": [], "files": []}
+        return {"path": project_dir(path), "branch": branch, "item": None, "queue": [], "unbuilt": product_map.unbuilt(root), "scope": [], "waiting": [], "files": []}
     waiting, scope, shown = [], [], None
     if item:
         item_id, entries = str(item.get("id")), local.get(product_map.KEY)
@@ -235,7 +235,10 @@ def work(path):
                       # Code of another process while this feature is about its own.
                       "outside": bool(code and scope and [n for n in covers if n != "system"] and not set(covers) & set(scope)),
                       "unmapped": bool(code and docs and letter == "A" and not covers)})
-    return {"path": project_dir(path), "branch": branch, "item": shown, "scope": scope, "waiting": waiting, "files": files}
+    queue = ((product_map.aqua.load_state(root)[1] or {}).get("features") or {}).get("queue")
+    queue = [{"id": i.get("id"), "title": i.get("title") or i.get("id"), "size": i.get("size")}
+             for i in queue if isinstance(i, dict)] if isinstance(queue, list) else []
+    return {"queue": queue, "unbuilt": product_map.unbuilt(root), "path": project_dir(path), "branch": branch, "item": shown, "scope": scope, "waiting": waiting, "files": files}
 
 
 def diff(path, name):

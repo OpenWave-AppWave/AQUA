@@ -18,6 +18,7 @@ For the agent:
                     did not. --unmapped: why new files belong to no flow.
   behind            Flows whose code changed in commits that did not go
                     through settle.
+  unbuilt           Planned and changing flows that no item in the queue builds.
   open ID NAME...   Ask for the user's approval of these files before the
                     code of queue item ID. NAME is a flow or "system".
   view [NAME...] [--base REV]
@@ -432,6 +433,15 @@ def behind(root):
     return out
 
 
+def unbuilt(root):
+    """Names of the flows on their way that no feature in the queue names:
+    designs that would never be built."""
+    queue = ((aqua.load_state(root)[1] or {}).get("features") or {}).get("queue")
+    queued = {str(i.get("id")) for i in queue if isinstance(i, dict)} if isinstance(queue, list) else set()
+    return [d.name for d in docs(root).values()
+            if d.kind == "flow" and d.status in ("planned", "changing") and not queued & set(d.features)]
+
+
 # ---- approval ----------------------------------------------------------
 
 def approval(root, items, doc):
@@ -490,6 +500,10 @@ def cmd_decide(root, word, names):
             raise Problem("{} is not ready to approve: {}".format(doc.rel, "; ".join(bad[:5])))
         items.setdefault(doc.name, {}).update(approved=doc.digest(), date=datetime.date.today().isoformat())
         print("approved: {}. A later change to the design needs a new approval.".format(doc.name))
+    left = [n for n in unbuilt(root) if n in names] if word == "approve" else []
+    if left:
+        print("next: no feature in the queue builds {} yet. Propose how to split them into features, and queue them "
+              "after the user's yes (aqua-map, Design, step 6).".format(", ".join(left)))
     aqua.save_local(root, path, local)
 
 
@@ -563,6 +577,9 @@ def main(argv):
         elif cmd == "behind" and not args:
             for name, late in behind(root).items():
                 print("BEHIND {}: {}".format(name, "; ".join(late[:5])))
+        elif cmd == "unbuilt" and not args:
+            for name in unbuilt(root):
+                print("UNBUILT {}".format(name))
         elif cmd == "open" and len(args) > 1:
             cmd_open(root, args[0], args[1:])
         elif cmd in ("approve", "drop") and args:
