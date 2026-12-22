@@ -262,12 +262,16 @@ def approve_architecture(body):
         raise ValueError((r.stderr or r.stdout).strip() or "could not approve")
 
 
+def installed_plugin():
+    """Whether this is a plugin Claude Code installed, not a clone."""
+    config = os.path.realpath(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude"))
+    return PLUGIN.startswith(os.path.join(config, "plugins") + os.sep)
+
+
 def plugin_args():
     """A run uses the AQUA this dashboard belongs to. An installed plugin is
     loaded anyway; a copy started with --plugin-dir is not."""
-    config = os.path.realpath(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude"))
-    if not os.path.isfile(os.path.join(PLUGIN, ".claude-plugin", "plugin.json")) \
-            or PLUGIN.startswith(os.path.join(config, "plugins") + os.sep):
+    if installed_plugin() or not os.path.isfile(os.path.join(PLUGIN, ".claude-plugin", "plugin.json")):
         return []
     return ["--plugin-dir", PLUGIN]
 
@@ -586,8 +590,30 @@ class Handler(BaseHTTPRequestHandler):
             pass
 
 
+# What `aqua` is for an installed plugin. Claude Code keeps each version in a
+# folder of its own, so a link would stay on the old one after an update.
+LAUNCHER = """#!/usr/bin/env python3
+# AQUA dashboard launcher: starts the newest installed version of the plugin.
+import os, re, sys
+versions = {versions!r}
+script = os.path.join({inside!r})
+found = [d for d in (os.listdir(versions) if os.path.isdir(versions) else []) if os.path.isfile(os.path.join(versions, d, script))]
+if not found:
+    sys.exit("The AQUA plugin is not installed any more. Install it in Claude Code, or delete " + os.path.abspath(__file__))
+newest = max(found, key=lambda d: ([int(n) for n in re.findall("[0-9]+", d)][:3], os.path.getmtime(os.path.join(versions, d))))
+os.execv(sys.executable, [sys.executable, os.path.join(versions, newest, script)] + sys.argv[1:])
+"""
+
+
+def is_ours(path):
+    if os.path.islink(path):
+        return os.path.basename(os.path.realpath(path)) == "dashboard.py"
+    return "AQUA dashboard launcher" in (read(path) or "")[:200]
+
+
 def install():
-    """Link this file as `aqua` in a folder the shell already looks in. Never
+    """Make the command `aqua` in a folder the shell already looks in: a link
+    to this file in a clone, a launcher for an installed plugin. Never
     replaces a command of that name that is not this dashboard."""
     me, home = os.path.realpath(__file__), os.path.expanduser("~")
     on_path = [os.path.normpath(p) for p in os.environ.get("PATH", "").split(os.pathsep) if p]
@@ -595,15 +621,19 @@ def install():
     folder = next((d for d in known if d in on_path and os.path.isdir(d) and os.access(d, os.W_OK)), known[0])
     link, other = os.path.join(folder, "aqua"), shutil.which("aqua")
     for path in (other, link):
-        if path and os.path.lexists(path) and not (os.path.islink(path) and
-                                                   os.path.basename(os.path.realpath(path)) == "dashboard.py"):
+        if path and os.path.lexists(path) and not is_ours(path):
             print("There is already another `aqua` command at {}. Nothing was changed.".format(path), file=sys.stderr)
             return 1
     os.makedirs(folder, exist_ok=True)
     if os.path.lexists(link):
         os.unlink(link)
-    os.symlink(me, link)
-    print("Installed: {} -> {}".format(link, me))
+    if installed_plugin():
+        with open(link, "w", encoding="utf-8") as f:
+            f.write(LAUNCHER.format(versions=os.path.dirname(PLUGIN), inside=os.path.relpath(me, PLUGIN)))
+        os.chmod(link, 0o755)
+    else:
+        os.symlink(me, link)
+    print("Installed: {}".format(link))
     if folder not in on_path:
         print("Your shell does not look in {} yet. Run this once, then open a new terminal:\n"
               "  echo 'export PATH=\"$HOME/.local/bin:$PATH\"' >> ~/.zshrc".format(folder))

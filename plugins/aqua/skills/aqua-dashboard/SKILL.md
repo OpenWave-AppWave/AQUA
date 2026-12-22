@@ -9,7 +9,7 @@ description: >
   project from the browser and streams the output, and can create a new
   project with /aqua. Use when the user asks for the AQUA dashboard, a UI, a
   preview of the map, specs or stack, or to control agents from a browser.
-argument-hint: "[project folder] [--port N]"
+argument-hint: "[project folder] [--port N] | install"
 allowed-tools:
   - Bash("${CLAUDE_SKILL_DIR}/scripts/dashboard.py" *)
 ---
@@ -47,9 +47,11 @@ Optional. AQUA works fully without it.
    from the page appear in it with buttons (allow or deny, the answer
    options), so a project can be built from the page. A chat running in VS Code
    or the terminal shows its questions, but the user answers them there.
-4. When the user wants to start it themselves, `dashboard.py --install` links it
-   as the command `aqua`, so `aqua .` opens the current folder. It changes
-   their PATH folder: run it only after a yes.
+4. With the argument `install`, run only
+   `"${CLAUDE_SKILL_DIR}/scripts/dashboard.py" --install` and pass on what it
+   prints. It makes the command `aqua`, so `aqua .` in a terminal opens the
+   current folder, also after the plugin is updated. When the user asks for
+   the dashboard and `command -v aqua` finds nothing, mention it in one line.
 5. Stop the server when the user asks, by its task id. Stopping it stops the
    runs it started.
 

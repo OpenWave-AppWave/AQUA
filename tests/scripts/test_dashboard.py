@@ -5,6 +5,7 @@ and Host guard, reading a project, agent files, and a run streamed from a stub
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -320,6 +321,32 @@ class Dashboard(unittest.TestCase):
             os.chmod(link, 0o755)
             self.assertEqual(install().returncode, 1)  # someone else's aqua stays
             self.assertFalse(os.path.islink(link))
+
+    def test_install_from_an_installed_plugin_follows_updates(self):
+        with tempfile.TemporaryDirectory() as home:
+            home = os.path.realpath(home)
+            versions = os.path.join(home, ".claude", "plugins", "cache", "aqua", "aqua")
+            inside = os.path.join("skills", "aqua-dashboard", "scripts", "dashboard.py")
+            env = dict(os.environ, HOME=home, PATH=os.path.join(home, ".local", "bin") + ":/usr/bin:/bin")
+            env.pop("CLAUDE_CONFIG_DIR", None)
+            shutil.copytree(os.path.join(ROOT, "plugins", "aqua"), os.path.join(versions, "0.9.0"),
+                            ignore=shutil.ignore_patterns("evals"))
+            for _ in range(2):  # a second install replaces the first
+                r = subprocess.run([sys.executable, os.path.join(versions, "0.9.0", inside), "--install"],
+                                   capture_output=True, text=True, env=env)
+                self.assertEqual(r.returncode, 0, r.stderr)
+
+            def start():
+                return subprocess.run([sys.executable, os.path.join(home, ".local", "bin", "aqua"), "--help"],
+                                      capture_output=True, text=True, env=env)
+            self.assertIn("--install", start().stdout)
+            newer = os.path.join(versions, "0.10.0", inside)
+            os.makedirs(os.path.dirname(newer))
+            with open(newer, "w") as f:
+                f.write("print('the new version')\n")
+            self.assertIn("the new version", start().stdout)
+            shutil.rmtree(versions)
+            self.assertIn("not installed any more", start().stderr)
 
     def test_a_taken_port_is_no_problem(self):
         procs = [subprocess.Popen([sys.executable, "-B", SCRIPT, self.dir, "--no-open"], stdout=subprocess.PIPE, text=True)
