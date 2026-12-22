@@ -81,6 +81,9 @@ to the user, number stages along their own path; state keys are stage names.
      names are not. With
      `status`, only say that AQUA is not set up here and that `/aqua`
      adapts the project.
+   - With the argument `map` in a folder without code, run `aqua-map` with
+     the rest of the argument: the project starts from its map, and discover
+     comes after it.
    - Otherwise start `aqua-discover`, passing along any idea given in the
      arguments.
 3. **State file exists.** If `stages.adapt` is set and not `done`, continue

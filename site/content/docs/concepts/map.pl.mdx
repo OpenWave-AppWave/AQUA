@@ -26,6 +26,8 @@ Mapa mówi, jak jest albo jak ma być po waszych ustaleniach. Specyfikacja [Spec
 
 AQUA wypisuje znalezione procesy, pyta o to, czego brakuje, i rysuje flow. Poprawiasz je zwykłymi słowami. Potem AQUA dzieli je na funkcje i dodaje do kolejki. Jeśli programujesz, zatwierdzasz projekt poleceniem, którego agent nie może uruchomić, a kod tych funkcji na to czeka.
 
+Działa to też w pustym folderze. Projekt zaczyna się wtedy od mapy: ustalasz z klientem procesy, ekrany i dane, a `/aqua next` dobiera do nich technologię, przygotowuje projekt i buduje kolejkę.
+
 ## W dashboardzie
 
 `/aqua-dashboard` otwiera lokalną stronę z zakładką Map. Jest na niej system i lista procesów ze statusem. Przy każdym możesz:
@@ -35,6 +37,8 @@ AQUA wypisuje znalezione procesy, pyta o to, czego brakuje, i rysuje flow. Popra
 - napisać zwykłymi słowami, co zmienić, i zobaczyć nowy diagram,
 - samodzielnie edytować tekst z podglądem na żywo,
 - zatwierdzić projekt przyciskiem, którego agent nie może użyć za ciebie.
+
+W zakładce Work ta sama mapa jest obok czatu z Claude Code. Podczas budowy funkcji zaznacza kroki, których kod się zmienił, pokazuje etapy funkcji, specyfikację i zmiany w kodzie, a gdy zmieniony plik należy do innego procesu, ostrzega o tym.
 
 ## Rysowanie z kodu
 

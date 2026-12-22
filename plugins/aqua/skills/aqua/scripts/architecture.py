@@ -37,6 +37,7 @@ import importlib.util
 import os
 import re
 import sys
+import tempfile
 
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -256,13 +257,22 @@ def report(files):
     return 1 if found else 0
 
 
+def page_folder(local_path):
+    """Next to the local store in git's folder. Before `git init` that is the
+    project itself, where a page would end up committed: use the temp folder."""
+    folder = os.path.dirname(local_path)
+    if os.path.basename(folder) == ".aqua":
+        folder = tempfile.mkdtemp(prefix="aqua-")
+    return os.path.join(folder, "architecture")
+
+
 def cmd_view(aqua, root, item_id):
     lpath, local = aqua.load_local(root)
     folder = os.path.join(root, entry_of(aqua, local, item_id)["spec"])
     design, options = read_text(os.path.join(folder, DESIGN)), read_text(os.path.join(folder, OPTIONS))
     if design is None and options is None:
         raise aqua.StateError("neither {} nor {} exists yet".format(DESIGN, OPTIONS))
-    out = os.path.join(os.path.dirname(lpath), "architecture",
+    out = os.path.join(page_folder(lpath),
                        re.sub(r"[^A-Za-z0-9_-]", "-", item_id) + ".html")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w", encoding="utf-8") as f:

@@ -37,7 +37,9 @@ reason. Set `stack.status` to `final`.
 ## 2. Initialise the repository
 
 Work in the project directory. If it already contains files, list them and
-ask before touching anything.
+ask before touching anything. `.aqua/` and `docs/architecture/` are AQUA's own, from
+a project that started from its map: keep them, and generate the scaffold
+around them.
 
 1. `git init` with the default branch from the state file. Write `.gitignore`
    first, including every env file, before any other file exists. When
@@ -66,7 +68,8 @@ ask before touching anything.
    framework's own entry zone stays as generated), create the zones as
    folders with one README line each, and one feature folder with an entry
    file for each capability recorded in discover's "Main capabilities"
-   decision. Write `.aqua/structure.json` in `warn` mode and check it with
+   decision. With a product map, put the zones shared by all flows under
+   `code:` in the front matter of `system.md`. Write `.aqua/structure.json` in `warn` mode and check it with
    `structure-check.py manifest`. Run `structure-guard.py install` and
    commit the files it writes. For the stack's boundary tool, look up its
    current release and maintenance, pin an exact version, add it, generate

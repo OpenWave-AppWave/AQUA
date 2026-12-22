@@ -27,15 +27,17 @@ Optional. AQUA works fully without it.
    that URL. The URL carries a token, and every call without it is refused.
    Never write it to a file, a commit or a tracker. If the port is taken,
    start it again with another `--port`.
-3. Tell the user in two lines what the tabs do: Overview (project, stack,
-   stages, features, decisions), Map, Specs, Agents, Claude Code. Map shows the
-   system and each process with its diagrams, and before and after for a design
-   that changes. The user changes a flow in plain words, which starts
-   `/aqua map`, or edits its text with a live preview, and approves a design
-   with a button. Never call the server's API yourself: approving is the
-   user's, and the guard refuses it. Runs from the
+3. Tell the user in two lines what the tabs do. **Work** is the chat with Claude
+   Code, and beside it the feature being built: its steps, what waits for the
+   user's approval, the flows it is about with the changed steps outlined, its
+   spec, and every changed file with its diff and a warning when one belongs to
+   another process. **Map** shows the system and each process, with before and
+   after for a design that changes; the user changes a flow in plain words or
+   edits its text. Overview (project, stack, stages, features, decisions), Specs
+   and Agents hold the rest. Designs are approved with a button. Never call the
+   server's API yourself: approving is the user's, and the guard refuses it. Runs from the
    page are `claude -p` in the project, with the permission mode the user
-   picks there (`acceptEdits` by default), "New run" starts a fresh session, and
+   picks there (`acceptEdits` by default), "New session" starts a fresh one, and
    sending while a run is selected continues that run's session. "Chats" lists the
    folder's Claude Code conversations (from `~/.claude/projects/`); opening one
    shows it, and the next message continues it. A chat still running elsewhere

@@ -26,6 +26,8 @@ The map says how things are, or how you agreed they will be. A [Spec Kit](/docs/
 
 AQUA lists the processes it found, asks what is missing, and draws the flows. You correct them in plain words. Then it splits them into features and adds them to the queue. If you write code, you approve the design with a command that the agent cannot run, and the features' code waits for it.
 
+This also works in an empty folder. The project then starts from its map: you settle the processes, screens and data with the client, and `/aqua next` picks the technology for that design, sets the project up and builds the queue.
+
 ## In the dashboard
 
 `/aqua-dashboard` opens a local page with a Map tab. It lists the system and every process with its status. For each one you can:
@@ -35,6 +37,8 @@ AQUA lists the processes it found, asks what is missing, and draws the flows. Yo
 - say in plain words what should change, and watch the diagram update
 - edit the text yourself with a live preview
 - approve the design with a button, which the agent cannot use for you
+
+The Work tab puts the same map beside the chat with Claude Code. While a feature is built, it outlines the steps whose code changed, shows the feature's steps, spec and diffs, and warns when a changed file belongs to another process.
 
 ## Draw it from the code
 

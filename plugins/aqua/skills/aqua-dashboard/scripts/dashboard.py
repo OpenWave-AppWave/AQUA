@@ -30,11 +30,13 @@ from urllib.parse import parse_qs, urlparse
 sys.dont_write_bytecode = True
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+PAGE = os.path.join(HERE, "page")
 PLUGIN = os.path.realpath(os.path.join(HERE, "..", "..", ".."))
 MAP_SCRIPT = os.path.join(PLUGIN, "skills", "aqua", "scripts", "map.py")
 spec = importlib.util.spec_from_file_location("aqua_map", MAP_SCRIPT)
 product_map = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(product_map)
+architecture = product_map.load("aqua_architecture", "architecture.py")
 TOKEN = secrets.token_urlsafe(24)
 MODES = {"plan", "manual", "acceptEdits", "auto", "dontAsk", "bypassPermissions"}
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
@@ -160,6 +162,100 @@ def approve_map(body):
     root, doc = map_doc(body)
     r = subprocess.run([sys.executable, "-B", MAP_SCRIPT, "--root", root, "approve", doc.name], capture_output=True,
                        text=True, timeout=120)
+    if r.returncode:
+        raise ValueError((r.stderr or r.stdout).strip() or "could not approve")
+
+
+# ---- the work in progress: the feature, its scope and its changes --------
+
+def in_progress(path):
+    """(root, the state, the queue item built on the current branch or None,
+    the commit its changes count from)."""
+    root = product_map.aqua.find_root(project_dir(path))
+    git = product_map.aqua.git
+    state = product_map.aqua.load_state(root)[1] or {}
+    branch = git(root, "rev-parse", "--abbrev-ref", "HEAD") or ""
+    queue = (state.get("features") or {}).get("queue")
+    item = next((i for i in queue if isinstance(i, dict) and branch and i.get("branch") == branch), None) \
+        if isinstance(queue, list) else None
+    base = item.get("base") if item else None
+    default = (state.get("git") or {}).get("defaultBranch") or "main"
+    if not base and branch != default:
+        base = git(root, "merge-base", default, "HEAD")
+    if not base or git(root, "rev-parse", "--verify", "--quiet", "{}^{{commit}}".format(base)) is None:
+        base = "HEAD"
+    return root, branch, item, base
+
+
+def lines_changed(root, base):
+    """{path: (added, removed)}, None for a binary file."""
+    out = {}
+    for row in product_map.git_lines(root, "diff", "--numstat", "--no-renames", "-z", base, "--") or []:
+        added, removed, name = row.split("\t", 2)
+        out[name] = (None, None) if added == "-" else (int(added), int(removed))
+    return out
+
+
+def work(path):
+    """What is being built: the feature with its steps, what waits for the
+    user, the flows it is about, and every file changed so far."""
+    root, branch, item, base = in_progress(path)
+    docs, local = product_map.docs(root), product_map.aqua.load_local(root)[1]
+    if product_map.aqua.git(root, "rev-parse", "HEAD") is None:
+        return {"path": project_dir(path), "branch": branch, "item": None, "scope": [], "waiting": [], "files": []}
+    waiting, scope, shown = [], [], None
+    if item:
+        item_id, entries = str(item.get("id")), local.get(product_map.KEY)
+        opened = [n for n, e in (entries or {}).items() if isinstance(e, dict) and item_id in (e.get("features") or [])]
+        scope = [n for n, d in docs.items() if n != "system" and (item_id in d.features or n in opened)]
+        waiting = [{"kind": "map", "name": n, "title": docs[n].title if n in docs else n}
+                   for n, _ in product_map.waiting(root, local, item_id)]
+        review = architecture.status_of(root, local, item_id)
+        if review in ("open", "changed"):
+            entry = local[architecture.KEY][item_id]
+            text = read(os.path.join(root, entry["spec"], architecture.DESIGN))
+            waiting.append({"kind": "architecture", "name": entry["spec"], "title": architecture.DESIGN,
+                            "hash": text_hash(text), "ready": text is not None})
+        shown = {k: item.get(k) for k in ("id", "title", "size", "weight", "spec")}
+        shown["steps"] = item.get("steps") if isinstance(item.get("steps"), dict) else {}
+    counts, files = lines_changed(root, base), []
+    for name, letter in sorted(product_map.changed(root, base).items()):
+        full = os.path.join(root, name)
+        added, removed = counts.get(name, (None, None))
+        if name not in counts and os.path.isfile(full) and os.path.getsize(full) < 1_000_000:
+            added, removed = (read(full) or "").count("\n"), 0  # a new file git does not track yet
+        covers = [n for n, d in docs.items() if d.covers(name)]
+        code = product_map.is_product_code(name)
+        files.append({"path": name, "status": letter, "added": added, "removed": removed, "flows": covers,
+                      "changed": os.path.getmtime(full) if os.path.exists(full) else 0,
+                      # Code of another process while this feature is about its own.
+                      "outside": bool(code and scope and [n for n in covers if n != "system"] and not set(covers) & set(scope)),
+                      "unmapped": bool(code and docs and letter == "A" and not covers)})
+    return {"path": project_dir(path), "branch": branch, "item": shown, "scope": scope, "waiting": waiting, "files": files}
+
+
+def diff(path, name):
+    """One changed file against the start of the feature, as git prints it."""
+    root, _, _, base = in_progress(path)
+    if name not in product_map.changed(root, base):  # only what the page listed, never any path
+        raise ValueError("no change in this file")
+    r = subprocess.run(["git", "-C", root, "diff", "--no-color", "--no-ext-diff", "--no-renames", base, "--", name],
+                       capture_output=True, text=True, errors="replace", timeout=30)
+    text = r.stdout
+    if not text:
+        body = (read(os.path.join(root, name)) or "").split("\n")
+        text = "@@ -0,0 +1,{} @@\n+".format(len(body)) + "\n+".join(body)
+    return text[:300_000]
+
+
+def approve_architecture(body):
+    """The user's click on Approve for the design of one feature."""
+    shown = work(body.get("path"))
+    asked = next((w for w in shown["waiting"] if w["kind"] == "architecture"), None)
+    if not asked or asked["hash"] != body.get("hash"):
+        raise ValueError("this file changed since the page showed it; look at the new version first")
+    r = subprocess.run([sys.executable, "-B", architecture.__file__, "--root", project_dir(body.get("path")), "approve",
+                        str(shown["item"]["id"])], capture_output=True, text=True, timeout=120)
     if r.returncode:
         raise ValueError((r.stderr or r.stdout).strip() or "could not approve")
 
@@ -381,9 +477,15 @@ class Handler(BaseHTTPRequestHandler):
         self.query = parse_qs(url.query)
         if url.path == "/":
             if self.guard(api=False):
-                with open(os.path.join(HERE, "dashboard.html"), "rb") as f:
+                with open(os.path.join(PAGE, "index.html"), "rb") as f:
                     self.send(200, f.read().replace(b"@@MERMAID@@", product_map.diagram.INTEGRITY.encode()),
                               "text/html; charset=utf-8")
+            return
+        if re.fullmatch(r"/[a-z]+\.(js|css)", url.path) and os.path.isfile(os.path.join(PAGE, url.path[1:])):
+            if self.guard(api=False):
+                with open(os.path.join(PAGE, url.path[1:]), "rb") as f:
+                    self.send(200, f.read(), "text/css; charset=utf-8" if url.path.endswith("css")
+                              else "text/javascript; charset=utf-8")
             return
         if url.path == "/mermaid.js":
             if self.guard(api=False):
@@ -394,6 +496,11 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if url.path == "/api/project":
                 return self.send(200, project(self.query.get("path", [""])[0] or self.server.start))
+            if url.path == "/api/work":
+                return self.send(200, work(self.query.get("path", [""])[0] or self.server.start))
+            if url.path == "/api/diff":
+                return self.send(200, {"diff": diff(self.query.get("path", [""])[0] or self.server.start,
+                                                    self.query.get("file", [""])[0])})
             if url.path == "/api/map":
                 return self.send(200, read_map(self.query.get("path", [""])[0] or self.server.start))
             if url.path == "/api/dirs":
@@ -443,6 +550,9 @@ class Handler(BaseHTTPRequestHandler):
             if url.path in ("/api/map/save", "/api/map/approve"):
                 (save_map if url.path.endswith("save") else approve_map)(body)
                 return self.send(200, read_map(body.get("path")))
+            if url.path == "/api/architecture/approve":
+                approve_architecture(body)
+                return self.send(200, work(body.get("path")))
             if url.path == "/api/agent":
                 save_agent(body.get("path"), body.get("name"), body.get("text"))
                 return self.send(200, {"ok": True})

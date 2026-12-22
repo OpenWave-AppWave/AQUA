@@ -24,6 +24,25 @@ protocol says.
 Pick by argument: `check` runs Check. `from code`, or no argument in a project
 with code and no map, runs From the code. Anything else is Design.
 
+## Starting a project from the map
+
+For a folder with no code and no state file: the user designs first, and the
+technology follows. Do this before Design, then go on with it:
+
+1. When the source does not say, ask what the project should achieve and who
+   uses it, in one call. Ask nothing about technology, hosting or structure.
+2. Write `.aqua/state.json` as `../aqua/references/state.md` says, with `version`,
+   `language`, `project` (`name`, `goal`, `problem`, `users`, and `type` when it
+   is clear) and `stages` with discover, deploy, init, toolkit, agents and
+   finalize `pending`. Leave out what is not known yet.
+3. In Design, `system.md` names the parts by what they do ("booking app",
+   "customer database", "payment provider"), never by a framework or product
+   the user did not name. There is no `code:` yet.
+4. Before `git init` there is nothing to commit: leave that to init, which
+   commits the map with the scaffold. `view` works without git; `--base` does not.
+5. The features wait in the queue. End by saying that `/aqua next` settles the
+   technology for this design, sets the project up and then builds the queue.
+
 ## Design
 
 The user brings a process: client notes, a transcript, an idea, or a change to
@@ -60,8 +79,8 @@ a flow that exists.
    item, then give them the full command to run:
    `! python3 <path>/map.py approve <names>`. Say they can `drop` it instead.
    In the dashboard they click Approve on each flow, so give no command.
-8. Commit the map and the state file, and say that `/aqua next` builds the first
-   item.
+8. Commit the map and the state file (not before `git init`), and say that
+   `/aqua next` builds the first item.
 
 Write no product code here.
 

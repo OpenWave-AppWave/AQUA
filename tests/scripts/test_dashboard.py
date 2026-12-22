@@ -60,6 +60,10 @@ None.
 """
 
 
+def product_script(name):
+    return os.path.join(ROOT, "plugins", "aqua", "skills", "aqua", "scripts", name)
+
+
 class Dashboard(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -225,6 +229,74 @@ class Dashboard(unittest.TestCase):
         self.assertEqual(booking(data)["approval"], "none")
         for name in ("nope", "../../src/booking", None):
             self.assertEqual(self.call("/api/map/save", dict(body, name=name))[0], 400)
+
+    def test_work(self):
+        """In a project of its own: the shared one has runs that write to it."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = os.path.realpath(tmp)
+
+            def put(rel, text):
+                os.makedirs(os.path.dirname(os.path.join(root, rel)), exist_ok=True)
+                with open(os.path.join(root, rel), "w") as f:
+                    f.write(text)
+
+            def git(*args):
+                return subprocess.run(["git", "-C", root, "-c", "user.name=t", "-c", "user.email=t@t"] + list(args),
+                                      check=True, capture_output=True, text=True).stdout.strip()
+
+            def work():
+                return json.loads(self.call("/api/work?path=" + root)[1])
+
+            self.assertEqual(work()["files"], [])  # no git, no state, no map
+            flow = "docs/architecture/flows/{}.md"
+            put(flow.format("booking"), FLOW.format("changing", "feature: pay\ncode:\n  - src/booking.js\n", "confirmed"))
+            put(flow.format("cancel"), FLOW.format("live", "code:\n  - src/cancel.js\n", "confirmed"))
+            put("docs/architecture/system.md", "# System\n\n```mermaid\nflowchart LR\n  a --> b\n```\n")
+            put("src/booking.js", "function book() {}\n")
+            put("src/cancel.js", "function book() {}\n")
+            git("init", "-q", "-b", "main")
+            git("add", "-A")
+            git("commit", "-qm", "x")
+            item = {"id": "pay", "title": "Pay", "size": "large", "branch": "main", "base": git("rev-parse", "HEAD"),
+                    "spec": "specs/001-pay", "steps": {"research": True}}
+            put(".aqua/state.json", json.dumps({"version": 2, "features": {"queue": [item]}}))
+            put("src/booking.js", "function book() {}\nfunction pay() {}\n")
+            git("commit", "-qam", "wip")  # committed work of the feature counts too
+            put("src/cancel.js", "")
+            put("src/new.js", "a\nb\n")
+            shown = work()
+            self.assertEqual((shown["item"]["id"], shown["item"]["steps"], shown["scope"]), ("pay", {"research": True}, ["booking"]))
+            files = {f["path"]: (f["status"], f["added"], f["removed"], f["flows"], f["outside"], f["unmapped"])
+                     for f in shown["files"]}
+            self.assertEqual(files["src/booking.js"], ("M", 1, 0, ["booking"], False, False))
+            self.assertEqual(files["src/cancel.js"], ("M", 0, 1, ["cancel"], True, False))
+            self.assertEqual(files["src/new.js"], ("A", 2, 0, [], False, True))
+
+            def diff(name):
+                return self.call("/api/diff?path={}&file={}".format(root, name))
+            self.assertIn("+function pay", diff("src/booking.js")[1])
+            self.assertIn("+a\\n+b", diff("src/new.js")[1])
+            for name in ("README.md", "../x", "/etc/hosts", ""):
+                self.assertEqual(diff(name)[0], 400, name)
+
+            # The design of the feature waits, and only its current version can be approved.
+            put("specs/001-pay/architecture.md", "# A\n\n```mermaid\nflowchart LR\n  a --> b\n```\n")
+            subprocess.run([sys.executable, product_script("architecture.py"), "--root", root, "open", "pay", "specs/001-pay"],
+                           check=True, capture_output=True)
+            waits = work()["waiting"]
+            self.assertEqual([(w["kind"], w["name"]) for w in waits], [("architecture", "specs/001-pay")])
+            self.assertEqual(self.call("/api/architecture/approve", {"path": root, "hash": "x"})[0], 400)
+            code, data = self.call("/api/architecture/approve", {"path": root, "hash": waits[0]["hash"]})
+            self.assertEqual((code, json.loads(data)["waiting"]), (200, []))
+
+    def test_page_files(self):
+        page = self.call("/", token=False)[1]
+        for name in re.findall(r'(?:src|href)="(/[a-z]+\.(?:js|css))"', page):
+            if name != "/mermaid.js":
+                self.assertEqual(self.call(name, token=False)[0], 200, name)
+        self.assertEqual(self.call("/dashboard.py", token=False)[0], 403)
+        self.assertEqual(self.call("/nope.js", token=False)[0], 403)
+        self.assertEqual(self.call("/app.css", token=False, host="evil.example:80")[0], 403)
 
     def test_page_checks_the_diagram_library(self):
         page = self.call("/", token=False)[1]

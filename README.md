@@ -155,6 +155,10 @@ keeps the design true to the code afterwards. It lives in your repository:
 /aqua map check
 ```
 
+A new project can start here too: run `/aqua map` in an empty folder. You design
+the processes first, and `/aqua next` then picks the technology for them, sets
+the project up and builds.
+
 1. **Design.** AQUA turns your notes into processes and draws them. You correct
    them in plain words and approve them. AQUA splits them into features and
    puts them in the queue.
@@ -176,10 +180,12 @@ give for you, and so does the code of its features. If you don't, AQUA asks you
 only about the process, the screens and the rules. More in
 [Product map](https://aqua.appwave.dev/docs/concepts/map).
 
-To work on the map in a browser, start `/aqua-dashboard` and open the Map tab.
-You see each process with its diagram, compare before and after, ask for a
-change in plain words or edit the text with a live preview, and approve with a
-button.
+To work in a browser, start `/aqua-dashboard`. On the Work tab you talk to Claude
+Code, and beside the chat you see what it is about: the feature's steps, its
+processes with the changed steps outlined, its spec and every diff. A file that
+belongs to another process is marked as outside the scope. On the Map tab you
+compare before and after, ask for a change in plain words or edit the text with
+a live preview. You approve a design with a button.
 
 ## Install
 

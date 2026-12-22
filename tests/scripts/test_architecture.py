@@ -187,5 +187,13 @@ class Review(unittest.TestCase):
         self.assertIn('integrity="sha384-', text)
 
 
+    def test_view_before_git_init_stays_out_of_the_project(self):
+        subprocess.run(["rm", "-rf", os.path.join(self.dir, ".git")], check=True)
+        self.opened()
+        code, out = self.arch("view", "pay")
+        self.assertEqual(code, 0)
+        self.assertFalse(out.startswith(self.dir), out)
+
+
 if __name__ == "__main__":
     unittest.main()

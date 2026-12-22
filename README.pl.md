@@ -158,6 +158,10 @@ AQUA pilnuje, żeby projekt zgadzał się z kodem. Mapa leży w Twoim repozytori
 /aqua map check
 ```
 
+Od mapy możesz też zacząć nowy projekt: uruchom `/aqua map` w pustym folderze.
+Najpierw projektujesz procesy, a `/aqua next` dobiera do nich technologię,
+przygotowuje projekt i buduje.
+
 1. **Projekt.** AQUA zamienia notatki w procesy i je rysuje. Poprawiasz je
    zwykłymi słowami i zatwierdzasz. AQUA dzieli je na funkcje i dodaje do
    kolejki.
@@ -178,10 +182,13 @@ dać za Ciebie, a razem z nim czeka kod jego funkcji. Jeśli nie programujesz,
 AQUA pyta tylko o proces, ekrany i zasady. Więcej:
 [Mapa produktu](https://aqua.appwave.dev/pl/docs/concepts/map).
 
-Żeby pracować na mapie w przeglądarce, uruchom `/aqua-dashboard` i otwórz
-zakładkę Map. Widzisz tam każdy proces z diagramem i porównanie przed i po.
-Zmieniasz go zwykłymi słowami albo edytujesz tekst z podglądem na żywo,
-a projekt zatwierdzasz przyciskiem.
+Żeby pracować w przeglądarce, uruchom `/aqua-dashboard`. W zakładce Work
+rozmawiasz z Claude Code, a obok czatu widzisz, czego dotyczy praca: etapy
+funkcji, jej procesy z zaznaczonymi zmienionymi krokami, specyfikację i każdą
+zmianę w kodzie. Plik, który należy do innego procesu, jest oznaczony jako poza
+zakresem. W zakładce Map porównujesz stan przed i po, zmieniasz proces zwykłymi
+słowami albo edytujesz tekst z podglądem na żywo. Projekt zatwierdzasz
+przyciskiem.
 
 ## Instalacja
 

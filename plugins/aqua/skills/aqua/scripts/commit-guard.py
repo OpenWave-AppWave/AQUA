@@ -547,8 +547,8 @@ def approves_architecture(command):
     """Whether a shell line approves or drops an architecture review or a
     design of the product map, or writes the approval into the local store by hand."""
     for prog, words, i in invocations(command):
-        # The dashboard's Approve button is the user's too.
-        if "api/map/approve" in command and prog in WEB_CLIENTS:
+        # The dashboard's Approve buttons are the user's too.
+        if re.search(r"api/(map|architecture)/approve", command) and prog in WEB_CLIENTS:
             return True
         for k in range(i, len(words)):
             name = os.path.basename(words[k])

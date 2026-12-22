@@ -506,7 +506,7 @@ def cmd_view(root, args):
         print("no design changed since {}".format(base))
         return 0
     name = re.sub(r"[^A-Za-z0-9_-]", "-", "-".join(args) or "map")
-    out = os.path.join(os.path.dirname(lpath), "architecture", name[:80] + ".html")
+    out = os.path.join(arch.page_folder(lpath), name[:80] + ".html")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w", encoding="utf-8") as f:
         f.write(arch.page("Product map", "changes since " + base if base else "as it is now", None,

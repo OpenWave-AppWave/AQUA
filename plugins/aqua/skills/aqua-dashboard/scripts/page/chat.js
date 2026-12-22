@@ -1,0 +1,229 @@
+// The chat: Claude Code runs started here, and the folder's other chats.
+async function runs() {
+  const all = (await api('/api/runs')).filter(r => !P || r.path === P.path).reverse();
+  $('stop').hidden = !(current && all.some(r => r.id === current.id && r.status === 'running'));
+  $('runs').innerHTML = all.map(r => `<button data-run="${r.id}" aria-current="${current && current.id === r.id}"><div>${esc(r.prompt.slice(0, 60))}</div><span class="muted mono">${esc(r.agent || 'main')} · ${r.waiting ? '<span class="badge warn">needs you</span>' : badge(r.status)}</span></button>`).join('') || '<p class="muted">None yet.</p>';
+  return all;
+}
+
+// A chat whose file changed in the last minute is taken to be running somewhere
+// (the terminal, VS Code). ponytail: a guess from the file's age, nothing tells us more.
+const LIVE = 60;
+let chatList = [];
+async function chats() {
+  chatList = await api('/api/chats?path=' + encodeURIComponent(P.path));
+  const now = Date.now() / 1000;
+  $('chats').innerHTML = chatList.map(c => `<button data-chat="${esc(c.id)}" aria-current="${!!(current && !current.id && current.session === c.id)}"><div>${esc(c.title || c.id.slice(0, 8))}</div><span class="muted mono">${now - c.updated < LIVE ? '<span class="badge ok">live</span>' : ''}${new Date(c.updated * 1000).toLocaleString([], {dateStyle: 'short', timeStyle: 'short'})}</span></button>`).join('') || '<p class="muted">No Claude Code chats in this folder yet.</p>';
+}
+const isLive = id => { const c = chatList.find(x => x.id === id); return !!c && Date.now() / 1000 - c.updated < LIVE; };
+
+// A chat from Claude Code's history: shown, followed while it grows, and the
+// next message continues it.
+async function openChat(id) {
+  const {events, next} = await api('/api/chat?path=' + encodeURIComponent(P.path) + '&id=' + encodeURIComponent(id));
+  if (source) source.close();
+  current = {path: P.path, session: id, next};
+  openTools = new Map();
+  $('out').innerHTML = events.length > 300 ? `<div class="ev end">${events.length - 300} earlier messages not shown</div>` : '';
+  events.forEach((ev, i) => i >= events.length - 300 ? draw(ev, true) : track(ev));
+  waitingHint();
+  $('sessionHint').textContent = isLive(id) ? 'Live: following this chat' : 'Continues this chat';
+  runs(); chats();
+}
+
+let ticks = 0;
+async function follow() {
+  if (!P || $('claude').hidden) return;
+  if (ticks++ % 5 === 0) await chats();
+  const c = current;
+  if (!c || c.id || !c.session) return;
+  const {events, next} = await api('/api/chat?path=' + encodeURIComponent(c.path) + '&id=' + encodeURIComponent(c.session) + '&from=' + c.next);
+  if (current !== c) return;  // another chat or run was opened meanwhile
+  c.next = next;
+  events.forEach(ev => draw(ev, true));
+  waitingHint();
+  $('sessionHint').textContent = isLive(c.session) ? 'Live: following this chat' : 'Continues this chat';
+}
+let following = false;  // one read at a time, so nothing is shown twice
+setInterval(() => { if (!following) { following = true; follow().catch(() => {}).finally(() => following = false); } }, 1000);  // only new bytes are read, so this is cheap
+
+// What the user typed, without the context Claude Code adds around it.
+function userText(t) {
+  const cmd = t.match(/<command-name>([\s\S]*?)<\/command-name>/);
+  if (cmd) { const args = t.match(/<command-args>([\s\S]*?)<\/command-args>/); return (cmd[1] + ' ' + (args ? args[1] : '')).trim(); }
+  return t.replace(/<([\w-]+)>[\s\S]*?<\/\1>/g, '').trim();
+}
+
+// Questions from AskUserQuestion. With `req` they can be answered, without it they are shown.
+function questions(qs, req) {
+  if (typeof qs === 'string') try { qs = JSON.parse(qs); } catch { qs = []; }  // models sometimes send the list as JSON text
+  if (!Array.isArray(qs)) qs = [];
+  return qs.map((q, i) => `<fieldset class="q" data-question="${esc(q.question)}"><legend>${q.header ? `<span class="badge">${esc(q.header)}</span> ` : ''}${esc(q.question)}</legend>
+    ${(q.options || []).map(o => `<label class="opt"><input type="${q.multiSelect ? 'checkbox' : 'radio'}" name="${esc(req || 'shown')}-${i}" value="${esc(o.label)}" ${req ? '' : 'disabled'}><span><b>${esc(o.label)}</b>${o.description ? `<br><span class="muted">${esc(o.description)}</span>` : ''}</span></label>`).join('')}
+    ${req ? '<input class="other" placeholder="Other answer…">' : ''}</fieldset>`).join('');
+}
+
+// What a tool is about to do, readable: the plan, the command, the file, or its input.
+function toolBody(name, input) {
+  input = input || {};
+  if (name === 'ExitPlanMode' && input.plan) return md(input.plan);
+  if (input.command) return `<pre>${esc(input.command)}</pre>`;
+  if (input.file_path) return `<pre>${esc(input.file_path)}${input.content ? '\n\n' + esc(String(input.content).slice(0, 1500)) : ''}${input.new_string ? '\n\n' + esc(String(input.new_string).slice(0, 1500)) : ''}</pre>`;
+  return `<pre>${esc(JSON.stringify(input, null, 2).slice(0, 1500))}</pre>`;
+}
+
+// A permission request or a question from a run started here: answered on the page.
+function approval(ev) {
+  const r = ev.request, ask = r.tool_name === 'AskUserQuestion', d = document.createElement('div');
+  d.className = 'ev approval'; d.id = 'req-' + ev.request_id; d.dataset.req = ev.request_id;
+  d.innerHTML = (ask ? '<div class="head">Claude asks</div>' + questions((r.input || {}).questions || [], ev.request_id)
+      : `<div class="head">Allow <code>${esc(r.display_name || r.tool_name)}</code>?</div>${r.description ? `<div class="muted">${esc(r.description)}</div>` : ''}${toolBody(r.tool_name, r.input)}`)
+    + `<div class="row actions">${ask ? '<button class="primary sm" data-answer="ask">Answer</button>' : '<button class="primary sm" data-answer="allow">Allow</button>'}
+      <input class="why" placeholder="${ask ? 'Or tell Claude something else' : 'Why not, or what to do instead (optional)'}"><button class="danger sm" data-answer="deny">${ask ? 'Skip' : 'Deny'}</button></div>`;
+  $('out').appendChild(d);
+  $('out').scrollTop = $('out').scrollHeight;
+  if (!$('claude').hidden) d.querySelector('button').focus({preventScroll: true});
+  runs();
+}
+
+function answered(ev) {
+  const d = $('req-' + ev.request_id);
+  if (!d) return;
+  d.classList.add('done');
+  d.querySelectorAll('input, button').forEach(x => x.disabled = true);
+  const a = Object.values(ev.answers || {});
+  runs();
+  d.querySelector('.actions').innerHTML = ev.behavior === 'allow' ? `<span class="badge ok">${a.length ? 'Answered: ' + esc(a.join('; ')) : 'Allowed'}</span>` : '<span class="badge bad">Denied</span>';
+}
+
+// Older messages of a long chat are not drawn, but their tool calls still count.
+function track(ev) {
+  for (const c of Array.isArray(ev.message && ev.message.content) ? ev.message.content : [])
+    if (c.type === 'tool_use') openTools.set(c.id, c.name); else if (c.type === 'tool_result') openTools.delete(c.tool_use_id);
+}
+
+// Tools a chat called that have no result yet. In a live chat from VS Code or the
+// terminal that means a tool is running, or the chat waits for the user there.
+let openTools = new Map();
+function waitingHint() {
+  if ($('waiting')) $('waiting').remove();
+  if (!current || current.id || !isLive(current.session) || !openTools.size) return;
+  const asks = [...openTools.values()].includes('AskUserQuestion'), d = document.createElement('div');
+  d.id = 'waiting'; d.className = 'ev waiting';
+  d.textContent = asks ? '⏳ Claude asked a question. Answer it in the window where this chat runs (VS Code or the terminal).'
+    : '⏳ Waiting: a tool is running, or it needs your approval in the window where this chat runs.';
+  $('out').appendChild(d);
+}
+
+const inProject = p => String(p || '').startsWith(P.path + '/') ? p.slice(P.path.length + 1) : String(p || '');
+
+// A tool call in one line, with what it did inside. An edit shows its diff.
+function toolCall(c) {
+  const i = c.input || {}, lines = s => String(s ?? '').split('\n');
+  let name = c.name, what = '', extra = '', body = '';
+  if (i.file_path || i.notebook_path) what = inProject(i.file_path || i.notebook_path);
+  if (c.name === 'Edit' || c.name === 'MultiEdit') {
+    const edits = i.edits || [i], old = edits.flatMap(e => lines(e.old_string)), now = edits.flatMap(e => lines(e.new_string));
+    extra = count(now.length, old.length);
+    body = diffHtml(edits.map(e => (edits.length > 1 ? '@@\n' : '') + lines(e.old_string).map(l => '-' + l).join('\n') + '\n' + lines(e.new_string).map(l => '+' + l).join('\n')).join('\n'));
+  } else if (c.name === 'Write') { extra = count(lines(i.content).length, 0); body = diffHtml(lines(i.content).slice(0, 400).map(l => '+' + l).join('\n')); }
+  else if (c.name === 'Bash') { what = i.description || i.command || ''; body = `<pre>$ ${esc(i.command)}</pre>`; }
+  else if (c.name === 'Agent' || c.name === 'Task') { name = 'Agent'; what = [i.subagent_type, i.description].filter(Boolean).join(': '); body = `<pre>${esc(i.prompt)}</pre>`; }
+  else if (c.name === 'Skill') what = [i.skill, i.args].filter(Boolean).join(' ');
+  else if (!what) { what = i.pattern || i.query || i.url || i.path || ''; if (!what) what = JSON.stringify(i).slice(0, 200); }
+  return `<details class="call" data-call="${esc(c.id)}"><summary><b>${esc(name)}</b><span class="what" title="${esc(what)}">${esc(what)}</span>${extra}</summary>${body}</details>`;
+}
+
+// What the tool answered goes into its call. A failure is marked on the outside.
+function toolResult(c, add) {
+  const text = (typeof c.content === 'string' ? c.content : (c.content || []).map(x => x.type === 'text' ? x.text : '[' + x.type + ']').join('\n')).slice(0, 4000);
+  const call = document.querySelector(`#out [data-call="${CSS.escape(c.tool_use_id || '')}"]`);
+  if (!call) return add('result', esc(text));
+  if (c.is_error) { call.classList.add('failed'); call.querySelector('summary').insertAdjacentHTML('beforeend', '<span class="badge bad">failed</span>'); }
+  // An edit's own answer only repeats the edit.
+  if (text.trim() && (c.is_error || !call.querySelector('.diff'))) call.insertAdjacentHTML('beforeend', `<pre>${esc(text)}</pre>`);
+}
+
+// One message that cannot be drawn must not cut off the rest of the chat.
+function draw(ev, fromChat) {
+  try { show(ev, fromChat); }
+  catch (e) { const d = document.createElement('div'); d.className = 'ev raw'; d.textContent = 'Could not show a message: ' + e.message; $('out').appendChild(d); }
+}
+
+function show(ev, fromChat) {
+  const out = $('out'), add = (cls, html) => { const d = document.createElement('div'); d.className = 'ev ' + cls; d.innerHTML = html; out.appendChild(d); };
+  // Text as it is generated (runs started here). The whole message replaces it when it arrives.
+  if (ev.type === 'stream_event') {
+    const e = ev.event || {};
+    if (e.type === 'content_block_delta' && e.delta && e.delta.type === 'text_delta') {
+      let d = $('partial');
+      if (!d) { d = document.createElement('div'); d.id = 'partial'; d.className = 'ev partial'; out.appendChild(d); }
+      d.textContent += e.delta.text;
+      out.scrollTop = out.scrollHeight;
+    }
+    return;
+  }
+  if (ev.type === 'control_request' && ev.request && ev.request.subtype === 'can_use_tool') return approval(ev);
+  if (ev.type === 'control_answered') return answered(ev);
+  if (ev.type === 'assistant' && $('partial')) $('partial').remove();
+  if (ev.type === 'system' && ev.subtype === 'init') add('end', `Session ${esc(ev.session_id)} · ${esc(ev.model || '')}`);
+  else if (ev.type === 'assistant') for (const c of ev.message.content || []) {
+    if (c.type === 'text') add('', md(c.text));
+    else if (c.type === 'tool_use') {
+      if (fromChat) openTools.set(c.id, c.name);
+      if (c.name === 'AskUserQuestion') { if (fromChat) add('approval done', '<div class="head">Claude asked</div>' + questions((c.input || {}).questions || [])); }  // in a run, its card comes with the request
+      else add('', toolCall(c));
+    }
+  }
+  else if (ev.type === 'user') for (const c of typeof ev.message.content === 'string' ? [{type: 'text', text: ev.message.content}] : ev.message.content || []) {
+    if (c.type === 'text' && fromChat) { const t = userText(c.text); if (t) add('user', esc(t)); }
+    else if (c.type === 'tool_result') {
+      openTools.delete(c.tool_use_id);
+      toolResult(c, add);
+    }
+  }
+  else if (ev.type === 'result') add('end', `${ev.is_error ? '<span class="err">error</span> · ' : ''}${ev.num_turns || 0} turns · ${((ev.duration_ms || 0) / 1000).toFixed(1)}s${ev.total_cost_usd != null ? ' · $' + ev.total_cost_usd.toFixed(3) : ''}`);
+  out.scrollTop = out.scrollHeight;
+}
+
+const EMPTY = $('out').innerHTML;
+function newRun() {
+  if (source) source.close();
+  current = null;
+  $('out').innerHTML = EMPTY;
+  $('sessionHint').textContent = 'New session';
+  runs(); chats();
+}
+
+// keep: a run that continues the one on screen, so its output is appended.
+function watch(run, keep) {
+  if (source) source.close();
+  current = run;
+  $('sessionHint').textContent = 'Continues this session';
+  if (keep) $('out').insertAdjacentHTML('beforeend', `<div class="ev user">${esc(run.prompt)}</div>`);
+  else $('out').innerHTML = `<div class="ev user">${esc(run.prompt)}</div>`;
+  source = new EventSource('/api/stream?id=' + run.id + '&t=' + encodeURIComponent(T));
+  source.onmessage = e => {
+    let ev;
+    try { ev = JSON.parse(e.data); } catch { const d = document.createElement('div'); d.className = 'ev raw'; d.textContent = e.data; $('out').appendChild(d); return; }
+    draw(ev);
+  };
+  source.addEventListener('end', e => { source.close(); const d = document.createElement('div'); d.className = 'ev end'; d.textContent = 'Run ' + e.data + '.'; $('out').appendChild(d); runs(); load(P.path); });
+  runs();
+}
+
+async function send(prompt, opts = {}) {
+  prompt = (prompt || '').trim();
+  if (!prompt) return;
+  let sid = '';
+  if (current && current.path === (opts.path || P.path) && !opts.create)
+    sid = current.id ? ((await api('/api/runs')).find(r => r.id === current.id) || {}).session || '' : current.session;
+  if (sid && !current.id && isLive(sid) && !confirm('This chat is still running in another Claude Code window. Writing to it from here at the same time can mix up both. Send anyway?')) return;
+  try {
+    const run = await api('/api/run', {path: opts.path || P.path, prompt, mode: $('mode').value, agent: opts.agent ?? $('agent').value,
+      resume: sid, create: !!opts.create});
+    $('prompt').value = '';
+    tab('claude'); watch(run, !!sid);
+  } catch (e) { $('out').insertAdjacentHTML('beforeend', `<div class="ev err">${esc(e.message)}</div>`); tab('claude'); }
+}
+
