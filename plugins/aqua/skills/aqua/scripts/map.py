@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""AQUA's product map: docs/architecture/system.md and one file per flow in
-docs/architecture/flows/. references/map.md defines the format.
+"""AQUA's product map: docs/architecture/system.md, one file per flow in
+docs/architecture/flows/, and any other page beside them. references/map.md defines the format.
 
 Usage: python3 map.py [--root DIR] <command> [args]
 
@@ -122,6 +122,12 @@ class Doc:
         self.title = head.group(1) if head else name
 
     @property
+    def kind(self):
+        """system, flow, or page: any other Markdown file of the folder, such
+        as a data model or the alternatives of a design."""
+        return "system" if self.rel == SYSTEM else "flow" if self.rel.startswith(FOLDER + "/flows/") else "page"
+
+    @property
     def status(self):
         return str(self.meta.get("status") or "")
 
@@ -153,7 +159,7 @@ def exists(root):
 
 
 def docs(root):
-    """{name: Doc}, the system first."""
+    """{name: Doc}: the system, the flows, then every other page."""
     out = {}
     text = read(os.path.join(root, SYSTEM))
     if text is not None:
@@ -163,6 +169,15 @@ def docs(root):
         if file.endswith(".md"):
             rel = "{}/flows/{}".format(FOLDER, file)
             out[file[:-3]] = Doc(file[:-3], rel, read(os.path.join(root, rel)) or "")
+    top = os.path.join(root, FOLDER)
+    for where, folders, files in os.walk(top):
+        folders[:] = sorted(f for f in folders if not f.startswith(".") and os.path.join(where, f) != folder)
+        for file in sorted(files):
+            rel = os.path.relpath(os.path.join(where, file), root).replace(os.sep, "/")
+            if file.endswith(".md") and rel != SYSTEM:
+                name = rel[len(FOLDER) + 1:-3].replace("/", "-")
+                name = name if name not in out else "page-" + name
+                out[name] = Doc(name, rel, read(os.path.join(root, rel)) or "")
     return out
 
 
@@ -190,6 +205,11 @@ def ref_problems(root, doc):
 def problems(root, doc, files):
     """What is wrong with one file of the map, one sentence each."""
     out = []
+    if doc.kind == "page":
+        if doc.status or "Process" in doc.sections:
+            out.append("this looks like a flow: move it to {}/flows/, or AQUA will not keep it in step with the "
+                       "code".format(FOLDER))
+        return out + ref_problems(root, doc)
     if "```mermaid" not in doc.text:
         out.append("no mermaid diagram")
     built = doc.name == "system" or doc.status in ("live", "changing")

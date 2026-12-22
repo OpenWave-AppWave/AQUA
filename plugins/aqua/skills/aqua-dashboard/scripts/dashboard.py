@@ -129,7 +129,7 @@ def read_map(path):
     queue = ((product_map.aqua.load_state(root)[1] or {}).get("features") or {}).get("queue")
     queued = {str(i.get("id")) for i in queue if isinstance(i, dict)} if isinstance(queue, list) else set()
     return {"technical": local.get("technical") is not False, "docs": [
-        {"name": d.name, "rel": d.rel, "title": d.title, "status": d.status, "features": d.features, "text": d.text,
+        {"name": d.name, "kind": d.kind, "rel": d.rel, "title": d.title, "status": d.status, "features": d.features, "text": d.text,
          "hash": text_hash(d.text), "before": before(root, head, d) if head else None,
          "approval": approval(root, items, queued, d), "problems": product_map.problems(root, d, files),
          "behind": HISTORY[key].get(d.name) or []} for d in docs.values()]}

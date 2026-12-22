@@ -133,6 +133,18 @@ class Map(unittest.TestCase):
         self.write("docs/architecture/flows/remind.md", FLOW.format(status="planned", meta="", tag="planned", code=""))
         self.assertEqual(self.run_map("check")[0], 0)
 
+    def test_pages_beside_the_system(self):
+        self.write("docs/architecture/data-model.md", "# Data model\n\n```mermaid\nerDiagram\n  A ||--o{ B : has\n```\n")
+        self.write("docs/architecture/notes/hosting.md", "# Hosting\n")
+        self.write("docs/architecture/booking.md", "# Other\n")  # the name of a flow
+        self.assertEqual(self.run_map("check")[0], 0)
+        names = [x.split(" ")[0] for x in self.run_map("list")[1].split("\n")]
+        self.assertEqual(names, ["system", "booking", "page-booking", "data-model", "notes-hosting"])
+        self.write("docs/architecture/data-model.md", "# D\n\n```mermaid\nflowchart LR\n  a[x (y)] --> b\n```\n")
+        self.assertIn("cannot be drawn", self.run_map("check")[1])
+        self.write("docs/architecture/data-model.md", LIVE)
+        self.assertIn("move it to docs/architecture/flows/", self.run_map("check")[1])
+
     # settle
 
     def test_a_change_the_map_does_not_know_needs_nothing(self):

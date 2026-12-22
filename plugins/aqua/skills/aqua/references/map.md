@@ -3,7 +3,12 @@
 What the product does and how it is put together, kept true to the code:
 
 - `docs/architecture/system.md`: the parts, data stores and outside systems
-- `docs/architecture/flows/<name>.md`: one file per business process
+- `docs/architecture/flows/<name>.md`: one file per business process. **A process
+  goes here and nowhere else**: only here is it kept in step with the code
+- `docs/architecture/<name>.md`: a page beside them for what is no process, such
+  as a data model, a deployment diagram or `alternatives.md`. It is shown and
+  its diagrams are checked, and nothing more. Prefer a section of `system.md`
+  while that stays short
 
 **The map says how things are, or how they are agreed to become. A Spec Kit
 spec says what one change does.** Never write specs for existing code to fill

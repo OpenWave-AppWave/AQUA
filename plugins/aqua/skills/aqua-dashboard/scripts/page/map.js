@@ -11,8 +11,9 @@ function mapBadges(d) {
 }
 
 function mapList() {
-  $('mapList').innerHTML = `<button class="primary" data-map="">New process</button>` + M.docs.map(d =>
-    `<button data-map="${esc(d.name)}" aria-current="${d.name === mapSel}"><div>${esc(d.title)}</div><span class="muted">${mapBadges(d)}</span></button>`).join('');
+  const heads = {flow: 'Processes', page: 'Other diagrams'};
+  $('mapList').innerHTML = `<button class="primary" data-map="">New process</button>` + M.docs.map((d, i) =>
+    `${heads[d.kind] && (M.docs[i - 1] || {}).kind !== d.kind ? `<div class="group-label">${heads[d.kind]}</div>` : ''}<button data-map="${esc(d.name)}" aria-current="${d.name === mapSel}"><div>${esc(d.title)}</div><span class="muted">${mapBadges(d)}</span></button>`).join('');
 }
 
 function mapBody() {
@@ -21,7 +22,7 @@ function mapBody() {
   $('mapFromCode').hidden = !!d;
   if (!d) return `<div class="empty"><div><h2 style="justify-content:center">${M.docs.length ? 'A new process' : 'No product map yet'}</h2><p class="muted">Describe what someone wants to get done, or let AQUA draw what the code does today.</p></div></div>`;
   const list = (title, rows, cls = '') => rows.length ? `<div class="notice ${cls}"><b>${title}</b><ul>${rows.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '';
-  const canApprove = M.technical && (d.status !== 'live' && d.name !== 'system' && d.approval !== 'approved' || ['open', 'changed'].includes(d.approval));
+  const canApprove = M.technical && (['planned', 'changing'].includes(d.status) && d.approval !== 'approved' || ['open', 'changed'].includes(d.approval));
   const bar = `<div class="mapbar">${mapBadges(d)}${d.features.map(f => `<span class="badge">${esc(f)}</span>`).join('')}<span style="flex:1"></span>
     ${mapMode === 'edit' ? '<button class="sm primary" data-map-do="save">Save</button><button class="sm" data-map-do="cancel">Cancel</button>'
       : `${d.before ? `<button class="sm" data-map-do="compare">${mapMode === 'compare' ? 'Only the new version' : 'Before / after'}</button>` : ''}<button class="sm" data-map-do="edit">Edit text</button>${canApprove ? '<button class="sm primary" data-map-do="approve">Approve</button>' : ''}`}</div>`;

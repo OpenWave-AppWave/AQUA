@@ -60,7 +60,9 @@ a flow that exists.
    `changing` for one that is live. Update `system.md` when a part, store or
    outside system is new, or write it first. When the parts can reasonably
    be arranged in more than one way, show two or three as
-   `../aqua/references/architecture.md` says, for a user who writes code. Tag
+   `../aqua/references/architecture.md` says, for a user who writes code. Here
+   they go to `docs/architecture/alternatives.md`, and the choice into
+   `system.md`. Tag
    rules the user stated `[planned]`, and your own proposals `[unsure]` until
    they agree.
 4. **Show.** `map.py check`, and fix every diagram it says cannot be drawn. Then
@@ -126,7 +128,8 @@ landed, as its own change.
 
 ## Check
 
-1. `map.py check` and `map.py behind`. A diagram that cannot be drawn gets its
+1. `map.py check` and `map.py behind`. A flow it finds outside `flows/` moves
+   there. A diagram that cannot be drawn gets its
    syntax fixed, as `map.md` ("Diagrams that draw") says, and its steps stay
    as they were.
 2. For each flow named by `behind`, read those commits and compare. Propose
