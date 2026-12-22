@@ -48,6 +48,7 @@ The state file is at version 2.
 | `toolkit` | Packages, skills, plugins and MCP servers chosen in the [Toolkit stage](/docs/stages/toolkit), including the ones deferred until a feature needs them. |
 | `agents` | The project subagents: name, file, role and skills. |
 | `tracker` | `none`, `jira` or `trello`, the tracker project, and a map from feature and task ids to issue keys. |
+| `security` | The last security gate that passed: date, method version, scope, result and which optional tools ran. It proves the gate ran and holds no finding. Absent until a gate has passed. |
 | `design` | Only with a [Figma design](/docs/stages/figma): where the model and the deviations live, and how AQUA reads Figma (MCP server, token, or both). The file keys stay in the local store. |
 | `stages` | The status of each stage. |
 | `decisions` | The answers the team shares, with the stage, the question and the date. |

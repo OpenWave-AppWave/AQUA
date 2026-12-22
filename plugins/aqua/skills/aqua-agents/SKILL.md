@@ -23,7 +23,7 @@ adapt each to the project. Do not copy them unchanged.
 | `researcher.md` | Research how to build a feature well: prior art, packages, skills, pitfalls. Web only: it gets the facts about the code from the main session. | always |
 | `architect.md` | Turn a spec into a plan that fits the codebase, the smallest design that works. Read-only. | always |
 | `implementer.md` | Write the code for a task under Ponytail rules, with tests. | always |
-| `security-reviewer.md` | Review a feature diff with the security skills and report findings by severity. Does not edit source. | always |
+| `security-reviewer.md` | Review a feature diff with AQUA's security method, or check a list of findings against the code, and reply in JSON. Does not edit source. | always |
 | `test-runner.md` | Run unit, smoke and e2e, diagnose failures, report. | always |
 | `designer.md` | Build and review UI against DESIGN.md with the design skills. | UI projects |
 | `tracker-sync.md` | Keep Jira or Trello in step with specs and tasks. Nothing about security goes to the tracker. | tracker enabled |
@@ -89,6 +89,10 @@ has it, `skills`. Replace every placeholder with project facts:
   `aqua-tracker`), each name exactly as this session lists it and only
   installed ones. Claude Code loads their text when the agent starts. With
   none, drop the line.
+- `{{SECURITY_SKILLS}}` names the optional security skills that are installed
+  and can finish without the user (`differential-review`, for example), or
+  "none installed". The agent works without them: AQUA's method is written
+  into its template.
 - `{{TRACKER_MCP_TOOLS}}` becomes `mcp__<server>__*`, with the tracker
   server's name exactly as it appears in this session's tool names.
 - the stack and the real commands from `commands` in the state file

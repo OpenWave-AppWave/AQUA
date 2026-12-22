@@ -343,7 +343,7 @@ const en: HomeContent = {
       {
         name: 'Secure',
         small: '/security-review on the diff, or the full gate for risky code such as auth or secrets',
-        large: 'Security gate: differential review, Semgrep, /security-review, dependency audit',
+        large: 'Security gate: AQUA\'s own review, every finding re-checked on its own, the verdict from a script. Optional scanners add depth',
       },
       {
         name: 'Review',
@@ -417,8 +417,8 @@ const en: HomeContent = {
     items: [
       { name: 'GitHub Spec Kit', role: 'A spec, a plan and tasks before code', href: 'https://github.com/github/spec-kit' },
       { name: 'Ponytail', role: 'The least code that fully solves the task', href: 'https://github.com/DietrichGebert/ponytail' },
-      { name: 'Trail of Bits skills', role: 'Differential review and static analysis', href: 'https://github.com/trailofbits/skills' },
-      { name: 'Semgrep', role: 'Pattern-based security scanning', href: 'https://github.com/semgrep/semgrep' },
+      { name: 'Trail of Bits skills', role: 'Optional extra: differential review and static analysis', href: 'https://github.com/trailofbits/skills' },
+      { name: 'Semgrep', role: 'Optional extra: pattern-based security scanning', href: 'https://github.com/semgrep/semgrep' },
       { name: 'Strix', role: 'Optional dynamic testing mapped to the OWASP Top 10', href: 'https://github.com/usestrix/strix' },
     ],
   },
@@ -708,7 +708,7 @@ const pl: HomeContent = {
       {
         name: 'Bezpieczeństwo',
         small: '/security-review na diffie albo pełna bramka przy ryzykownym kodzie, np. logowaniu czy sekretach',
-        large: 'Bramka bezpieczeństwa: differential review, Semgrep, /security-review, audyt zależności',
+        large: 'Bramka bezpieczeństwa: własny przegląd AQUA, każde znalezisko sprawdzone osobno, werdykt ze skryptu. Opcjonalne skanery dodają głębi',
       },
       {
         name: 'Przegląd',
@@ -782,8 +782,8 @@ const pl: HomeContent = {
     items: [
       { name: 'GitHub Spec Kit', role: 'Specyfikacja, plan i zadania przed kodem', href: 'https://github.com/github/spec-kit' },
       { name: 'Ponytail', role: 'Najmniej kodu, który w pełni rozwiązuje zadanie', href: 'https://github.com/DietrichGebert/ponytail' },
-      { name: 'Skille Trail of Bits', role: 'Differential review i analiza statyczna', href: 'https://github.com/trailofbits/skills' },
-      { name: 'Semgrep', role: 'Skanowanie bezpieczeństwa oparte na wzorcach', href: 'https://github.com/semgrep/semgrep' },
+      { name: 'Skille Trail of Bits', role: 'Opcjonalny dodatek: differential review i analiza statyczna', href: 'https://github.com/trailofbits/skills' },
+      { name: 'Semgrep', role: 'Opcjonalny dodatek: skanowanie bezpieczeństwa oparte na wzorcach', href: 'https://github.com/semgrep/semgrep' },
       { name: 'Strix', role: 'Opcjonalne testy dynamiczne według OWASP Top 10', href: 'https://github.com/usestrix/strix' },
     ],
   },

@@ -278,7 +278,14 @@ def scanner_calls(command):
         if prog in SCANNERS:
             found.append((prog, words[i + 1:]))
         elif prog in RUNNERS:
-            for k in range(i + 1, min(len(words), i + 9)):
+            start = i + 1
+            if prog in ("python", "python3"):
+                # `python3 -m semgrep` runs it; `python3 script.py ... semgrep` only
+                # names it as an argument of the script.
+                if "-m" not in words[i + 1:i + 4]:
+                    continue
+                start = words.index("-m", i + 1) + 1
+            for k in range(start, min(len(words), start + 8)):
                 if os.path.basename(words[k]) in SCANNERS:
                     found.append((os.path.basename(words[k]), words[k + 1:]))
                     break

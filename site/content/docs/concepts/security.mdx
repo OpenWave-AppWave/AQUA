@@ -1,7 +1,7 @@
 ---
 title: Security
 seoTitle: "Security gate in Claude Code: skills and secrets"
-description: The security gate for large features, the lighter review for small changes, where its skills come from, what blocks a feature and how AQUA handles secrets.
+description: AQUA's own security gate for large features, how every finding is checked before it counts, what blocks a feature, where findings are kept and how AQUA handles secrets.
 icon: ShieldCheck
 ---
 
@@ -9,34 +9,48 @@ Security is part of every feature in AQUA, not a phase at the end. A large featu
 
 ## The security gate
 
+AQUA has its own security method. It needs no skill from another repository, so a project with none installed still gets the full gate. Tools you add go on top and never replace it.
+
 On the full diff of a large feature, AQUA runs:
 
 <Steps>
 <Step>
-`differential-review`: a security review of the diff, its blast radius and changed code that no test covers.
+**Scope and map.** It opens a run and lists the files in scope. It notes what the change adds, who controls each input and which assets are in reach.
 </Step>
 <Step>
-A `semgrep` static analysis scan.
+**Review.** It goes through every hunk, removed lines first, and follows each input to where it is used. It asks the questions of 17 categories, from injection and broken access control to secrets, request forgery, races and missing limits.
 </Step>
 <Step>
-`/security-review`, Claude Code's built-in review, as an independent second pass.
+**Record.** Each candidate goes into a findings file in one fixed format. A finding names the attacker, the path through the code with file and line, the missing control, the impact and the fix. An empty list records a review that found nothing.
 </Step>
 <Step>
-The dependency audit (`npm audit`, `pip-audit`, `cargo audit`, `osv-scanner` or the project's own), if any package was added.
+**Check.** A separate agent re-checks every candidate against the code and tries to refute it. A finding it cannot refute is confirmed. A finding it refutes is dropped and only counted. A step it cannot read makes the finding unclear, and it keeps its severity until you decide. If no separate agent can start, AQUA checks the findings in a second pass itself and says the check was not independent.
+</Step>
+<Step>
+**Verdict.** A script, not the model, gives the verdict: passed, blocked, needs a decision, or incomplete.
+</Step>
+<Step>
+**Report.** The state file records the date, the scope and the result of the last passed run, never a finding. The feature summary names every finding, how it was checked and which optional tools ran.
 </Step>
 </Steps>
 
+The dependency audit (`npm audit`, `pip-audit`, `cargo audit`, `osv-scanner` or the project's own) runs too if any package was added. Optional tools such as `differential-review`, Semgrep and `/security-review` add depth: their findings go into the same file and are checked like the rest. A tool that is not installed is skipped and noted, never a gap.
+
 A small change runs the full gate only when it touches untrusted input, authentication, authorization, secrets, file or network access, or dependencies. Otherwise `/security-review` on the diff is enough.
+
+### The findings file
+
+Each run is one JSON file, so a run can be checked, compared with the previous one and read by other tools. It lives next to the local store, in a folder under `.git/` that only you can read and git never commits. `security-check.py` writes it and refuses text that looks like a secret: a finding names the kind of secret and where it is, never the value. The script can also list the runs, import a scanner's SARIF file as candidates, and compare a run with the one before: what is new, what is still there, what was not seen again.
 
 ### What blocks a feature
 
-AQUA fixes every high and critical finding before the feature closes, and runs the check that found it again. For each medium and low finding you decide: fix now, defer, or accept with a reason. The feature summary lists every finding, its status and where it is recorded.
+The gate is blocked while a confirmed critical or high finding is not fixed. After the fix AQUA runs the gate again on the changed code, and the last run decides. An unclear high finding is fixed too, or you accept it with a reason. For each confirmed medium and low finding you decide: fix now, defer, or accept with a reason. The gate is incomplete while a finding is unchecked or no review is recorded. The summary lists every finding, its status and where it is recorded.
 
 ### Where findings are recorded
 
 A finding that is not fixed yet tells anyone who reads it how to attack your project, and a repository, its pull requests and its issues can be public now or later. So AQUA keeps unfixed findings out of everything git tracks or a remote shows: the spec, `tasks.md`, `.aqua/state.json`, `docs/aqua.md`, code comments, test names, commits, branches, pull requests and tracker issues.
 
-- **The local store.** Each deferred or accepted finding goes into a file under `.git/` that git never commits. It holds the date, where in the code, the kind, the severity, the planned action and the status. Every feature summary lists the open ones until they are fixed or accepted. [State file](/docs/concepts/state) describes the store.
+- **The local store.** Each deferred or accepted finding goes into a file under `.git/` that git never commits, and every run's findings file sits beside it. It holds the date, where in the code, the kind, the severity, the planned action and the status. Every feature summary lists the open ones until they are fixed or accepted. [State file](/docs/concepts/state) describes the store.
 - **A draft security advisory**, only with your yes. AQUA offers it for a finding in code that is already released or deployed. Only the repository's maintainers see a draft. You see the text first.
 - **A private tracker**, only if you confirm the tracker is visible to your team alone, and only with your yes for that finding.
 
@@ -52,12 +66,12 @@ Smoke and dynamic tests that log in use a test account from the project's seeds 
 
 ### Where each step runs
 
-If the project has a `security-reviewer` agent, created in the [Agents stage](/docs/stages/agents), it runs `differential-review` and the dependency audit. The main session runs the other two steps:
+If the project has a `security-reviewer` agent, created in the [Agents stage](/docs/stages/agents), it does the first review and, in a separate run, the check of the findings. The main session records both, runs the gate script and runs the steps that need you:
 
 - The Trail of Bits `semgrep` skill asks you to approve its scan plan, and a subagent cannot ask you anything.
 - `/security-review` is the independent second pass, so it does not run in the agent that did the first.
 
-The security reviewer does not edit source files. It reports each finding with its severity, file and line, how it could be exploited and the fix, and ends with a verdict: pass, or blocked with the list of high and critical findings. The findings go only into its reply to the main session, never into a file, issue, pull request or tracker.
+The security reviewer does not edit source files. It replies in JSON, and its findings go only into that reply, never into a file, issue, pull request or tracker. The main session saves them in the findings file.
 
 ### When `/security-review` cannot run
 
@@ -65,9 +79,9 @@ The security reviewer does not edit source files. It reports each finding with i
 
 If there is no remote, or the review reports no changes although the feature changed code, AQUA reviews the feature's own diff by hand, from its `base`, including every new untracked file. The summary then says that `/security-review` did not cover the feature, and why.
 
-## Security skills by phase
+## Optional security skills
 
-AQUA uses what is installed in your session first and proposes the rest in the [Toolkit stage](/docs/stages/toolkit). It reads each skill's source before proposing it and names the repository it comes from. You approve every install.
+The gate above works without any of these. They add depth where a project wants it. AQUA uses what is installed in your session first and proposes the rest in the [Toolkit stage](/docs/stages/toolkit). It reads each skill's source before proposing it and names the repository it comes from. You approve every install.
 
 | Phase | Skill | Source | What it does |
 |-------|-------|--------|--------------|
@@ -82,7 +96,7 @@ AQUA uses what is installed in your session first and proposes the rest in the [
 | Each full e2e cycle, before release, only with your yes | `owasp-top-10-testing`, `penetration-testing-with-strix` | [usestrix/strix](https://github.com/usestrix/strix) | Dynamic testing mapped to the OWASP Top 10. Runs on an LLM provider you configure, so code and findings leave your machine. |
 | Before an external audit | `audit-prep-assistant` | [trailofbits/skills](https://github.com/trailofbits/skills), plugin `building-secure-contracts` | Gets the codebase ready for review. Its examples lean on smart contract tooling. |
 
-If a skill is missing and you decline to install it, AQUA does the same check by hand, at lower depth, and says that it was done by hand.
+A missing skill is not a gap. AQUA's own method covers the same ground at the depth it has, and the summary says which optional tools ran.
 
 The Toolkit stage asks which parts of this stack run on every feature and which only before a release, and whether you want dynamic testing with Strix. Dynamic testing only ever targets your project's own local or staging environment, never production and never a third party. AQUA confirms the target URL with you before the first run.
 
@@ -127,4 +141,4 @@ The message names the file, the line and the kind of problem, never the value. Y
 
 In an [existing project](/docs/existing-project), AQUA reads env files only through a script that prints key names and host names, never values. If it finds a secret committed to the repository, it tells you to rotate it. AQUA does not rewrite git history.
 
-The sources for this page are [`security-stack.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/security-stack.md) and [`secrets.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/secrets.md).
+The shape of the method follows [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) (MIT): phases, findings in one machine-readable format and an independent second check. No text of it is copied. The sources for this page are [`security-method.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/security-method.md), [`security-stack.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/security-stack.md) and [`secrets.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/secrets.md).

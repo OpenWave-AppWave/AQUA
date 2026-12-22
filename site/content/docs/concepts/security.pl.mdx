@@ -1,7 +1,7 @@
 ---
 title: Bezpieczeństwo
 seoTitle: "Bramka bezpieczeństwa w Claude Code: skille i sekrety"
-description: Bramka bezpieczeństwa dla dużych funkcji, lżejsza kontrola małych zmian, skąd pochodzą skille, co blokuje funkcję i jak AQUA obchodzi się z sekretami.
+description: Własna bramka bezpieczeństwa AQUA dla dużych funkcji, sprawdzanie każdego znaleziska, zanim się liczy, co blokuje funkcję, gdzie trzymamy znaleziska i jak AQUA obchodzi się z sekretami.
 icon: ShieldCheck
 ---
 
@@ -9,34 +9,48 @@ W AQUA bezpieczeństwo jest częścią każdej funkcji, a nie osobną fazą na k
 
 ## Bramka bezpieczeństwa
 
-Na pełnym diffie dużej funkcji AQUA uruchamia:
+AQUA ma własną metodę bezpieczeństwa. Nie potrzebuje skilla z żadnego innego repozytorium, więc projekt bez żadnego zainstalowanego dostaje pełną bramkę. Narzędzia, które dodasz, idą na wierzch i niczego nie zastępują.
+
+Na pełnym diffie dużej funkcji AQUA robi po kolei:
 
 <Steps>
 <Step>
-`differential-review`: przegląd bezpieczeństwa diffa, zasięgu zmian i zmienionego kodu, którego nie pokrywa żaden test.
+**Zakres i mapa.** Otwiera przebieg i wypisuje pliki objęte przeglądem. Zapisuje, co zmiana dodaje, kto kontroluje każde wejście i do jakich zasobów jest dostęp.
 </Step>
 <Step>
-Skan analizy statycznej `semgrep`.
+**Przegląd.** Przechodzi każdy fragment diffu, najpierw usunięte linie, i śledzi każde wejście aż do miejsca użycia. Zadaje pytania z 17 kategorii, od wstrzyknięć i błędów kontroli dostępu po sekrety, podrabiane żądania, wyścigi i brak limitów.
 </Step>
 <Step>
-`/security-review`, wbudowany przegląd Claude Code, jako drugie, niezależne przejście.
+**Zapis.** Każde podejrzenie trafia do pliku znalezisk w jednym, stałym formacie. Znalezisko wskazuje atakującego, ścieżkę przez kod z plikiem i linią, brakującą kontrolę, skutek i poprawkę. Pusta lista zapisuje przegląd, który niczego nie znalazł.
 </Step>
 <Step>
-Audyt zależności (`npm audit`, `pip-audit`, `cargo audit`, `osv-scanner` albo polecenie projektu), jeśli doszła jakaś paczka.
+**Sprawdzenie.** Osobny agent sprawdza każde podejrzenie z kodem i próbuje je obalić. Znalezisko, którego nie obali, jest potwierdzone. Obalone odpada i jest tylko policzone. Gdy nie przeczyta któregoś kroku ścieżki, znalezisko jest niejasne i zachowuje swoją wagę, dopóki nie zdecydujesz. Jeśli nie da się uruchomić osobnego agenta, AQUA sprawdza znaleziska sama, drugim przejściem, i mówi, że sprawdzenie nie było niezależne.
+</Step>
+<Step>
+**Werdykt.** Werdykt wydaje skrypt, a nie model: przeszło, zablokowane, wymaga decyzji albo niekompletne.
+</Step>
+<Step>
+**Raport.** Plik stanu zapisuje datę, zakres i wynik ostatniego udanego przebiegu, nigdy znalezisko. Podsumowanie funkcji wymienia każde znalezisko, sposób sprawdzenia i narzędzia opcjonalne, które ruszyły.
 </Step>
 </Steps>
 
+Gdy doszła jakaś paczka, rusza też audyt zależności (`npm audit`, `pip-audit`, `cargo audit`, `osv-scanner` albo polecenie projektu). Narzędzia opcjonalne, takie jak `differential-review`, Semgrep i `/security-review`, dodają głębi. Ich znaleziska trafiają do tego samego pliku i są sprawdzane jak reszta. Niezainstalowane narzędzie jest pomijane i odnotowane, nie jest luką.
+
 Mała zmiana przechodzi pełną bramkę tylko wtedy, gdy dotyka danych z niezaufanego źródła, uwierzytelniania, autoryzacji, sekretów, dostępu do plików albo sieci lub zależności. W pozostałych przypadkach wystarczy `/security-review` na diffie.
+
+### Plik znalezisk
+
+Każdy przebieg to jeden plik JSON, więc można go sprawdzić, porównać z poprzednim i odczytać innymi narzędziami. Leży obok lokalnego magazynu, w folderze w `.git/`, który czyta tylko twoje konto i którego git nigdy nie commituje. Zapisuje go `security-check.py`, który odrzuca tekst wyglądający jak sekret: znalezisko podaje rodzaj sekretu i miejsce, nigdy wartość. Skrypt potrafi też wypisać przebiegi, wczytać plik SARIF skanera jako podejrzenia i porównać przebieg z poprzednim: co nowe, co nadal jest, czego już nie widać.
 
 ### Co blokuje funkcję
 
-Każde znalezisko o wadze high albo critical AQUA naprawia przed zamknięciem funkcji i ponownie uruchamia kontrolę, która je wykryła. O każdym znalezisku medium i low decydujesz ty: naprawić teraz, odłożyć albo zaakceptować z podanym powodem. Podsumowanie funkcji wymienia każde znalezisko, jego status i miejsce, w którym je zapisano.
+Bramka jest zablokowana, dopóki potwierdzone znalezisko critical albo high nie zostanie naprawione. Po poprawce AQUA uruchamia bramkę jeszcze raz na zmienionym kodzie i liczy się ostatni przebieg. Niejasne znalezisko high też się naprawia albo je akceptujesz z podanym powodem. O każdym potwierdzonym znalezisku medium i low decydujesz ty: naprawić teraz, odłożyć albo zaakceptować z powodem. Bramka jest niekompletna, dopóki jakieś znalezisko czeka na sprawdzenie albo nie zapisano przeglądu. Podsumowanie wymienia każde znalezisko, jego status i miejsce, w którym je zapisano.
 
 ### Gdzie trafiają znaleziska
 
 Nienaprawione znalezisko podpowiada każdemu, kto je przeczyta, jak zaatakować projekt. Repozytorium, jego pull requesty i zgłoszenia mogą być publiczne teraz albo kiedyś. Dlatego AQUA nie zapisuje nienaprawionych znalezisk nigdzie, gdzie widzi je git albo remote. Nie ma ich w specyfikacji, `tasks.md`, `.aqua/state.json`, `docs/aqua.md`, komentarzach w kodzie, nazwach testów, commitach, gałęziach, pull requestach ani zgłoszeniach w trackerze.
 
-- **Lokalny magazyn.** Każde odłożone albo zaakceptowane znalezisko trafia do pliku w `.git/`, którego git nigdy nie commituje. Zapisuje datę, miejsce w kodzie, rodzaj, wagę, planowane działanie i status. Każde podsumowanie funkcji wymienia otwarte wpisy, dopóki ich nie naprawisz albo nie zaakceptujesz. Magazyn opisuje strona [Plik stanu](/pl/docs/concepts/state).
+- **Lokalny magazyn.** Każde odłożone albo zaakceptowane znalezisko trafia do pliku w `.git/`, którego git nigdy nie commituje, a obok leżą pliki znalezisk z każdego przebiegu. Zapisuje datę, miejsce w kodzie, rodzaj, wagę, planowane działanie i status. Każde podsumowanie funkcji wymienia otwarte wpisy, dopóki ich nie naprawisz albo nie zaakceptujesz. Magazyn opisuje strona [Plik stanu](/pl/docs/concepts/state).
 - **Szkic advisory bezpieczeństwa**, tylko za twoją zgodą. AQUA proponuje go przy znalezisku w kodzie, który jest już wydany albo wdrożony. Szkic widzą wyłącznie maintainerzy repozytorium. Treść najpierw pokazuje tobie.
 - **Prywatny tracker**, tylko gdy potwierdzisz, że widzi go wyłącznie twój zespół, i tylko za twoją zgodą przy danym znalezisku.
 
@@ -52,12 +66,12 @@ Testy smoke i testy dynamiczne, które się logują, używają konta testowego z
 
 ### Gdzie działa każdy krok
 
-Jeśli projekt ma agenta `security-reviewer`, utworzonego w [etapie Agents](/pl/docs/stages/agents), to on uruchamia `differential-review` i audyt zależności. Dwa pozostałe kroki zostają w głównej sesji:
+Jeśli projekt ma agenta `security-reviewer`, utworzonego w [etapie Agents](/pl/docs/stages/agents), to on robi pierwszy przegląd i, w osobnym przebiegu, sprawdzenie znalezisk. Główna sesja zapisuje jedno i drugie, uruchamia skrypt bramki i robi kroki, które wymagają ciebie:
 
 - Skill `semgrep` od Trail of Bits prosi cię o zatwierdzenie planu skanu, a subagent nie może cię o nic zapytać.
 - `/security-review` to niezależne drugie przejście, więc nie działa w agencie, który zrobił pierwsze.
 
-Security reviewer nie edytuje plików źródłowych. Każde znalezisko opisuje wagą, plikiem i linią, sposobem wykorzystania i poprawką. Kończy werdyktem: pass albo blocked z listą znalezisk high i critical. Znaleziska trafiają tylko do jego odpowiedzi dla głównej sesji. Nie ma ich w żadnym pliku, zgłoszeniu, pull requeście ani trackerze.
+Security reviewer nie edytuje plików źródłowych. Odpowiada w JSON, a jego znaleziska trafiają tylko do tej odpowiedzi, nigdy do pliku, zgłoszenia, pull requesta ani trackera. Główna sesja zapisuje je w pliku znalezisk.
 
 ### Gdy `/security-review` nie może ruszyć
 
@@ -65,9 +79,9 @@ Security reviewer nie edytuje plików źródłowych. Każde znalezisko opisuje w
 
 Jeśli remote’a nie ma albo przegląd nie widzi zmian, choć funkcja zmieniła kod, AQUA przegląda ręcznie diff funkcji liczony od jej `base`, razem z każdym nowym, nieśledzonym plikiem. Podsumowanie mówi wtedy, że `/security-review` nie objął funkcji, i podaje powód.
 
-## Skille bezpieczeństwa według fazy
+## Opcjonalne skille bezpieczeństwa
 
-AQUA najpierw korzysta z tego, co masz zainstalowane w sesji, a resztę proponuje w [etapie Toolkit](/pl/docs/stages/toolkit). Zanim zaproponuje skill, czyta jego źródło i podaje repozytorium, z którego pochodzi. Każdą instalację zatwierdzasz ty.
+Bramka opisana wyżej działa bez żadnego z nich. Skille dodają głębi tam, gdzie projekt jej chce. AQUA najpierw korzysta z tego, co masz zainstalowane w sesji, a resztę proponuje w [etapie Toolkit](/pl/docs/stages/toolkit). Zanim zaproponuje skill, czyta jego źródło i podaje repozytorium, z którego pochodzi. Każdą instalację zatwierdzasz ty.
 
 | Faza | Skill | Źródło | Do czego służy |
 |------|-------|--------|----------------|
@@ -82,7 +96,7 @@ AQUA najpierw korzysta z tego, co masz zainstalowane w sesji, a resztę proponuj
 | Każdy pełny cykl e2e, przed wydaniem, tylko za twoją zgodą | `owasp-top-10-testing`, `penetration-testing-with-strix` | [usestrix/strix](https://github.com/usestrix/strix) | Testy dynamiczne według OWASP Top 10. Działa na dostawcy LLM, którego ustawiasz, więc kod i znaleziska opuszczają twój komputer. |
 | Przed zewnętrznym audytem | `audit-prep-assistant` | [trailofbits/skills](https://github.com/trailofbits/skills), wtyczka `building-secure-contracts` | Przygotowuje kod do przeglądu. Jego przykłady opierają się na narzędziach do smart kontraktów. |
 
-Jeśli skilla brakuje, a ty nie chcesz go instalować, AQUA robi tę samą kontrolę ręcznie, płycej, i mówi, że zrobiła ją ręcznie.
+Brakujący skill nie jest luką. Własna metoda AQUA pokrywa ten sam obszar na swoją głębokość, a podsumowanie mówi, które narzędzia opcjonalne ruszyły.
 
 Etap Toolkit pyta, które części tego zestawu idą przy każdej funkcji, a które dopiero przed wydaniem. Pyta też, czy chcesz testów dynamicznych ze Strixem. Testy dynamiczne celują wyłącznie w lokalne albo stagingowe środowisko twojego projektu, nigdy w produkcję i nigdy w cudze systemy. Przed pierwszym przebiegiem AQUA potwierdza z tobą docelowy adres URL.
 
@@ -127,4 +141,4 @@ Komunikat podaje plik, linię i rodzaj problemu. Wartości nie pokazuje nigdy. Z
 
 W [istniejącym projekcie](/pl/docs/existing-project) AQUA czyta pliki env wyłącznie przez skrypt, który wypisuje nazwy kluczy i hostów, nigdy wartości. Jeśli znajdzie sekret zacommitowany do repozytorium, każe ci go wymienić. Historii gita AQUA nie przepisuje.
 
-Źródła tej strony to [`security-stack.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/security-stack.md) i [`secrets.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/secrets.md).
+Kształt metody wzorowany jest na [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) (MIT): fazy, znaleziska w jednym formacie czytelnym dla maszyn i niezależne drugie sprawdzenie. Nie kopiujemy z niego tekstu. Źródła tej strony to [`security-method.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/security-method.md), [`security-stack.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/security-stack.md) oraz [`secrets.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/secrets.md).

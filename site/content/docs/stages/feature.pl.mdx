@@ -161,16 +161,16 @@ Testy powstają razem z kodem, nie po nim. Paczka trafia do projektu dopiero prz
 
 ### 3.7 Bramka bezpieczeństwa
 
-Na pełnym diffie funkcji, liczonym od `base`, AQUA uruchamia:
+Na pełnym diffie funkcji, liczonym od `base`, rusza własna metoda bezpieczeństwa AQUA. Nie potrzebuje skilla z żadnego innego repozytorium, więc bramka działa w całości także w projekcie, w którym żadnego nie ma.
 
-1. `differential-review`,
-2. skan `semgrep` z wyłączonymi metrykami i nazwanymi zestawami reguł,
-3. `/security-review` albo ręczny przegląd, gdy nie da się go uruchomić,
-4. audyt zależności, jeśli doszła jakaś paczka.
+1. AQUA otwiera przebieg i wypisuje pliki objęte przeglądem. Zapisuje, co zmiana dodaje i kto kontroluje każde wejście, a potem przegląda każdy fragment diffu.
+2. Każde podejrzenie trafia do pliku znalezisk w jednym, stałym formacie: kto atakuje, ścieżka przez kod z plikiem i linią, brakująca kontrola, skutek i poprawka.
+3. Osobny agent sprawdza każde podejrzenie z kodem i próbuje je obalić. Obalone znalezisko odpada i jest tylko policzone. Gdy nie da się uruchomić osobnego agenta, AQUA sprawdza znaleziska sama, drugim przejściem, i mówi, że sprawdzenie nie było niezależne.
+4. Werdykt wydaje skrypt: przeszło, zablokowane, wymaga decyzji albo niekompletne.
 
-Jeśli projekt ma agenta security reviewera, dostaje on `differential-review` i audyt zależności. Skan `semgrep` i `/security-review` idą w głównej sesji. Skill `semgrep` od Trail of Bits prosi cię o zatwierdzenie planu skanu, a subagent nie może o nic pytać. `/security-review` z założenia jest niezależnym drugim przejściem.
+Zainstalowane narzędzia dodają głębi: `differential-review`, skan `semgrep` z wyłączonymi metrykami i nazwanymi zestawami reguł, `/security-review` i audyt zależności, jeśli doszła paczka. Ich znaleziska trafiają do tego samego pliku i są sprawdzane jak reszta. Brakujące narzędzie jest pomijane i odnotowane, nie jest luką. Skan `semgrep` i `/security-review` idą w głównej sesji. Skill `semgrep` od Trail of Bits prosi cię o zatwierdzenie planu skanu, a subagent nie może o nic pytać. `/security-review` z założenia jest niezależnym drugim przejściem.
 
-Każde znalezisko wysokie i krytyczne zostaje naprawione, a kontrola, która je wykryła, rusza ponownie. O każdym niższym znalezisku decydujesz ty: naprawić teraz, odłożyć albo zaakceptować. Odłożone albo zaakceptowane trafia do lokalnego magazynu, nigdy do specyfikacji, commita, pull requesta ani publicznego zgłoszenia. Więcej na stronie [Bezpieczeństwo](/pl/docs/concepts/security#gdzie-trafiają-znaleziska).
+Każde potwierdzone znalezisko wysokie i krytyczne zostaje naprawione, a bramka rusza ponownie na poprawionym kodzie. Liczy się ostatni przebieg. O każdym niższym znalezisku decydujesz ty: naprawić teraz, odłożyć albo zaakceptować. Odłożone albo zaakceptowane trafia do lokalnego magazynu, nigdy do specyfikacji, commita, pull requesta ani publicznego zgłoszenia. Gdy bramka przejdzie, plik stanu zapisuje tylko datę, zakres i wynik. Więcej na stronie [Bezpieczeństwo](/pl/docs/concepts/security).
 
 ### 3.8 Przegląd pod kątem nadmiaru
 

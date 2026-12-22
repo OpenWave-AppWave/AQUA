@@ -75,6 +75,13 @@ on this machine.
   "decisions": [
     { "stage": "", "question": "", "answer": "", "date": "YYYY-MM-DD" }
   ],
+  "security": {
+    "last": {
+      "date": "YYYY-MM-DD", "method": 1, "scope": "<item id | diff | repo>",
+      "result": "passed", "verifier": "independent | same-session | none needed",
+      "tools": ["semgrep"]
+    }
+  },
   "features": {
     "largeSinceE2E": 0,
     "lastE2E": { "date": "", "result": "" },
@@ -148,6 +155,12 @@ Notes:
   when a large feature closed (a file missing, requirements or tasks without
   Spec Kit's numbers, tasks left open), one short sentence each. An entry
   without it needs no migration: it means no gap was recorded.
+- `security.last` records the last security gate that passed, written by
+  `security-check.py gate --record`: the date, the method version, the scope,
+  the result and which optional tools ran. It proves the gate ran and holds no
+  finding, because this file is committed. The findings of each run are in the
+  local store's `security/` folder (`security-stack.md`). An item without it
+  needs no migration: no gate is recorded yet.
 - `design` exists only when the project is built from a Figma design. Its
   fields, and the local store's `design.files` that hold the file keys, are
   defined in `aqua-figma/references/figma.md`. A project without it needs no

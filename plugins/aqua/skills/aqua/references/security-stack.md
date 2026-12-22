@@ -1,13 +1,40 @@
 # Security stack
 
-Which security skills AQUA uses and when. Check what is installed in the
-session first, use what is there, and propose installing the rest in the
-toolkit stage. Sources below are the original repositories. Where a skill
-ships in a plugin with a different name, the plugin is named too. Read a
-skill's source before proposing it, and re-check this list against the web
-when the toolkit stage runs, because the ecosystem moves.
+How AQUA keeps a project safe. The core is AQUA's own method
+(`security-method.md`), which works with nothing else installed: it reads the
+change, records findings in one format in a findings file, has every finding
+checked by a separate step (`security-verify.md`), and a script decides the
+verdict. The skills and scanners below are optional extras. They add depth
+and are never a precondition: with none of them installed, the gate still
+runs in full.
 
-## By phase
+Check what is installed in the session first, use what is there, and propose
+the rest in the toolkit stage. Sources below are the original repositories.
+Where a skill ships in a plugin with a different name, the plugin is named
+too. Read a skill's source before proposing it, and re-check this list
+against the web when the toolkit stage runs, because the ecosystem moves.
+
+## The gate
+
+On the feature's full diff, from its `base`:
+
+1. The core method, phases 1 to 7 of `security-method.md`: scope, map,
+   review, record, independent check, decide, report. Run `security-check.py
+   gate <run>`: it exits 0 only when the verdict is PASSED.
+2. Optional depth, for whatever is installed (table below). Each tool's
+   findings go into the same run as candidates (`import-sarif` for a SARIF
+   file, `add` for the rest), so they are checked like any other finding.
+   Record each with `security-check.py tool <run> <name> ran|skipped|declined|failed`.
+3. `/security-review`, Claude Code's built-in review, as an independent second
+   pass when it can run (see the rule on it below). Its findings go into the
+   run the same way.
+4. The dependency audit (`commands.audit`, or the package manager's own), if a
+   package was added.
+
+The same method serves the toolkit stage, which recommends the optional
+extras, and the finalize stage, which describes the gate in the project's docs.
+
+## Optional depth
 
 | Phase | Skill | Source | Purpose |
 |-------|-------|--------|---------|
@@ -15,20 +42,28 @@ when the toolkit stage runs, because the ecosystem moves.
 | Design, API shape | `sharp-edges` | trailofbits/skills | Catch footgun APIs, dangerous defaults and misuse-prone config before they are built. |
 | Implementation | `security-and-hardening` | addyosmani/agent-skills, plugin `agent-skills` | Secure handling of untrusted input, auth, sessions, storage, third-party calls, dependency risk. |
 | Implementation | `security-guidance` plugin | anthropics/claude-plugins-official | Hook that warns at edit time about risky patterns. |
-| After implementation | `differential-review` | trailofbits/skills | Security review of the feature diff, blast radius, untested changed code. |
+| After implementation | `differential-review` | trailofbits/skills | A second security review of the feature diff, blast radius, untested changed code. |
 | After implementation | `semgrep` | trailofbits/skills, plugin `static-analysis` | Static analysis scan, SARIF output. Semgrep's own `semgrep/skills` is an alternative. |
 | After implementation | `/security-review` | built into Claude Code | Second, independent pass over the pending changes. |
 | New dependency | package manager audit (`npm audit`, `pip-audit`, `cargo audit`, `osv-scanner`) | native | Known vulnerabilities and supply chain check before a package is added. |
 | Each full e2e cycle, before release, only with the user's yes | `owasp-top-10-testing`, `penetration-testing-with-strix` | usestrix/strix | Dynamic testing mapped to OWASP Top 10. Strix runs on an LLM provider the user configures, so code and findings leave the machine. |
 | Before an external audit | `audit-prep-assistant` | trailofbits/skills, plugin `building-secure-contracts` | Get the codebase review-ready. Its examples lean on smart contract tooling (Slither, Foundry). |
 
+The shape of the core method follows
+[cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill)
+(MIT), described in `security-method.md`.
+
 ## Rules
 
-- The gate after a large feature is: `differential-review` on the diff, a
-  `semgrep` scan, then `/security-review`. Fix every high or critical finding
-  before the feature is closed. For each medium and low finding the user
-  decides: fix now, defer, or accept with a reason. Where an unfixed finding
-  is written down is set by "Where findings go" below.
+- Fix every confirmed critical and high finding before the feature is closed,
+  and run the gate again on the fixed code, as `security-method.md` says. For
+  each confirmed medium and low finding the user decides: fix now, defer, or
+  accept with a reason. Where an unfixed finding is written down is set by
+  "Where findings go" below. A finding the check refuted is dropped and not
+  reported as one; the summary only counts it.
+- A skill from the table that is missing is not a gap: the core method covers
+  the same ground at the depth it has. If the user would like more depth,
+  offer the skill in the toolkit stage, and say what it adds.
 - Run Semgrep with `--metrics=off`, or with `SEMGREP_SEND_METRICS=off` in the
   environment when a skill builds the command. `--config auto` refuses to run
   without metrics, so name the rulesets instead: `p/default`, plus the
@@ -43,7 +78,8 @@ when the toolkit stage runs, because the ecosystem moves.
   same check by hand at lower depth and say so.
 - For a small change, run the gate only when the change touches untrusted
   input, authentication, authorization, secrets, file or network access, or
-  dependencies. Otherwise `/security-review` on the diff is enough.
+  dependencies. Otherwise `/security-review` on the diff is enough, or, where
+  it cannot run, phases 1 to 3 of the method by hand with no run recorded.
 - `/security-review` compares the current branch with the default branch on
   `origin` (`git diff origin/HEAD...`). It fails when the repository has no
   `origin/HEAD`. Its diff holds committed work only, so it is empty when
@@ -55,8 +91,8 @@ when the toolkit stage runs, because the ecosystem moves.
   exists, run `git remote set-head origin <default branch>`, then run the
   review. If there is no remote, the ref cannot be set, or the review reports
   no changes although the feature changed code, review the feature's own diff
-  by hand instead and say in the summary that `/security-review` did not
-  cover the feature and why. For that diff use `git diff <base>`, with the
+  by hand instead, with the core method, and say in the summary that
+  `/security-review` did not cover the feature and why. For that diff use `git diff <base>`, with the
   feature's `base` from the state file. It shows changes to tracked files
   only, so also read every new file that `git status --short` lists as
   untracked. Its report is one step of the feature, not the end of the
@@ -70,8 +106,6 @@ when the toolkit stage runs, because the ecosystem moves.
   account exists, add one to the seeds as part of the smoke test.
 - Add secret scanning to the repo at init (`gitleaks` as a pre-commit hook or
   CI job) and enable dependency update alerts on the remote when there is one.
-- If a skill named here is missing and the user declines to install it, do
-  the same check by hand at lower depth and say that it was done by hand.
 
 ## Where findings go
 
@@ -102,6 +136,11 @@ public now or later, and copies of them outlive the fix. So:
     when the first finding is deferred; the answer holds until the user
     changes it.
   Whatever the channel, the local store keeps the entry, with `channel` set.
+- **A run's findings file lives in the same place.** `security-check.py`
+  writes it to the `security/` folder next to the local store, readable by the
+  user alone, so git never sees it. The state file gets only the last run's
+  date, method, scope and result (`security.last`), never a finding. Whatever
+  `security-check.py` prints, the chat is where it is shown.
 - **Fixes are described as what the code now does.** A commit, a pull
   request, a test or a changelog entry for a security fix says what the
   code does now ("Expire reset tokens after one hour", "Check ownership

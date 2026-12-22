@@ -296,6 +296,17 @@ class FalseAlarms(unittest.TestCase):
             with self.subTest(cmd=cmd):
                 self.assertEqual(self.p.hook(cmd)[0], 0)
 
+    def test_a_script_that_is_given_the_scanner_name_is_no_run(self):
+        for cmd in ("python3 /x/security-check.py tool 2026-01-01-1 semgrep ran",
+                    "python3 -B /x/security-check.py tool 2026-01-01-1 gitleaks skipped",
+                    "python /x/s.py import-sarif 2026-01-01-1 scan.sarif --tool semgrep"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.p.hook(cmd)[0], 0)
+
+    def test_python_dash_m_still_runs_the_scanner(self):
+        self.assertEqual(self.p.hook("python3 -m semgrep scan .")[0], 2)
+        self.assertEqual(self.p.hook("python3 -m semgrep scan --metrics=off .")[0], 0)
+
 
 def state_with(queue, tracker="none", landing="pr"):
     s = json.loads(json.dumps(V2))

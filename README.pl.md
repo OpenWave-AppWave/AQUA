@@ -24,7 +24,7 @@ Opiera się na trzech gotowych narzędziach:
 
 - [GitHub Spec Kit](https://github.com/github/spec-kit) - duża funkcja dostaje specyfikację, plan i listę zadań, zanim powstanie kod.
 - [Ponytail](https://github.com/DietrichGebert/ponytail) - pilnuje, żeby kodu było mało: najmniejsza zmiana, która w pełni rozwiązuje zadanie.
-- Zestaw skilli bezpieczeństwa, który sprawdza każdą funkcję: [skille Trail of Bits](https://github.com/trailofbits/skills), Semgrep, wbudowane w Claude Code `/security-review` oraz Strix do testów OWASP.
+- Własna metoda bezpieczeństwa AQUA sprawdza każdą dużą funkcję: przegląda diff, zapisuje znaleziska w jednym formacie, każde z nich sprawdza osobnym krokiem, a werdykt wydaje skrypt. Nie potrzebuje żadnego innego skilla. [Skille Trail of Bits](https://github.com/trailofbits/skills), Semgrep, wbudowane w Claude Code `/security-review` oraz Strix do testów OWASP to opcjonalne dodatki, które dają większą głębię.
 
 ## Mapa
 
@@ -50,7 +50,7 @@ flowchart TD
     research --> questions["Pytania<br/>co najmniej 3"]
     questions --> spec["Spec Kit<br/>specify, clarify, checklist,<br/>plan, tasks, analyze"]
     spec --> impl["Implementacja<br/>z Ponytailem, testy razem z kodem"]
-    impl --> gate["Bramka bezpieczeństwa<br/>differential review, Semgrep,<br/>/security-review,<br/>audyt zależności"]
+    impl --> gate["Bramka bezpieczeństwa<br/>przegląd, niezależne sprawdzenie,<br/>werdykt ze skryptu, opcjonalne<br/>skanery, audyt zależności"]
     gate --> review["Przegląd pod kątem nadmiaru<br/>ponytail-review, design<br/>i dostępność"]
     review --> tests["Testy<br/>lint, typecheck, unit, smoke,<br/>własne testy e2e funkcji"]
     tests --> e2e{"Trzecia duża funkcja albo<br/>brak dużej funkcji w kolejce?"}
@@ -114,7 +114,7 @@ dotyka logowania, płatności lub danych osobowych. Przechodzi całą ścieżkę
 3. Jeśli działa Jira albo Trello, zakłada zgłoszenie.
 4. Uruchamia pełny Spec Kit: specify, clarify, checklist, plan, tasks, analyze.
 5. Agenci projektu implementują zadania z Ponytailem.
-6. Rusza bramka bezpieczeństwa: differential review, Semgrep, `/security-review` i audyt zależności.
+6. Rusza bramka bezpieczeństwa: własny przegląd AQUA, niezależne sprawdzenie każdego znaleziska i werdykt ze skryptu, a do tego opcjonalne skanery, które masz zainstalowane, i audyt zależności.
 7. Ponytail przegląda diff pod kątem nadmiaru. Praca nad UI dostaje też przegląd designu i dostępności.
 8. Idą testy, funkcja zostaje zamknięta, a tracker zaktualizowany.
 
