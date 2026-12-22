@@ -37,14 +37,14 @@ function hitSteps(d) {
 }
 
 function sideMap() {
-  if (!M.docs.length) return '<div class="empty" style="height:auto;padding:32px 0"><div><b>No product map yet</b><p class="muted">Start from a process, or draw the ones the code has today.</p><div class="row"><button class="sm primary" data-cmd="/aqua map ">Map a process</button><button class="sm" data-cmd="/aqua map from code">Draw from the code</button></div></div></div>';
+  if (!M.docs.length) return '<div class="empty" style="height:auto;padding:32px 0"><div><b>No product map yet</b><p class="muted">Start from a process, or draw the ones the code has today.</p><div class="row"><button class="sm primary" data-change="/aqua map ">Map a process</button><button class="sm" data-change="/aqua map from code">Draw from the code</button></div></div></div>';
   const mine = M.docs.filter(d => W.scope.includes(d.name) || touched(d.name)), list = mine.length ? mine : M.docs;
   // Until the user picks one: the flow of the newest change, one of this feature's own when it has any.
   const newest = [...W.files].sort((a, b) => b.changed - a.changed).flatMap(f => f.flows).find(n => n !== 'system' && (!W.scope.length || W.scope.includes(n)));
   const d = M.docs.find(x => x.name === (sideFlow || newest || W.scope[0])) || list[0], hits = hitSteps(d);
   const waits = W.waiting.some(w => w.kind === 'map' && w.name === d.name);
   return `<div class="flows">${(list.includes(d) ? list : [d, ...list]).map(x => `<button data-flow="${esc(x.name)}" aria-current="${x === d}" class="${touched(x.name) ? 'hit' : ''}" title="${touched(x.name) ? 'Its code changed' : ''}">${esc(x.title)}</button>`).join('')}</div>
-    <div class="mapbar" style="margin-bottom:8px">${mapBadges(d)}<span style="flex:1"></span><button class="sm" data-change="${esc(d.rel)}">Change in chat</button><button class="sm" data-full="${esc(d.name)}">Open in Map</button>${waits ? `<button class="sm primary" data-approve="map">Approve</button>` : ''}</div>
+    <div class="mapbar" style="margin-bottom:8px">${mapBadges(d)}<span style="flex:1"></span><button class="sm" data-change="${esc(`/aqua map In ${d.rel}: `)}" title="Opens a new session about this diagram">Change in new chat</button><button class="sm" data-full="${esc(d.name)}">Open in Map</button>${waits ? `<button class="sm primary" data-approve="map">Approve</button>` : ''}</div>
     <div class="err" id="sideError"></div>${hits.length ? '<p class="key"><b>Blue outline:</b> the code of this step changed.</p>' : ''}
     <div data-hits="${esc(JSON.stringify(hits))}" data-doc="${esc(d.name)}">${md(d.text)}</div>`;
 }

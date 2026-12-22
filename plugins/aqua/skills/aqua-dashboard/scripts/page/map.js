@@ -63,15 +63,17 @@ async function mapDo(what) {
   renderMap();
 }
 
-// A change in plain words is a run of /aqua map. It has its own session, so the
-// next request goes on from it whatever chat is open on the Work tab.
+// A change in plain words is a run of /aqua map. Each flow has its own
+// session: the next request about it goes on from there, whatever chat is open on
+// the Work tab, and another flow starts a new one.
 async function mapAsk(text) {
   text = text.trim();
   if (!text) return $('mapPrompt').focus();
-  const d = mapDoc(), last = mapRun && mapRun.path === P.path ? mapRun : null;
+  const d = mapDoc(), last = mapRun && mapRun.path === P.path ? mapRun : null, same = last && last.flow === mapSel;
   if (last && last.status === 'running') return mapState('Claude is still working on the last request.');
   try {
-    mapRun = await api('/api/run', {path: P.path, prompt: '/aqua map ' + (d ? `In ${d.rel}: ` : '') + text, mode: $('mode').value, agent: '', resume: last ? last.session : ''});
+    mapRun = await api('/api/run', {path: P.path, prompt: '/aqua map ' + (d ? `In ${d.rel}: ` : '') + text, mode: $('mode').value, agent: '', resume: same ? last.session : ''});
+    mapRun.flow = mapSel;
     $('mapPrompt').value = '';
     mapState();
   } catch (e) { mapState(e.message); }
@@ -91,7 +93,7 @@ setInterval(async () => {
   try {
     if (mapRun && mapRun.status === 'running') {
       const r = (await api('/api/runs')).find(x => x.id === mapRun.id);
-      if (r && (r.status !== mapRun.status || r.waiting !== mapRun.waiting)) { mapRun = r; mapState(); } else if (r) mapRun = r;
+      if (r && (r.status !== mapRun.status || r.waiting !== mapRun.waiting)) { mapRun = {...r, flow: mapRun.flow}; mapState(); } else if (r) mapRun = {...r, flow: mapRun.flow};
     }
     await loadMap();
   } catch { /* the server is gone or busy; the next round tries again */ }

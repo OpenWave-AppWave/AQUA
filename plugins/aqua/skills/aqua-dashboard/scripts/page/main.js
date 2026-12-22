@@ -11,7 +11,12 @@ document.addEventListener('click', async e => {
   else if (d.specfile) { sideSpec = d.specfile; renderSide(); $('sideBody').scrollTop = 0; }
   else if (d.wait) { const w = W.waiting[d.wait]; if (w.kind === 'map') { side = 'map'; sideFlow = w.name; } else { side = 'spec'; sideSpec = null; } renderSide(); $('sideBody').scrollTop = 0; }
   else if (d.approve) approveSide(d.approve);
-  else if (d.change) { $('prompt').value = `/aqua map In ${d.change}: `; $('prompt').focus(); }
+  else if (d.change != null) {  // a design is a topic of its own: never in the middle of another conversation
+    const draft = $('prompt').value.trim();
+    newRun();
+    $('prompt').value = d.change + (draft.startsWith('/') ? '' : draft);
+    $('prompt').focus();
+  }
   else if (d.full) { mapSel = d.full; mapMode = 'view'; renderMap(); tab('map'); }
   else if (b.id === 'sideToggle') b.setAttribute('aria-expanded', !$('work').classList.toggle('wide'));
   else if (d.map != null) {
