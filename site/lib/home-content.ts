@@ -182,6 +182,7 @@ const en: HomeContent = {
         asks: [
           'Will the whole team work through AQUA, or just you?',
           'How do changes land: merge, or pull request?',
+          'Should AQUA check where new code goes, or keep your layout?',
           'What should it work on first?',
         ],
         gives: [
@@ -225,7 +226,8 @@ const en: HomeContent = {
         asks: ['Is this the stack?', 'Create a remote and push?'],
         gives: [
           'A repository from the framework’s own generator',
-          'Spec Kit, Ponytail, tests, containers and CI',
+          'Spec Kit, Ponytail, tests and CI, plus containers if you choose Docker',
+          'Folders organised by feature, checked by a script',
           'A first smoke test of the running app',
         ],
         href: '/docs/stages/init',
@@ -261,15 +263,15 @@ const en: HomeContent = {
         name: 'Feature',
         skill: 'aqua-feature',
         summary: 'The loop that repeats for every change you ask for.',
-        asks: ['At least 3 questions for every large feature'],
-        gives: ['A spec, a plan and tasks', 'Code that passed the security gate and the tests'],
+        asks: ['At least 3 questions for every large feature, fewer if you do not code'],
+        gives: ['For a large feature: a spec, a plan and tasks', 'Code that passed a security check and the tests'],
         href: '/docs/stages/feature',
       },
       {
         n: 7,
         name: 'Finalize',
         skill: 'aqua-finalize',
-        summary: 'Instructions and records written from what was actually built.',
+        summary: 'Instructions and records written from what was actually built. In an adapted project, only .aqua/AQUA.md unless you ask.',
         asks: [],
         gives: [
           'CLAUDE.md, AGENTS.md and a README, every command in them run first',
@@ -289,7 +291,7 @@ const en: HomeContent = {
           'Can you edit the file, or only view it?',
         ],
         gives: [
-          'A model of the screens, components and tokens',
+          'With a token: a model of the screens, components and tokens',
           'Screens built from the design and compared with it',
           'A list of where the product differs, and why',
         ],
@@ -309,7 +311,7 @@ const en: HomeContent = {
       },
       {
         title: 'A project with code',
-        body: 'Run /aqua in it. Adapt reads the project and runs its checks in a copy first.',
+        body: 'Run /aqua in it. Adapt reads the project, then runs install, lint, build and tests in a copy.',
         command: '/aqua',
         href: '/docs/existing-project',
         link: 'Existing projects',
@@ -342,7 +344,7 @@ const en: HomeContent = {
     skipped: 'skipped',
     phases: [
       { name: 'Understand', small: null, large: 'Research, then at least 3 questions grounded in it' },
-      { name: 'Specify', small: null, large: 'Spec Kit: specify, security requirements, clarify, checklist, plan, tasks, analyze' },
+      { name: 'Specify', small: null, large: 'Spec Kit: specify, security requirements, clarify, checklist, plan, tasks, analyze. You see the plan before any code' },
       {
         name: 'Build',
         small: 'Ponytail: the smallest change that fully solves it',
@@ -351,7 +353,7 @@ const en: HomeContent = {
       {
         name: 'Secure',
         small: '/security-review on the diff, or the full gate for risky code such as auth or secrets',
-        large: 'Security gate: AQUA\'s own review, every finding re-checked on its own, the verdict from a script. Optional scanners add depth',
+        large: 'Security gate: AQUA\'s own review, every finding checked again, by a separate agent when one can start, the verdict from a script. Optional scanners add depth',
       },
       {
         name: 'Review',
@@ -365,7 +367,7 @@ const en: HomeContent = {
         large: 'Acceptance criteria checked, final commit, tracker issues moved on',
       },
     ],
-    cadence: 'The full e2e suite is slow, so AQUA batches it: after every third large feature, and when no other large feature is waiting.',
+    cadence: 'The full e2e suite is slow, so AQUA batches it: after every third large feature, or when no other one is waiting. Changes to auth, payments, personal data, migrations or widely shared components run it right away.',
     link: 'How the feature loop works',
   },
   adapt: {
@@ -382,7 +384,7 @@ const en: HomeContent = {
       },
       {
         title: 'Today’s failures are written down',
-        body: 'Tests that already fail are recorded. Later features must not add new failures, which is a bar a real project can meet.',
+        body: 'Checks that already fail are recorded. Later features must not add new failures, which is a bar a real project can meet.',
       },
       {
         title: 'You decide how it lands',
@@ -444,14 +446,14 @@ const en: HomeContent = {
     items: [
       'Push, deploy, open tracker issues or spend money on a host without your go-ahead.',
       'Install a package, skill or plugin you have not approved, or install from a mirror when the original exists.',
-      'Write a secret to a tracked file, a commit, the state file or a tracker issue.',
+      'Write a secret to a tracked file, a commit, the state file or a tracker issue. A hook also blocks a commit that would take one in.',
       'Mark a stage done on a failed check.',
-      'Skip the spec, the security gate or the tests on a large feature.',
+      'Skip the spec, the security gate or the tests on a large feature without your yes.',
     ],
   },
   builtOn: {
     title: 'Built on tools you can check',
-    lead: 'AQUA does not reinvent them or bundle them. It installs each one from its original repository, after you agree.',
+    lead: 'AQUA does not reinvent them or bundle them. It installs each one from its original repository: Spec Kit as part of setting up the project, the rest after you agree.',
     items: [
       { name: 'GitHub Spec Kit', role: 'A spec, a plan and tasks before code', href: 'https://github.com/github/spec-kit' },
       { name: 'Ponytail', role: 'The least code that fully solves the task', href: 'https://github.com/DietrichGebert/ponytail' },
@@ -468,6 +470,10 @@ const en: HomeContent = {
         a: 'An open-source plugin for Claude Code, released under the MIT license. It walks a project through stages, from the first idea or the code you already have to shipped features, and records the decisions your team shares in .aqua/state.json.',
       },
       {
+        q: 'Do I need to know how to code?',
+        a: 'No. AQUA picks the technical options itself, says each one in one line, and a developer can change them later. Anything that costs money, needs an account or installs third-party code still waits for your yes.',
+      },
+      {
         q: 'Does it work on an existing project?',
         a: 'Yes. Run /aqua in a folder that has code and no AQUA state. Adapt reads the project, runs your checks in a temporary copy, and puts its own files on a separate branch for you to land.',
       },
@@ -481,7 +487,7 @@ const en: HomeContent = {
       },
       {
         q: 'Does AQUA see my secrets?',
-        a: 'AQUA is set up not to need them. For hosting access it first offers a CLI login you run yourself, so the token never passes through the chat, then a gitignored env file you fill in. Pasting a key is the last resort. In an existing project it reads env files for key names only. Secrets never go into a tracked file, a commit, the state file or a tracker issue. Hosts, access details, open security findings and your permissions stay in a local store on your machine, never in the repository.',
+        a: 'AQUA is set up not to need them. For hosting access it first offers a CLI login you run yourself, so the token never passes through the chat, then a gitignored env file you fill in. Pasting a key is the last resort. In an existing project it reads env files for key names only. Secrets never go into a tracked file, a commit, the state file or a tracker issue. Hosts, access details, open security findings and your permissions stay in a local store on your machine, never in the repository. With your yes, a finding can also go to a draft advisory or a private tracker.',
       },
       {
         q: 'What does it cost?',
@@ -489,11 +495,11 @@ const en: HomeContent = {
       },
       {
         q: 'Does it work with Jira or Trello?',
-        a: 'Yes, as an optional extension. With the matching MCP server connected, large features open an issue, sync their tasks, and move to review or done when they close.',
+        a: 'Yes, as an optional extension. Once you switch it on and connect the matching MCP server, large features open an issue, sync their tasks, and move to review or done when they close.',
       },
       {
         q: 'Can it build from a Figma design?',
-        a: 'Yes, as an optional extension. Paste a Figma link into /aqua. AQUA reads the design, never writes to it, asks only what the design leaves open, and builds every screen from its tokens and components. Before a feature closes it compares the result with the design, and records any difference in a file you can send to the client.',
+        a: 'Yes, as an optional extension. Paste a Figma link into /aqua. AQUA reads the design, never writes to it, asks only what the design leaves open, and builds every screen from its tokens and components. Before a feature closes it compares the result with the design, and fixes each difference or records it in a file you can send to the client.',
       },
       {
         q: 'Can I design before anything is built?',
@@ -534,7 +540,7 @@ const pl: HomeContent = {
   meta: {
     title: 'AQUA: wtyczka do Claude Code od pomysłu do produkcji',
     description:
-      'Otwarta wtyczka do Claude Code prowadzi nowy pomysł albo istniejący kod do produkcji: opis projektu, plan wdrożenia, szkielet, subagenci i specyfikacje.',
+      'Otwarta wtyczka do Claude Code prowadzi nowy pomysł albo istniejący kod do produkcji: opis projektu, plan wdrożenia, szkielet, subagenci, specyfikacje i testy.',
   },
   hero: {
     title: 'Od pomysłu do produkcji, w Claude Code',
@@ -585,6 +591,7 @@ const pl: HomeContent = {
         asks: [
           'Czy z AQUA pracujesz tylko ty, czy cały zespół?',
           'Jak trafiają zmiany: merge czy pull request?',
+          'Czy AQUA ma pilnować układu kodu, czy zostaje twój?',
           'Od czego zacząć?',
         ],
         gives: [
@@ -628,7 +635,8 @@ const pl: HomeContent = {
         asks: ['Czy to ostateczny stack?', 'Założyć zdalne repozytorium i wypchnąć kod?'],
         gives: [
           'Repozytorium z oficjalnego generatora frameworka',
-          'Spec Kit, Ponytail, testy, kontenery i CI',
+          'Spec Kit, Ponytail, testy i CI, a z Dockerem także kontenery',
+          'Foldery według funkcji produktu, sprawdzane skryptem',
           'Pierwszy test smoke działającej aplikacji',
         ],
         href: '/pl/docs/stages/init',
@@ -639,7 +647,7 @@ const pl: HomeContent = {
         skill: 'aqua-toolkit',
         summary: 'Paczki, skille, wtyczki i serwery MCP dla tego projektu, dobrane po researchu.',
         asks: [
-          'Który z dwóch podobnych kandydatów?',
+          'Którego z podobnych kandydatów wybrać?',
           'Jak głęboko mają sięgać kontrole bezpieczeństwa?',
           'Które serwery MCP podłączyć?',
         ],
@@ -664,15 +672,15 @@ const pl: HomeContent = {
         name: 'Feature',
         skill: 'aqua-feature',
         summary: 'Pętla, która powtarza się przy każdej zmianie.',
-        asks: ['Co najmniej 3 pytania przy każdej dużej funkcji'],
-        gives: ['Specyfikację, plan i zadania', 'Kod po bramce bezpieczeństwa i testach'],
+        asks: ['Co najmniej 3 pytania przy każdej dużej funkcji, mniej, gdy nie programujesz'],
+        gives: ['Przy dużej funkcji: specyfikację, plan i zadania', 'Kod po kontroli bezpieczeństwa i testach'],
         href: '/pl/docs/stages/feature',
       },
       {
         n: 7,
         name: 'Finalize',
         skill: 'aqua-finalize',
-        summary: 'Instrukcje i dokumentacja napisane na podstawie tego, co faktycznie powstało.',
+        summary: 'Instrukcje i dokumentacja napisane na podstawie tego, co faktycznie powstało. W przejętym projekcie tylko .aqua/AQUA.md, chyba że poprosisz o więcej.',
         asks: [],
         gives: [
           'CLAUDE.md, AGENTS.md i README, w których każda komenda została najpierw uruchomiona',
@@ -692,7 +700,7 @@ const pl: HomeContent = {
           'Możesz edytować plik, czy tylko go oglądać?',
         ],
         gives: [
-          'Model ekranów, komponentów i tokenów',
+          'Z tokenem: model ekranów, komponentów i tokenów',
           'Ekrany zbudowane według projektu i z nim porównane',
           'Listę miejsc, w których produkt różni się od projektu, z powodami',
         ],
@@ -745,7 +753,7 @@ const pl: HomeContent = {
     skipped: 'pomijane',
     phases: [
       { name: 'Rozpoznanie', small: null, large: 'Research, a potem co najmniej 3 pytania oparte na jego wynikach' },
-      { name: 'Specyfikacja', small: null, large: 'Spec Kit: specify, wymagania bezpieczeństwa, clarify, checklist, plan, tasks, analyze' },
+      { name: 'Specyfikacja', small: null, large: 'Spec Kit: specify, wymagania bezpieczeństwa, clarify, checklist, plan, tasks, analyze. Plan widzisz przed kodem' },
       {
         name: 'Budowa',
         small: 'Ponytail: najmniejsza zmiana, która w pełni rozwiązuje problem',
@@ -754,7 +762,7 @@ const pl: HomeContent = {
       {
         name: 'Bezpieczeństwo',
         small: '/security-review na diffie albo pełna bramka przy ryzykownym kodzie, np. logowaniu czy sekretach',
-        large: 'Bramka bezpieczeństwa: własny przegląd AQUA, każde znalezisko sprawdzone osobno, werdykt ze skryptu. Opcjonalne skanery dodają głębi',
+        large: 'Bramka bezpieczeństwa: własny przegląd AQUA, każde znalezisko sprawdzone ponownie, w miarę możliwości przez osobnego agenta, werdykt ze skryptu. Opcjonalne skanery dodają głębi',
       },
       {
         name: 'Przegląd',
@@ -768,7 +776,7 @@ const pl: HomeContent = {
         large: 'Sprawdzone kryteria akceptacji, końcowy commit, zadania w trackerze przesunięte dalej',
       },
     ],
-    cadence: 'Pełny zestaw testów e2e trwa długo, więc AQUA uruchamia go zbiorczo: po każdej trzeciej dużej funkcji i wtedy, gdy w kolejce nie czeka już żadna duża funkcja.',
+    cadence: 'Pełny zestaw testów e2e trwa długo, więc AQUA uruchamia go zbiorczo: po każdej trzeciej dużej funkcji albo gdy w kolejce nie czeka już żadna. Zmiany w logowaniu, płatnościach, danych osobowych, migracjach i szeroko używanych komponentach uruchamiają go od razu.',
     link: 'Jak działa pętla funkcji',
   },
   adapt: {
@@ -847,14 +855,14 @@ const pl: HomeContent = {
     items: [
       'Nie wypchnie kodu, nie wdroży, nie założy zgłoszeń w trackerze i nie wyda pieniędzy na hosting bez twojej zgody.',
       'Nie zainstaluje paczki, skilla ani wtyczki, których nie zatwierdzisz, ani nie zainstaluje kopii, gdy istnieje oryginał.',
-      'Nie zapisze sekretu w śledzonym pliku, commicie, pliku stanu ani zgłoszeniu w trackerze.',
+      'Nie zapisze sekretu w śledzonym pliku, commicie, pliku stanu ani zgłoszeniu w trackerze. Commit z sekretem dodatkowo blokuje hook.',
       'Nie oznaczy etapu jako ukończonego, gdy któraś kontrola nie przeszła.',
-      'Nie pominie specyfikacji, bramki bezpieczeństwa ani testów przy dużej funkcji.',
+      'Nie pominie bez twojej zgody specyfikacji, bramki bezpieczeństwa ani testów przy dużej funkcji.',
     ],
   },
   builtOn: {
     title: 'Narzędzia, które możesz sprawdzić',
-    lead: 'AQUA ich nie przepisuje i nie dołącza do siebie. Każde instaluje z oryginalnego repozytorium, po twojej zgodzie.',
+    lead: 'AQUA ich nie przepisuje i nie dołącza do siebie. Każde instaluje z oryginalnego repozytorium: Spec Kit przy stawianiu projektu, resztę po twojej zgodzie.',
     items: [
       { name: 'GitHub Spec Kit', role: 'Specyfikacja, plan i zadania przed kodem', href: 'https://github.com/github/spec-kit' },
       { name: 'Ponytail', role: 'Najmniej kodu, który w pełni rozwiązuje zadanie', href: 'https://github.com/DietrichGebert/ponytail' },
@@ -871,6 +879,10 @@ const pl: HomeContent = {
         a: 'Otwartą wtyczką do Claude Code na licencji MIT. Prowadzi projekt etapami, od pomysłu albo istniejącego kodu do wdrożonych funkcji, a decyzje, które dzieli zespół, zapisuje w .aqua/state.json.',
       },
       {
+        q: 'Czy muszę umieć programować?',
+        a: 'Nie. Wybory techniczne AQUA podejmuje sama, każdy opisuje jednym zdaniem, a programista może je później zmienić. Na to, co kosztuje, wymaga konta albo instaluje cudzy kod, nadal czeka na twoją zgodę.',
+      },
+      {
         q: 'Czy działa z istniejącym projektem?',
         a: 'Tak. Uruchom /aqua w folderze, który ma kod, a nie ma stanu AQUA. Adapt przeczyta projekt, uruchomi kontrole na tymczasowej kopii i zapisze swoje pliki na osobnej gałęzi. Potem decydujesz, czy ją scalić, otworzyć pull request, czy zostawić.',
       },
@@ -884,7 +896,7 @@ const pl: HomeContent = {
       },
       {
         q: 'Czy AQUA widzi moje sekrety?',
-        a: 'AQUA jest tak zbudowana, żeby ich nie potrzebować. Do kont hostingowych najpierw proponuje logowanie przez CLI, które uruchamiasz sam, więc token nie przechodzi przez czat. Potem plik env w .gitignore, który sam uzupełniasz. Wklejenie klucza to ostateczność. W istniejącym projekcie czyta z plików env tylko nazwy kluczy. Sekret nigdy nie trafia do śledzonego pliku, commita, pliku stanu ani trackera. Hosty, dane dostępowe, otwarte znaleziska bezpieczeństwa i twoje zgody zostają w magazynie lokalnym na twoim komputerze, nigdy w repozytorium.',
+        a: 'AQUA jest tak zbudowana, żeby ich nie potrzebować. Do kont hostingowych najpierw proponuje logowanie przez CLI, które uruchamiasz sam, więc token nie przechodzi przez czat. Potem plik env w .gitignore, który sam uzupełniasz. Wklejenie klucza to ostateczność. W istniejącym projekcie czyta z plików env tylko nazwy kluczy. Sekret nigdy nie trafia do śledzonego pliku, commita, pliku stanu ani trackera. Hosty, dane dostępowe, otwarte znaleziska bezpieczeństwa i twoje zgody zostają w magazynie lokalnym na twoim komputerze, nigdy w repozytorium. Za twoją zgodą znalezisko może też trafić do szkicu advisory albo prywatnego trackera.',
       },
       {
         q: 'Ile to kosztuje?',
@@ -892,11 +904,11 @@ const pl: HomeContent = {
       },
       {
         q: 'Czy działa z Jirą albo Trello?',
-        a: 'Tak, jako opcjonalne rozszerzenie. Gdy podłączysz odpowiedni serwer MCP, duże funkcje dostają zgłoszenie, ich zadania się synchronizują, a po zamknięciu funkcji zgłoszenie przechodzi do przeglądu albo do ukończonych.',
+        a: 'Tak, jako opcjonalne rozszerzenie. Gdy je włączysz i podłączysz odpowiedni serwer MCP, duże funkcje dostają zgłoszenie, ich zadania się synchronizują, a po zamknięciu funkcji zgłoszenie przechodzi do przeglądu albo do ukończonych.',
       },
       {
         q: 'Czy zbuduje aplikację według projektu z Figmy?',
-        a: 'Tak, jako opcjonalne rozszerzenie. Wklej link do Figmy w /aqua. AQUA czyta projekt, nigdy w nim nie zapisuje, pyta tylko o to, czego projekt nie rozstrzyga, i buduje każdy ekran z jego tokenów i komponentów. Przed zamknięciem funkcji porównuje wynik z projektem, a każdą różnicę zapisuje w pliku, który możesz wysłać klientowi.',
+        a: 'Tak, jako opcjonalne rozszerzenie. Wklej link do Figmy w /aqua. AQUA czyta projekt, nigdy w nim nie zapisuje, pyta tylko o to, czego projekt nie rozstrzyga, i buduje każdy ekran z jego tokenów i komponentów. Przed zamknięciem funkcji porównuje wynik z projektem, a każdą różnicę poprawia albo zapisuje w pliku, który możesz wysłać klientowi.',
       },
       {
         q: 'Czy mogę zaprojektować system, zanim powstanie?',

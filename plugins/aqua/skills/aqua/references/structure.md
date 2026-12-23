@@ -6,6 +6,10 @@ this file in every stage that writes code. Violations are fixed, never
 suppressed: do not loosen the manifest, the baseline or a boundary tool's
 config to make a check pass. Those files change only with the user's yes.
 
+An existing project may turn the check off: `structure.mode: off` in the
+state. Then no stage adds it, runs it or mentions it, and no upgrade brings it
+back, until the user asks. New code follows the project's own conventions.
+
 A user who does not write code is never asked about folders. Choose the
 profile with the stack, record it in `decisions` with the reason, and say it
 in one plain line ([protocol](protocol.md), "Who you are talking to").
@@ -123,6 +127,15 @@ checker, the project's hooks, the boundary tool's config and
   `**` crosses folders. `allowedTopLevel` lists the folders and the loose
   files (such as `main.ts`) allowed directly in the root. `entry`, `shared`
   and `platform` name zones and must appear in `allowedTopLevel`.
+- `"path": "."` is a root at the project root, for an app whose source
+  starts at the top level (Next.js with `app/` and no `src/`). Folders and
+  files starting with a dot there are tooling and are not checked. Every
+  other top-level source file counts: declare tool configs in `ignore` (for
+  example `"*.config.*"`, `"*.d.ts"`) and folders such as `scripts` or
+  `tests` in `allowedTopLevel` or `ignore`. When a second root sits inside
+  it (`cms/src`), the longer path wins for its files; ignore what is left of
+  that folder (`"cms/**"`). `config importlinter` needs such a root's
+  `package`; for Python, prefer the package folder as the root.
 - `crossFeature`: pairs `["checkout", "cart"]` that may import each other's
   entry file. A new pair needs the user's yes.
 - `boundaryTool` is optional. Without it only the placement rules run, and

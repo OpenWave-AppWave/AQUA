@@ -75,6 +75,7 @@ on this machine.
   "decisions": [
     { "stage": "", "question": "", "answer": "", "date": "YYYY-MM-DD" }
   ],
+  "structure": { "mode": "off", "reason": "" },
   "security": {
     "last": {
       "date": "YYYY-MM-DD", "method": 1, "scope": "<item id | diff | repo>",
@@ -167,6 +168,9 @@ Notes:
   finding, because this file is committed. The findings of each run are in the
   local store's `security/` folder (`security-stack.md`). An item without it
   needs no migration: no gate is recorded yet.
+- `structure` exists only when the user turned the structure check off:
+  `mode` is `off`, `reason` one sentence (`structure.md`). A project without it
+  needs no migration.
 - `design` exists only when the project is built from a Figma design. Its
   fields, and the local store's `design.files` that hold the file keys, are
   defined in `aqua-figma/references/figma.md`. A project without it needs no

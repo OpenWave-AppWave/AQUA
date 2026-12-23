@@ -155,9 +155,9 @@ After your yes, AQUA tags the default branch `archive/pre-aqua-<date>`, so every
 
 ## Structure
 
-Adapt brings [the structure rules](/docs/concepts/structure) in without moving a line of your code. It reads how the project is laid out (by role, such as `controllers/` and `models/`, or by feature), picks the nearest profile, and adds a Structure part to the Change plan: the manifest `.aqua/structure.json`, a baseline of the files that do not match, and the project's hooks. A project with several parts, such as a Python API and a TypeScript front end, gets one root for each, with its own rules.
+First it asks whether AQUA should check where new code goes: `off`, `warn` or `block`. With `off` nothing below is added ([turning it off](/docs/concepts/structure#turning-it-off)). Otherwise Adapt brings [the structure rules](/docs/concepts/structure) in without moving a line of your code. It reads how the project is laid out (by role, such as `controllers/` and `models/`, or by feature), picks the nearest profile, and adds a Structure part to the Change plan: the manifest `.aqua/structure.json`, a baseline of the files that do not match, and the project's hooks. A project with several parts, such as a Python API and a TypeScript front end, gets one root for each, with its own rules.
 
-Three promises are in the plan: no source file moves, the checks start in `warn` mode, and the manifest and its baseline change only with your yes. The baseline records where things are today, so only new violations count. The baseline shrinks as people touch old code; moving a feature into the standard layout is an ordinary queued feature, never part of Adapt.
+Three promises are in the plan: no source file moves, the mode is the one you chose, and the manifest and its baseline change only with your yes. The baseline records where things are today, so only new violations count. The baseline shrinks as people touch old code; moving a feature into the standard layout is an ordinary queued feature, never part of Adapt.
 
 A boundary tool that checks imports adds a development dependency, so it has its own question. On a no, the placement rules alone apply, and the summary says so.
 
