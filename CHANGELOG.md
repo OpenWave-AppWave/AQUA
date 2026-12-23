@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/OpenWave-AppWave/AQUA/compare/v0.5.0...v0.5.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **plugin:** check a structure root at the project root ([#151](https://github.com/OpenWave-AppWave/AQUA/issues/151)) ([61c40dd](https://github.com/OpenWave-AppWave/AQUA/commit/61c40ddb0e8403edc826def2714811cbb084b3eb))
+
 ## [0.5.0](https://github.com/OpenWave-AppWave/AQUA/compare/v0.4.1...v0.5.0) (2026-12-22)
 
 
