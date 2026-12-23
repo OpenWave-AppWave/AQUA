@@ -68,6 +68,12 @@ Plan dużej funkcji wskazuje folder funkcji i każdą zależność od innej funk
 
 [Adapt](/pl/docs/stages/adapt) nie przenosi twojego kodu. Zapisuje dzisiejszy układ jako stan wyjściowy, a liczą się tylko nowe naruszenia. Stan wyjściowy i manifest zmieniają się tylko za twoją zgodą, a agent nigdy nie luzuje konfiguracji narzędzia do sprawdzania granic po to, żeby kontrola przeszła.
 
+## Wyłączanie
+
+Projekt z ugruntowanym układem nie musi przyjmować standardu. Adapt najpierw pyta: `off`, `warn` czy `block`. Poleca `off`, gdy instrukcje projektu każą trzymać się obecnego układu albo gdy do stanu wyjściowego trafiłoby ponad 50 plików. Przy `off` nic nie jest dodawane i żaden późniejszy etap ani aktualizacja tego nie przywraca.
+
+Projekt, który ma już kontrolę, wyłącza ją jedną komendą, którą uruchamiasz tylko ty. Poproś o nią AQUA, a dostaniesz linijkę do uruchomienia z `!` w Claude Code. Usuwa trzy hooki, `.aqua/hooks/`, manifest i stan wyjściowy oraz zapisuje `off` w `.aqua/state.json`.
+
 ## Profile
 
 | Profil | Dla |

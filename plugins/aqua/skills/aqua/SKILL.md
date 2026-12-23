@@ -87,7 +87,8 @@ to the user, number stages along their own path; state keys are stage names.
      queue (with `git.landing` `pr`, an item that already has a branch is
      in review), the count of large features since the last full e2e run,
      tracker status, and with `design` set, the design's version and date and
-     deviations by status (from `aqua-figma`'s status). Also print `local.forUser`, every open item of
+     deviations by status (from `aqua-figma`'s status), and with
+     `structure.mode` off, the line "structure: off (your choice)". Also print `local.forUser`, every open item of
      `local.securityDebt` by id, severity and where (never in a file), the
      standing permissions that are on, and in an adapted project every check in `checks` that is not `pass`. End with what `next`
      would run, by the rule below: never `finalize`, which runs only when

@@ -13,6 +13,48 @@ feature), and the framework it recognises with that framework's entry zone.
 Add what only a person sees: a monorepo's packages, a framework whose
 routing needs files in fixed places, generated code. Never list contents.
 
+## The user decides first
+
+Enforcing the standard is the user's choice, asked as its own question before
+anything is added. Skip the question when the state already holds
+`structure.mode: off` (never add it, never ask again) or
+`.aqua/structure.json` exists (keep what is there).
+
+"This project already has a layout of its own. Should AQUA check where new
+code goes?"
+
+- **off**: no manifest, no baseline, no hooks. New code follows the project's
+  own conventions.
+- **warn**: violations are listed, nothing is blocked.
+- **block**: a new violation stops the work until it is fixed.
+
+Recommend `off` when the layout is established: the project's instruction
+files tell agents to follow it, or the counted draft (below) would put more
+than 50 files into the baseline. Say the number. Otherwise recommend `warn`.
+The question is asked with the Change plan, not before it: write the plan in
+full for the recommended answer, as settled, so its files are listed and its
+mode stated without "if". Above it, one line says which other answers the user
+can give before the yes. When they give one, rewrite the plan.
+
+On `off`: record `structure: {"mode": "off", "reason": "<why>"}` in the state
+of the `aqua/adapt` copy, add a decision, and skip sections 2 and 3. The
+plan's Structure heading and the summary's Structure line say "off, your
+choice".
+
+## Turning it off later
+
+A project that already has the manifest and hooks is switched off by one
+command, which only the user runs (in Claude Code, started with `!`):
+`python3 "<this plugin>/skills/aqua/scripts/structure-guard.py" off`, with
+the path written out. Use the plugin's script, not the copy in `.aqua/hooks/`,
+which may be older. It removes the three hooks, `.aqua/hooks/`, the manifest
+and the baseline, and records `off`. Then remove the Structure section of
+`.aqua/AQUA.md` and any CI step that runs the check, and show the diff. To
+turn it on again, only when the user asks, remove `structure` from the state
+and run sections 1 to 3.
+
+## Choosing the profile
+
 Choose the profile: `feature` for most apps, `frontend-fsd` for a front end
 that already uses Feature-Sliced Design layers, `service` for a backend with
 modules, `monorepo` for several parts, one root each. A polyglot project
@@ -29,9 +71,11 @@ Under its own "Structure" heading (never folded into the list of added
 files; each of the points below is stated, even when the answer is "none"), in plain words (not folder lists for a user who
 does not write code): the convention, said as "package by feature, one folder
 per thing the product does", the profile, the roots, the zones the new code
-goes into, how many existing files do not match, and these three promises: no
-source file moves, mode starts at `warn`, the manifest and its baseline
-change only with the user's yes. Say that the framework's own layout wins for
+goes into (with several roots, one line for each root with its own zones,
+entry file and rules), how many existing files do not match, and these three promises: no
+source file moves, the checks start in `warn` mode, which lists violations and
+blocks nothing (`block` only when the user picked it), the manifest and its baseline change only with the user's
+yes. Say that the framework's own layout wins for
 the entry zone.
 
 The plan adds, and lists each as an added or modified file:

@@ -252,6 +252,21 @@ def invocations(command, depth=0):
             yield prog, words, i
 
 
+def turns_structure_off(command):
+    """Whether a shell line runs `structure-guard.py off`."""
+    for _, words, i in invocations(command):
+        for k in range(i, len(words)):
+            if os.path.basename(words[k]) != "structure-guard.py":
+                continue
+            rest = words[k + 1:]
+            if rest[:1] == ["--root"]:
+                rest = rest[2:]
+            if rest[:1] == ["off"]:
+                return True
+            break
+    return False
+
+
 def git_commits(command):
     """One entry for each `git commit` the line runs, as the folder given
     with -C ('' when none)."""
@@ -564,6 +579,9 @@ def hook(data):
     agent = str(data.get("agent_type") or "")
     if not command:
         return 0
+    if "structure-guard" in command and turns_structure_off(command) and aqua_root(command_dir(command, cwd)):
+        return block(["only the user turns structure off. Give them the command to run themselves "
+                      "(in Claude Code, start it with !)."], "AQUA blocked this command:")
     reasons = []
     is_commit = bool(git_commits(command))
     calls = scanner_calls(command)

@@ -20,6 +20,11 @@ it for itself):
   allow [MINUTES]   Let the agent edit the protected files for MINUTES
                     (default 30). The mark lives in the git directory.
   revoke            End it now.
+  off [--reason TEXT]
+                    Stop enforcing structure in this project: remove the three
+                    hooks, .aqua/hooks/, the manifest and the baseline, and
+                    record `structure.mode: off` in .aqua/state.json, so no
+                    stage adds them again. To turn it back on, ask AQUA.
 
 Setup use (a stage runs it, once per project and again after a plugin update):
   install [--local] Copy structure-guard.py and structure-check.py to
@@ -50,7 +55,8 @@ HOOK_DIR = os.path.join(".aqua", "hooks")
 PROTECTED = [".aqua/structure.json", ".aqua/hooks/*", "**/eslint.config.*", "**/.eslintrc", "**/.eslintrc.*",
              "**/.dependency-cruiser.*", "**/.importlinter", "**/tach.toml"]
 EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
-BASH_BLOCKS = re.compile(r"structure-guard\.py[\"']?\s+(?:allow|revoke)\b|structure-allow|baseline\s+--force")
+BASH_BLOCKS = re.compile(r"structure-guard\.py[\"']?\s+(?:--root\s+(?:\"[^\"]*\"|'[^']*'|\S+)\s+)?(?:allow|revoke|off)\b"
+                         r"|structure-allow|baseline\s+--force")
 DEFAULT_MINUTES = 30
 
 
@@ -258,6 +264,127 @@ def install(root, local=False):
     return 0
 
 
+def state_of(root):
+    """(path, state) of .aqua/state.json; (path, None) when there is none."""
+    path = os.path.join(root, ".aqua", "state.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            state = json.load(f)
+    except FileNotFoundError:
+        return path, None
+    if not isinstance(state, dict):
+        raise ValueError("not an object")
+    return path, state
+
+
+def is_off(root):
+    try:
+        state = state_of(root)[1] or {}
+    except (OSError, ValueError):
+        return False
+    structure = state.get("structure")
+    return isinstance(structure, dict) and structure.get("mode") == "off"
+
+
+def write_json(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+
+
+def remove_hooks(settings):
+    """Take AQUA's structure hooks out of a settings object. True if any were there."""
+    hooks = settings.get("hooks")
+    if not isinstance(hooks, dict):
+        return False
+    changed = False
+    for event in list(hooks):
+        if not isinstance(hooks[event], list):
+            continue
+        groups, kept, mine = hooks[event], [], False
+        for group in groups:
+            if not (isinstance(group, dict) and ours(group)):
+                kept.append(group)
+                continue
+            changed = mine = True
+            rest = [h for h in group["hooks"] if not (isinstance(h, dict) and ours({"hooks": [h]}))]
+            if rest:  # someone added their own hook to our group: it stays
+                kept.append(dict(group, hooks=rest))
+        if mine and not kept:
+            del hooks[event]
+        elif mine:
+            hooks[event] = kept
+    if changed and not hooks:
+        del settings["hooks"]
+    return changed
+
+
+def remove(root, reason):
+    """Turn structure enforcement off and record it."""
+    # Read everything first: a broken file stops the command before anything is removed.
+    loaded = []
+    for name in ("settings.json", "settings.local.json"):
+        path = os.path.join(root, ".claude", name)
+        try:
+            with open(path, encoding="utf-8") as f:
+                settings = json.load(f)
+            if not isinstance(settings, dict):
+                raise ValueError("not an object")
+        except FileNotFoundError:
+            continue
+        except (OSError, ValueError) as e:
+            print("structure-guard: .claude/{} is not valid JSON ({}); fix it and run off again".format(name, e),
+                  file=sys.stderr)
+            return 1
+        loaded.append((path, settings))
+    try:
+        spath, state = state_of(root)
+    except (OSError, ValueError) as e:
+        print("structure-guard: .aqua/state.json is not valid JSON ({}); fix it and run off again".format(e),
+              file=sys.stderr)
+        return 1
+
+    done = []
+    for path, settings in loaded:
+        if remove_hooks(settings):
+            write_json(path, settings)
+            done.append("hooks in {}".format(os.path.relpath(path, root)))
+    check = load_checker()
+    manifest_path = os.path.join(root, check.MANIFEST)
+    baseline = check.BASELINE_DEFAULT
+    try:
+        named = check.load_manifest(root).get("baseline")
+        # The manifest names the file, and this command deletes it: only a JSON file inside .aqua/ goes.
+        if isinstance(named, str) and os.path.normpath(named).startswith(".aqua" + os.sep) \
+                and named.endswith(".json") and os.path.basename(named) not in ("state.json", "structure.json"):
+            baseline = os.path.normpath(named)
+    except check.Problem:
+        pass
+    files = [os.path.join(root, HOOK_DIR, n) for n in SCRIPTS] + [os.path.join(root, baseline), manifest_path,
+                                                                  mark_path(root)]
+    for path in files:
+        if os.path.isfile(path):
+            os.remove(path)
+            if path != mark_path(root):
+                done.append(os.path.relpath(path, root))
+    try:
+        os.rmdir(os.path.join(root, HOOK_DIR))
+    except OSError:
+        pass  # not there, or holds files of the project's own
+
+    if state is None:
+        print("structure-guard: no .aqua/state.json, so the choice is not recorded")
+    else:
+        state["structure"] = {"mode": "off", "reason": reason}
+        write_json(spath, state)
+        done.append("structure: off recorded in .aqua/state.json")
+    print("off: " + ("; ".join(done) if done else "nothing to remove"))
+    print("Commit these changes. Remove by hand what AQUA cannot: a CI step that runs structure-check.py, the "
+          "boundary tool and its config if one was added, and the Structure section of .aqua/AQUA.md.")
+    return 0
+
+
 def project_root(start=None):
     check = load_checker()
     root = check.find_root(start or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
@@ -280,6 +407,16 @@ def main(argv):
             print("structure-guard: internal error ({}: {}); not checking".format(type(e).__name__, e), file=sys.stderr)
             return 0
     check, root = project_root(start)
+    if word == "off":
+        args, reason = argv[1:], "the user's choice"
+        if len(args) == 2 and args[0] == "--reason":
+            reason, args = args[1], []
+        if args:
+            print("usage: structure-guard.py [--root DIR] off [--reason TEXT]", file=sys.stderr)
+            return 1
+        top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, cwd=start or os.getcwd())
+        base = root or (top.stdout.strip() if top.returncode == 0 else start or os.getcwd())
+        return remove(base, reason)
     if word == "install":
         extra = [a for a in argv[1:] if a != "--local"]
         if extra:
@@ -287,6 +424,10 @@ def main(argv):
             return 1
         top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, cwd=start or os.getcwd())
         base = root or (top.stdout.strip() if top.returncode == 0 else start or os.getcwd())
+        if is_off(base):
+            print("structure-guard: this project turned structure off. Only if the user asked to turn it on, remove "
+                  "`structure` from .aqua/state.json and run install again.", file=sys.stderr)
+            return 1
         return install(base, "--local" in argv[1:])
     if root is None:
         print("structure-guard: no .aqua/structure.json here", file=sys.stderr)
@@ -311,7 +452,8 @@ def main(argv):
             pass
         print("revoked")
         return 0
-    print("usage: structure-guard.py [--root DIR] pre | post | stop | allow [MINUTES] | revoke | install [--local]",
+    print("usage: structure-guard.py [--root DIR] pre | post | stop | allow [MINUTES] | revoke | off [--reason TEXT] "
+          "| install [--local]",
           file=sys.stderr)
     return 1
 

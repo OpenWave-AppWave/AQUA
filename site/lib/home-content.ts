@@ -174,6 +174,7 @@ const en: HomeContent = {
         asks: [
           'Will the whole team work through AQUA, or just you?',
           'How do changes land: merge, or pull request?',
+          'Should AQUA check where new code goes, or keep your layout?',
           'What should it work on first?',
         ],
         gives: [
@@ -544,6 +545,7 @@ const pl: HomeContent = {
         asks: [
           'Czy z AQUA pracujesz tylko ty, czy cały zespół?',
           'Jak trafiają zmiany: merge czy pull request?',
+          'Czy AQUA ma pilnować układu kodu, czy zostaje twój?',
           'Od czego zacząć?',
         ],
         gives: [
