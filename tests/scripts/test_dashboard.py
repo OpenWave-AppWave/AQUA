@@ -217,7 +217,8 @@ class Dashboard(unittest.TestCase):
         self.assertEqual(again["events"], [])
 
     def test_run(self):
-        for bad in ({"mode": "yolo"}, {"model": "--help"}, {"model": "a b"}, {"effort": "huge"}):
+        for bad in ({"mode": "yolo"}, {"mode": "auto"}, {"mode": "dontAsk"}, {"mode": "bypassPermissions"},
+                    {"model": "--help"}, {"model": "a b"}, {"effort": "huge"}):
             self.assertEqual(self.call("/api/run", dict({"path": self.dir, "prompt": "x"}, **bad))[0], 400, bad)
         code, body = self.call("/api/run", {"path": self.dir, "prompt": "--help", "agent": "reviewer", "model": "opus",
                                            "effort": "high"})

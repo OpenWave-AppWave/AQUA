@@ -186,7 +186,9 @@ AQUA pyta tylko o proces, ekrany i zasady. Więcej:
 go z terminala, wykonaj raz `/aqua-dashboard install` w Claude Code, a potem
 w dowolnym projekcie wpisuj `aqua .`. Strona sama śledzi pliki projektu,
 więc specyfikacje, etapy i zadania są aktualne, gdy Claude pracuje. W zakładce Work
-rozmawiasz z Claude Code, a obok czatu widzisz, czego dotyczy praca: etapy
+rozmawiasz z Claude Code. Każda wiadomość uruchamia w projekcie `claude -p`
+w trybie `acceptEdits`, `manual` albo `plan`, a na prośby o uprawnienia
+odpowiadasz na stronie. Obok czatu widzisz, czego dotyczy praca: etapy
 funkcji, jej procesy z zaznaczonymi zmienionymi krokami, specyfikację i każdą
 zmianę w kodzie. Plik, który należy do innego procesu, jest oznaczony jako poza
 zakresem. W zakładce Map porównujesz stan przed i po, zmieniasz proces zwykłymi
@@ -342,6 +344,7 @@ nigdy w publicznym issue. Polityka bezpieczeństwa i opis tego, co AQUA robi na 
 
 - Mateusz Cieśliński ([PyMati](https://github.com/PyMati))
 - Antoni Łubisz ([lubisz03](https://github.com/lubisz03))
+- Jakub Dulas ([jakubdulas](https://github.com/jakubdulas))
 
 Skille i pluginy innych autorów, które AQUA rekomenduje, należą do ich
 twórców. AQUA ich nie dołącza. Każdy instaluje z oryginalnego repozytorium.

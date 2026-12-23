@@ -306,7 +306,8 @@ $('model').addEventListener('change', () => {
 });
 for (const [id, first] of [['mode', 'acceptEdits'], ['model', ''], ['effort', '']]) {
   $(id).value = localStorage['aqua-' + id] || first;
-  $(id).onchange = () => { if ($(id).value !== 'bypassPermissions') localStorage['aqua-' + id] = $(id).value; };
+  if ($(id).selectedIndex < 0) $(id).value = first;  // a remembered choice the page no longer offers
+  $(id).onchange = () => { localStorage['aqua-' + id] = $(id).value; };
 }
 
 let sending = false;

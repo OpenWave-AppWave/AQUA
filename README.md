@@ -182,7 +182,8 @@ only about the process, the screens and the rules. More in
 
 To work in a browser, start `/aqua-dashboard`. To open it from a terminal, run
 `/aqua-dashboard install` once in Claude Code, and then `aqua .` in any project. The page follows the files of the project by itself, so specs, stages and tasks are current while Claude works. On the Work tab you talk to Claude
-Code, and beside the chat you see what it is about: the feature's steps, its
+Code: each message runs `claude -p` in the project in `acceptEdits`, `manual`
+or `plan` mode, and you answer its permission requests on the page. Beside the chat you see what it is about: the feature's steps, its
 processes with the changed steps outlined, its spec and every diff. A file that
 belongs to another process is marked as outside the scope. On the Map tab you
 compare before and after, ask for a change in plain words or edit the text with
@@ -330,6 +331,7 @@ never in a public issue. The policy, and what AQUA does on your machine, are in
 
 - Mateusz Cieśliński ([PyMati](https://github.com/PyMati))
 - Antoni Łubisz ([lubisz03](https://github.com/lubisz03))
+- Jakub Dulas ([jakubdulas](https://github.com/jakubdulas))
 
 The third-party skills and plugins AQUA recommends belong to their authors.
 AQUA does not bundle them. It installs each one from its original repository.

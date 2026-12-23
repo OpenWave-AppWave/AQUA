@@ -44,9 +44,8 @@ Optional. AQUA works fully without it.
    user's. The guard stops only the plainest such commands; it is no sandbox,
    and the rule holds whether or not it stops one. Runs from the page are
    `claude -p` in the project, with the permission mode the user picks there
-   (`acceptEdits` by default; `auto` runs commands without asking and still
-   asks the user's decisions; one of the other modes skips every permission
-   check, and only the user picks it). `claude -p` asks
+   (`acceptEdits` by default, `manual` or `plan`; every mode keeps the
+   permission prompts, which the user answers on the page). `claude -p` asks
    no trust question, so a run starts only in a folder where the user already
    accepted it in Claude Code, or in a new empty folder the page creates;
    otherwise the page says what to do. "New
