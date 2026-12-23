@@ -14,6 +14,8 @@ async function api(path, body) {
   const r = await fetch(path + (path.includes('?') ? '&' : '?') + 't=' + encodeURIComponent(T),
     body ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)} : {});
   const data = await r.json();
+  // The page is read from the disk, so after an update it can be newer than the server that still runs.
+  if (r.status === 404 && data.error === 'not found') throw new Error('AQUA was updated while the dashboard was running. Stop it (Ctrl+C) and start it again: aqua .');
   if (!r.ok) throw new Error(data.error || r.status);
   return data;
 }
