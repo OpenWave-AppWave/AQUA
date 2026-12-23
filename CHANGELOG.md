@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/OpenWave-AppWave/AQUA/compare/v0.6.0...v0.6.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **dashboard:** offer only modes that keep the permission prompts ([#160](https://github.com/OpenWave-AppWave/AQUA/issues/160)) ([b36acc9](https://github.com/OpenWave-AppWave/AQUA/commit/b36acc9bd04b77f6fac4077c8a2fac80b9ee56f0))
+
 ## [0.6.0](https://github.com/OpenWave-AppWave/AQUA/compare/v0.5.1...v0.6.0) (2026-12-23)
 
 
