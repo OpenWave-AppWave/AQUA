@@ -42,6 +42,8 @@ Układ narzucony przez framework zawsze wygrywa w strefie wejściowej: folder `a
 
 Konwencja leży w `.aqua/structure.json`, zapisanym w repozytorium razem z projektem. Podaje foldery, profil, pary funkcji, które mogą ze sobą rozmawiać, i tryb: `warn` wypisuje naruszenie, a `block` nie pozwala zamknąć funkcji z nowym. Domyślny jest `warn`.
 
+Aplikacja, której kod zaczyna się w głównym folderze projektu, na przykład Next.js bez `src/`, ma korzeń `"."`. Folderów i plików zaczynających się od kropki AQUA tam nie sprawdza. Pliki konfiguracyjne i foldery takie jak `scripts` wpisz w `ignore` albo `allowedTopLevel` tego korzenia, inaczej pojawią się w naruszeniach.
+
 Skrypt `structure-check.py` czyta manifest i sprawdza, gdzie leżą pliki (R1, R7, R8) oraz czy każda funkcja ma plik wejściowy (R3). Działa dość szybko, żeby uruchamiać go przy każdej zmianie. Importy (R2, R3, R4) sprawdza narzędzie stworzone dla danej technologii, na przykład `eslint-plugin-boundaries` dla TypeScriptu albo `import-linter` dla Pythona. Gdy go nie ma, reguły rozmieszczenia nadal działają, a AQUA mówi o tym wprost.
 
 Skrypt nigdy nie uruchamia polecenia z manifestu, bo plik w repozytorium nie może uruchamiać poleceń na komputerze współpracownika. Jeśli nie umie przeczytać manifestu albo trafi na własny błąd, mówi o tym i pozwala pracować dalej.
