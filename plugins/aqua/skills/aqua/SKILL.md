@@ -30,7 +30,7 @@ and settle its `ASK` and `ALERT` lines with the user before routing, as
 `state.md` describes. With `status`, only report them. `ALERT copies` means
 the project was set up by hand from copies of AQUA's skills: route to
 `aqua-adapt`, which takes it over, whatever the state file says. For
-`ALERT legacy`, `ALERT forUser`, `ALERT schema` and `ALERT version`, tell the
+`ALERT legacy`, `ALERT map`, `ALERT queue`, `ALERT stage`, `ALERT forUser`, `ALERT schema` and `ALERT version`, tell the
 user in a line or two what each means and what you suggest, as `state.md`
 describes, then carry on with their request.
 
@@ -47,7 +47,9 @@ describes, then carry on with their request.
 | 6 | `aqua-feature` | The feature loop. Small change: lean path. Large change: research, questions, full Spec Kit, security gate, tests. | 3 per large feature |
 | 7 | `aqua-finalize` | Write CLAUDE.md, AGENTS.md and project docs from what was actually built. | as needed |
 | + | `aqua-tracker` | Optional Jira or Trello sync. Can be switched on at any point. | as needed |
+| + | `aqua-map` | Optional: the product map. Design processes, screens and data flow before building, or draw them from the code, and keep them true to it. | as needed |
 | + | `aqua-figma` | Optional: read a Figma design, never write to it, and build and check screens against it. Can be switched on at any point. | as needed |
+| + | `aqua-dashboard` | Optional: a local page with the specs, stack, stages and agents, and Claude Code runs from the browser. | none |
 
 Stages 1 to 5 run once, in order. Stage 6 repeats for every feature. Stage 7
 runs after the first features land and again whenever conventions change.
@@ -66,6 +68,8 @@ to the user, number stages along their own path; state keys are stage names.
    temp folder, `git worktree prune`, and the folder when it is in this
    session's scratchpad; any other worktree on the branch is the user's:
    ask), then `git branch -D aqua/adapt`. `discard` is never work.
+   The argument `dashboard` needs no state: run `aqua-dashboard` with the rest
+   of the argument and nothing else, here and in the steps below.
 2. **No state file.**
    - If the branch `aqua/adapt` exists, AQUA's setup is waiting there. If
      its state says `stages.adapt` is `done`, it waits for review: with
@@ -79,6 +83,9 @@ to the user, number stages along their own path; state keys are stage names.
      names are not. With
      `status`, only say that AQUA is not set up here and that `/aqua`
      adapts the project.
+   - With the argument `map` in a folder without code, run `aqua-map` with
+     the rest of the argument: the project starts from its map, and discover
+     comes after it.
    - Otherwise start `aqua-discover`, passing along any idea given in the
      arguments.
 3. **State file exists.** If `stages.adapt` is set and not `done`, continue
@@ -97,8 +104,12 @@ to the user, number stages along their own path; state keys are stage names.
      a stage revises its decisions, it does not wipe later stages).
    - `next` or no argument: run the first of stages 1 to 5 whose status is
      `pending`. Stages that are `done` or `skipped` are passed over. When none
-     is pending, go to `aqua-feature`.
+     is pending, go to `aqua-feature`. When the queue is empty and preflight
+     printed `ALERT queue`, settle that with the user first: the designs are the
+     next work.
    - a figma.com link, or `figma`: run `aqua-figma` with it.
+   - `map`, or a request to map a process or draw the architecture: run
+     `aqua-map` with the rest of the argument.
    - anything else: a feature request. If one of stages 1 to 5 is
      `pending`, put the request first in `features.queue`, say which stage
      runs first, and run it. Otherwise hand it to `aqua-feature`.

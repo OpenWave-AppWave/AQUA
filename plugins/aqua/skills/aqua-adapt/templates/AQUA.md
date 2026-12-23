@@ -23,6 +23,12 @@ into the zones it names. Do not loosen the manifest, its baseline or the
 boundary tool's config to make a check pass: those change only with the
 user's yes. The AQUA plugin's structure reference explains the standard.
 
+{{When docs/architecture/system.md exists, else delete this section:
+## Product map
+
+`docs/architecture/` holds the system and its processes. Read `system.md` and
+the flow you are about to change first, and update them with the code.}}
+
 ## Commands
 
 {{COMMANDS_WITH_ONE_LINE_EACH}}

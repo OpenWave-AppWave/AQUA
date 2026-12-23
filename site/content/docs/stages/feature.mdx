@@ -128,6 +128,7 @@ AQUA asks at least 3 questions grounded in the research. They cover topics such 
 - each proposed package or skill: take it, or build without it
 - acceptance: how you will judge that it works
 - rollout: feature flag, migration order, backward compatibility
+- whether you want an [architecture review](#architecture-review) for this feature
 
 ### 3.3 Tracker: open
 
@@ -146,6 +147,19 @@ AQUA runs the full Spec Kit flow and does not skip its gates on a large feature:
 7. `speckit-analyze` runs before any code is written. Problems it finds are fixed in the spec, plan or tasks, not later in code.
 
 AQUA shows you the plan summary and the task list before it implements anything, and records that it did.
+
+#### Architecture review
+
+This step is optional and meant for people who write code. When you take it, AQUA stops before `speckit-plan` and lets you settle the design:
+
+1. The architect works out two or three designs that really differ, each with a diagram, what it is good at, what it costs and its main risk. They go to `alternatives.md` in the feature's spec folder.
+2. A page opens in your browser with the options side by side. Pick one or mix them.
+3. Correct the design in plain words, such as "drop the queue, let orders call payments directly". AQUA changes the diagram, says what changed, and shows it again.
+4. Approve it by running the command AQUA gives you, starting with `!`. The agent cannot run it for you.
+
+The approved design is in `architecture.md`, next to the spec, and the plan follows it. The approval covers that exact version: if the file changes later, the plugin holds the feature's code back until you approve again. After the review, AQUA also waits for your yes to the plan.
+
+You can choose "always" or "never", and AQUA stops asking. If you told AQUA that you do not write code, it never offers this step and settles the design itself. The diagrams are drawn in your browser by the Mermaid library, loaded from a CDN. Your design is not sent anywhere.
 
 ### 3.5 Tracker: tasks
 

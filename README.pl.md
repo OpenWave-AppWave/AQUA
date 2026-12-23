@@ -64,6 +64,8 @@ flowchart TD
 
     questions -. "zakłada zgłoszenie" .-> tracker["Tracker, opcjonalnie<br/>Jira albo Trello"]
     close -. "aktualizuje zgłoszenie" .-> tracker
+    pmap["Mapa produktu, opcjonalnie<br/>procesy, ekrany, przepływ danych"] -. "projekty stają się funkcjami" .-> s6
+    close -. "aktualizowana razem z kodem" .-> pmap
     figma["Figma, opcjonalnie<br/>czyta projekt, nic w nim nie zmienia"] -. "ekrany i tokeny" .-> impl
     review -. "porównanie z projektem" .-> figma
 ```
@@ -81,7 +83,9 @@ flowchart TD
 | 6 | 4 | `aqua-feature` | Pętla budowania funkcji. Powtarza się przy każdej zmianie. | 3 na dużą funkcję |
 | 7 | 5 | `aqua-finalize` | AQUA spisuje CLAUDE.md, AGENTS.md, README i rejestr decyzji na podstawie tego, co powstało. W przejętym projekcie aktualizuje tylko `.aqua/AQUA.md`, chyba że poprosisz o więcej. | wg potrzeb |
 | + | + | `aqua-tracker` | Opcjonalny. Synchronizuje duże funkcje z Jirą albo Trello. | wg potrzeb |
+| + | + | `aqua-map` | Opcjonalny. Mapa produktu: projektujesz procesy, ekrany i przepływ danych przed budową albo rysujesz je z istniejącego kodu. AQUA aktualizuje mapę przy każdej zmianie. Start: `/aqua map`. | wg potrzeb |
 | + | + | `aqua-figma` | Opcjonalny. Czyta projekt z Figmy, nigdy w nim nie zapisuje, a ekrany buduje i sprawdza według niego. Na start wklej link do Figmy w `/aqua`. | wg potrzeb |
+| + | + | `aqua-dashboard` | Opcjonalny. Lokalna strona na 127.0.0.1: mapa produktu do oglądania, zmieniania i zatwierdzania, specyfikacje, wybrany stack, etapy i agenci oraz uruchamianie Claude Code z przeglądarki. Start: `/aqua-dashboard`. | brak |
 
 Jeśli nie programujesz, powiedz to. AQUA zapyta wtedy tylko o to, co znasz
 z własnej pracy, a decyzje programistyczne podejmie sama i każdą opisze
@@ -112,7 +116,7 @@ dotyka logowania, płatności lub danych osobowych. Przechodzi całą ścieżkę
 1. AQUA sprawdza, jak zrobić to dobrze i które paczki oraz skille mogą pomóc.
 2. Zadaje Ci co najmniej 3 pytania.
 3. Jeśli działa Jira albo Trello, zakłada zgłoszenie.
-4. Uruchamia pełny Spec Kit: specify, clarify, checklist, plan, tasks, analyze.
+4. Uruchamia pełny Spec Kit: specify, clarify, checklist, plan, tasks, analyze. Jeśli programujesz, możesz przed planem włączyć przegląd architektury: AQUA rysuje 2-3 warianty, Ty wybierasz, poprawiasz promptem i zatwierdzasz, a kod czeka na Twoją zgodę.
 5. Agenci projektu implementują zadania z Ponytailem.
 6. Rusza bramka bezpieczeństwa: własny przegląd AQUA, niezależne sprawdzenie każdego znaleziska i werdykt ze skryptu, a do tego opcjonalne skanery, które masz zainstalowane, i audyt zależności.
 7. Ponytail przegląda diff pod kątem nadmiaru. Praca nad UI dostaje też przegląd designu i dostępności.
@@ -136,6 +140,60 @@ Projekt z interfejsem domyślnie dostaje zestaw skilli do designu:
 impeccable, ui-ux-pro-max, frontend-design, web-design-guidelines i przegląd
 dostępności. AQUA zapisuje `DESIGN.md`, a każda funkcja z UI powstaje według
 niego.
+
+## Mapa produktu
+
+Opcjonalna. Na mapie produktu projektujesz system, zanim powstanie, a potem
+AQUA pilnuje, żeby projekt zgadzał się z kodem. Mapa leży w Twoim repozytorium:
+
+- `docs/architecture/system.md`: części systemu, bazy danych i systemy
+  zewnętrzne
+- `docs/architecture/flows/`: jeden plik na proces biznesowy, na przykład
+  „klient rezerwuje wizytę”. Zawiera kroki na diagramie, ekrany, przepływ
+  danych, zasady i kod, który je realizuje
+
+```
+/aqua map <notatki od klienta, transkrypcja albo pomysł>
+/aqua map from code
+/aqua map check
+```
+
+Od mapy możesz też zacząć nowy projekt: uruchom `/aqua map` w pustym folderze.
+Najpierw projektujesz procesy, a `/aqua next` dobiera do nich technologię,
+przygotowuje projekt i buduje.
+
+1. **Projekt.** AQUA zamienia notatki w procesy i je rysuje. Poprawiasz je
+   zwykłymi słowami i zatwierdzasz. AQUA dzieli je na funkcje i dodaje do
+   kolejki.
+2. **Istniejący kod.** AQUA rysuje system i procesy, które wybierzesz. Każdy
+   krok wskazuje plik i symbol. Zasady odczytane z kodu są oznaczone, dopóki
+   ich nie potwierdzisz. Pracuje nad tym wielu agentów jednocześnie, po jednym
+   na proces i do pięciu naraz, a potem inny agent porównuje każdy diagram
+   z kodem.
+3. **Po każdej zmianie.** Skrypt znajduje procesy, których pliki się zmieniły.
+   Plugin blokuje commit zamykający zmianę, dopóki mapa nie jest z nią
+   uzgodniona. Gdy kod wyszedł inaczej niż projekt, AQUA pyta, co ma ustąpić.
+
+Zanim zobaczysz diagram, AQUA sprawdza jego składnię w Mermaid. Błąd jest
+najpierw poprawiany, a projektu z popsutym diagramem nie da się zatwierdzić.
+
+Jeśli programujesz, nowy projekt i kod jego funkcji czekają na Twoją zgodę.
+Wtyczka blokuje agentowi udzielenie jej za Ciebie. Jeśli nie programujesz,
+AQUA pyta tylko o proces, ekrany i zasady. Więcej:
+[Mapa produktu](https://aqua.appwave.dev/pl/docs/concepts/map).
+
+Żeby pracować w przeglądarce, uruchom `/aqua-dashboard`. Żeby otwierać
+go z terminala, wykonaj raz `/aqua-dashboard install` w Claude Code, a potem
+w dowolnym projekcie wpisuj `aqua .`. Strona sama śledzi pliki projektu,
+więc specyfikacje, etapy i zadania są aktualne, gdy Claude pracuje. W zakładce Work
+rozmawiasz z Claude Code, a obok czatu widzisz, czego dotyczy praca: etapy
+funkcji, jej procesy z zaznaczonymi zmienionymi krokami, specyfikację i każdą
+zmianę w kodzie. Plik, który należy do innego procesu, jest oznaczony jako poza
+zakresem. W zakładce Map porównujesz stan przed i po, zmieniasz proces zwykłymi
+słowami albo edytujesz tekst z podglądem na żywo. Projekt zatwierdzasz
+przyciskiem. Pliki dla Claude upuszczasz na stronę, a zrzut ekranu wklejasz: brief klienta,
+transkrypcję, zdjęcie tablicy. Przycisk Terminal
+(Ctrl+`) otwiera Twoją powłokę w folderze projektu.
 
 ## Instalacja
 
@@ -206,7 +264,8 @@ testy idą w tymczasowej kopii, a konfiguracja powstaje na osobnej gałęzi.
 5. Poprawki i brakujące narzędzia trafiają do kolejki funkcji. Scalasz
    gałąź albo otwierasz pull request. Po scaleniu `/aqua` prowadzi dalej:
    najpierw etapy toolkit i agents, jeśli tak zdecydujesz, potem kolejka.
-   `/aqua <zmiana>` stawia Twoją zmianę na początku.
+   `/aqua <zmiana>` stawia Twoją zmianę na początku, a `/aqua map from code`
+   rysuje architekturę i główne procesy ([Mapa produktu](#mapa-produktu)).
 
 Niektóre projekty wymagają więcej:
 
@@ -256,7 +315,9 @@ plugins/aqua/          plugin: do cache pluginów trafia tylko ten folder
     aqua-feature/      etap 6
     aqua-finalize/     etap 7
     aqua-tracker/      rozszerzenie o Jirę i Trello
+    aqua-map/          rozszerzenie o mapę produktu
     aqua-figma/        rozszerzenie o Figmę, tylko do odczytu
+    aqua-dashboard/    lokalny panel (specyfikacje, stack, agenci, Claude Code)
   evals/               przypadki dla `claude plugin eval`
 site/                  strona z dokumentacją, nie należy do pluginu
 ```

@@ -11,6 +11,16 @@ argument-hint: "<feature description> | queue <feature; feature; ...> | next"
 allowed-tools:
   - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/aqua-state.py" *)
   - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/structure-check.py" *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/architecture.py" open *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/architecture.py" view *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/architecture.py" status *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/map.py" list *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/map.py" check *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/map.py" find *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/map.py" impact *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/map.py" settle *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/map.py" open *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/map.py" view *)
   - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/security-check.py" *)
   - Bash("${CLAUDE_SKILL_DIR}/../aqua-figma/scripts/figma.py" *)
 ---
@@ -21,7 +31,8 @@ First read, relative to this skill's directory:
 `../aqua/references/protocol.md`, `../aqua/references/testing.md`,
 `../aqua/references/security-stack.md`, `../aqua/references/security-method.md`,
 `../aqua/references/structure.md`
-when `.aqua/structure.json` exists, for UI work
+when `.aqua/structure.json` exists, `../aqua/references/map.md` when
+`docs/architecture/system.md` exists, for UI work
 `../aqua/references/design-stack.md` (and, when `design` is set, the
 sections Rules, Refresh and Building from the design of
 `../aqua-figma/SKILL.md`, running its script as
@@ -142,9 +153,10 @@ No Spec Kit, no research phase, no minimum question count.
    `design` set, against the design as `aqua-figma` says.
 5. Run lint, typecheck, unit and smoke, plus what the weight adds. All
    must pass as `testing.md` defines.
-6. Commit with a message that says what changed and why, and close the
+6. With a product map, settle it as `map.md` ("Keeping it true") says. Then
+   commit with a message that says what changed and why, and close the
    branch as 3.10 step 3 describes. Add a line to `features.history`, with
-   the item's `screens` when it has them. If a
+   the item's `map` and `screens` when it has them. If a
    tracker is on and the change came from an issue, update that issue. Do
    not create new issues for small changes.
 
@@ -168,7 +180,8 @@ anything else that must not end up in a search query.
 
 - how this kind of feature is built properly: established patterns, the
   framework's own recommended way, known pitfalls and failure modes
-- what already exists in the codebase to reuse
+- what already exists in the codebase to reuse; with a product map, start
+  from `system.md` and the flows the feature touches
 - **packages** that could help: check the standard library and the installed
   toolkit first (`toolkit.packages`, including the ones deferred until
   needed), then candidates, compared as in the protocol
@@ -194,13 +207,16 @@ Ask at least 3 questions about this feature, grounded in the research:
 - each new package or skill you propose: take it, or build without it
 - acceptance: how the user will judge that it works
 - rollout: feature flag, migration order, backward compatibility
+- architecture review, unless `local.architectureReview` settles it: whether
+  the user wants to pick and approve the design first, as
+  `../aqua/references/architecture.md` says. It does not count towards the 3.
 
 Record `questions` once they are answered.
 
 With a user who is not technical (`local.technical` is `false`), ask only
 about what users see and do, the content, and how they will judge that it
 works. Decide the approach, packages and rollout yourself and say them in
-one plain line.
+one plain line. Never offer them the architecture review.
 
 ### 3.3 Tracker: open
 
@@ -212,7 +228,13 @@ parent issue now and move it to in progress. Record `trackerOpen`.
 
 Run the full Spec Kit flow. Do not skip the gates on a large feature.
 
-1. `speckit-specify` with the feature description and the answers from 3.2.
+1. With a product map, write what this feature changes into its flows first:
+   a new one as `planned`, a live one as `changing`, with its id in
+   `feature:`. A flow the user already designed for it stays as it is and
+   its process, screens, data and rules go into the spec. When a flow
+   changed here and the user writes code and has the architecture review
+   on, `map.py open` it for their approval.
+   Then `speckit-specify` with the feature description and the answers from 3.2.
    Describe what and why, not how.
 2. Add the feature's security requirements to the spec: from the research on
    what an attacker would try and the Map phase of `security-method.md`, and
@@ -223,10 +245,16 @@ Run the full Spec Kit flow. Do not skip the gates on a large feature.
 3. `speckit-clarify` to close remaining ambiguity. Its questions go to the
    user.
 4. `speckit-checklist` to validate the requirements.
-5. `speckit-plan` with the stack and the chosen packages. The plan names the
+   With the architecture review on, run it now, as
+   `../aqua/references/architecture.md` says, and go on only when
+   `architecture.py status <id>` prints `approved`, or `none` after the
+   user dropped the review.
+5. `speckit-plan` with the stack and the chosen packages. After an
+   architecture review, the plan follows the approved `architecture.md`
+   and the `architect` agent is not asked again. The plan names the
    feature folder (new or existing) and any dependency on another feature; a
    new pair goes into `crossFeature` only with the user's yes, and the
-   plan never reaches into another feature's internals. Where the
+   plan never reaches into another feature's internals. Otherwise, where the
    `architect` agent exists, ask it for the design first and give its
    answer to `speckit-plan`, which this session runs. Ponytail applies to
    the plan: every new dependency, abstraction, service or table in the plan
@@ -240,7 +268,8 @@ Run the full Spec Kit flow. Do not skip the gates on a large feature.
    spec, plan or tasks, not later in code.
 
 Record `specify` when `speckit-analyze` is clean. Show the user the plan
-summary and the task list before implementing, then record `planShown`.
+summary and the task list before implementing, then record `planShown`. After
+an architecture review, record it only once the user has said yes to the plan.
 
 ### 3.5 Tracker: tasks
 
@@ -327,7 +356,10 @@ Record `tests` on a green run. Nothing is closed on a red run.
    in `warn` mode list each in the summary. Never fix one by loosening the
    manifest, its baseline or a tool's config.
 2. Check the result against the spec's acceptance criteria and say which are
-   met. Run `speckit-converge` if the code and the spec drifted apart. On a
+   met. After an architecture review, also compare the code with
+   `architecture.md`: its parts, data stores, integrations and dependencies.
+   Name each difference in the summary, and fix the code or have the user
+   approve the changed design. Run `speckit-converge` if the code and the spec drifted apart. On a
    large feature, run `aqua-state.py trace`: it finds a missing spec, plan or
    task file, requirements and tasks without Spec Kit's numbers (a plan or
    task list written by hand instead of with the skills), and tasks still
@@ -335,7 +367,8 @@ Record `tests` on a green run. Nothing is closed on a red run.
    and put it in the history entry's `traceGaps`, so the next person sees that
    the trace is incomplete. Fix a gap that is cheap and true, such as a
    task that was done and not ticked; do not invent a trace afterwards.
-3. Final commit, then close the branch the way the project lands changes:
+3. With a product map, settle it as `map.md` ("Keeping it true") says.
+   Final commit, then close the branch the way the project lands changes:
    - `pr`: push the branch and open a pull request with the project's
      template filled in, if `local.permissions.autoPush` allows it or the
      user says so. The description says what the feature does; security
@@ -352,7 +385,7 @@ Record `tests` on a green run. Nothing is closed on a red run.
    whether to wait for the merge or to start from that feature's branch.
 4. Update the state file: remove the item from the queue, add the history
    entry with weight, spec path, branch, pull request link, tracker key,
-   test results, the item's `steps` and its `screens` when it has them.
+   test results, the item's `steps`, its `map` and its `screens` when it has them.
    Security findings stay out of the history entry; the local store holds
    them.
 5. Tracker: move the issues to done or review and add the summary comment.

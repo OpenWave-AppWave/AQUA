@@ -116,7 +116,9 @@ is no hook: run `"${CLAUDE_SKILL_DIR}/../aqua/scripts/commit-guard.py" check`
 The same guard holds back a large feature's code. On the branch of a queue
 item with `size: large`, it blocks edits to project files and commits of
 them until `steps.planShown` is recorded, and `steps.tasksSynced` too when a
-tracker is on. Spec files, `.aqua/` and `.specify/` stay writable. Record a
+tracker is on. Spec files, `.aqua/` and `.specify/` stay writable. With an architecture review
+(`architecture.md`) or a map design (`map.md`) open, the code also waits for the user's approval of the
+current design. Record a
 step with `aqua-state.py step <id> <name>`, and skip one only with the
 user's yes, as `--skip "<reason>"`. A command line is read as a shell reads
 it, so the words "git commit" inside a quoted message, a heredoc or an
@@ -129,6 +131,14 @@ project's `.aqua/structure.json`, when that file exists. Violations are fixed,
 not suppressed. The manifest, its baseline and a boundary tool's config change
 only with the user's yes, and a loosened config is never the fix for a
 violation.
+
+## Product map
+
+When `docs/architecture/system.md` exists, the project has a product map
+(`map.md`). Read `system.md` and the flows a change touches before planning it,
+and settle the map before any change closes. The user's designs decide; code
+that came out differently is a question to them, never a silent edit of the
+map.
 
 ## Secrets
 

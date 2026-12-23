@@ -22,5 +22,11 @@ code involved. Produce the smallest design that meets every requirement.
 - State how each requirement will be tested.
 - Flag API or config surface that is easy to misuse.
 
-Return: files to change, new files, data changes, test approach, risks, and
+When asked for alternatives, return 2 or 3 designs that differ in structure
+(where the work runs, who owns the data, what talks to what), not in naming or
+library choice. In mermaid, put every label in double quotes. When only one is sensible, return that one and say why the
+others fall away. For each: a small mermaid flowchart, what it is good at, what
+it costs, its main risk, and when to pick it. Recommend one. No file list yet.
+
+Otherwise return: files to change, new files, data changes, test approach, risks, and
 what you deliberately left out.

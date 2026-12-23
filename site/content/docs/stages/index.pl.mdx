@@ -20,7 +20,9 @@ AQUA dzieli pracę nad projektem na etapy. Każdy etap to osobny skill, a wszyst
 | [`aqua-feature`](/pl/docs/stages/feature) | Pętla funkcji. Każde zgłoszenie klasyfikuje jako małą zmianę albo dużą funkcję i powtarza się przy każdej zmianie. | 3 na dużą funkcję | Kod i testy, specyfikacja w `specs/` dla każdej dużej funkcji, historia funkcji w pliku stanu |
 | [`aqua-finalize`](/pl/docs/stages/finalize) | Instrukcje i dokumentacja projektu, spisane z tego, co naprawdę powstało. | wg potrzeb | CLAUDE.md, AGENTS.md, README.md i `docs/aqua.md`. W przejętym projekcie tylko `.aqua/AQUA.md`, chyba że poprosisz o więcej. |
 | [`aqua-tracker`](/pl/docs/stages/tracker) | Opcjonalna synchronizacja dużych funkcji z Jirą albo Trello. Możesz ją włączyć w dowolnym momencie. | wg potrzeb | Zgłoszenia w trackerze, powiązane z funkcjami w `tracker.map` |
+| [`aqua-map`](/pl/docs/concepts/map) | Opcjonalnie: mapa produktu. Projektujesz procesy, ekrany i przepływ danych przed budową albo rysujesz je z kodu, a AQUA pilnuje, żeby były z nim zgodne. | wg potrzeb | `docs/architecture/` |
 | [`aqua-figma`](/pl/docs/stages/figma) | Opcjonalnie: czyta projekt z Figmy, nic w nim nie zmienia, a ekrany buduje i sprawdza według niego, przez serwer MCP Figmy, token albo oba naraz. Możesz go włączyć w dowolnym momencie. | wg potrzeb | `design/figma/model.json`, ekrany zbudowane według projektu i `design/deviations.md` |
+| [`aqua-dashboard`](/pl/docs/concepts/dashboard) | Opcjonalnie: lokalna strona z czatem, mapą produktu, specyfikacjami, stackiem i agentami. | brak | Sam z siebie nic |
 
 Etapy od Discover do Agents idą raz, po kolei. Etap Feature powtarza się przy każdej funkcji. Etap Finalize rusza po pierwszych funkcjach i potem za każdym razem, gdy zmieniają się konwencje.
 

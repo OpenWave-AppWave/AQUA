@@ -145,7 +145,8 @@ Notes:
   entry's `pr` is the pull request link when one was opened.
 - `steps` on a large item records which steps of the feature loop ran, each as
   `true` or `{ "skipped": "<reason>" }` when the user said to skip it. Names:
-  `research`, `questions`, `trackerOpen`, `specify`, `planShown`,
+  `research`, `questions`, `trackerOpen`, `architectureApproved` (only with
+  an architecture review; the user's own command writes it), `specify`, `planShown`,
   `tasksSynced`, `securityGate`, `excessReview`, `tests`.
   `aqua-state.py step <id> <name> [--skip <reason>]` writes them. The plugin's
   guard holds back edits and commits of the item's branch until `planShown`
@@ -156,6 +157,11 @@ Notes:
   when a large feature closed (a file missing, requirements or tasks without
   Spec Kit's numbers, tasks left open), one short sentence each. An entry
   without it needs no migration: it means no gap was recorded.
+- `map` on a queue item and its history entry is written by `map.py settle`
+  (`map.md`): the `base` it compared with, the `flows` updated, the ones whose
+  code changed while the flow stayed the `same`, each with the reason, and why
+  new files are `unmapped`. Only a project with a product map has it. An
+  entry without it needs no migration.
 - `security.last` records the last security gate that passed, written by
   `security-check.py gate --record`: the date, the method version, the scope,
   the result and which optional tools ran. It proves the gate ran and holds no
@@ -236,6 +242,9 @@ an issue, a tracker or `docs/aqua.md`.
   ],
   "trackerPrivate": false,
   "technical": true,
+  "architectureReview": "ask | always | never",
+  "architecture": { "<item id>": { "spec": "specs/<folder>", "approved": "<sha256>", "date": "" } },
+  "mapApprovals": { "<flow | system>": { "features": [], "approved": "<sha256>", "date": "" } },
   "decisions": [],
   "trusted": { "commands": {}, "checkEnv": [], "aquaMd": "<sha256>", "date": "" },
   "visibility": { "value": "public | private | internal | unknown | no remote", "checked": "" }
@@ -265,6 +274,12 @@ an issue, a tracker or `docs/aqua.md`.
 - `technical` says whether the person working in this clone writes code
   (`protocol.md`, "Who you are talking to"). It is absent until AQUA has
   settled it, so a store written before it existed needs no migration.
+- `architectureReview` says whether large features get an architecture review
+  (`architecture.md`): ask each time, always or never. Absent means ask.
+  `architecture` holds each open review and the version of the design the
+  user approved, written by `architecture.py`; `mapApprovals` holds the same
+  for designs of the product map, written by `map.py`. Skills set neither. A
+  store without them needs no migration.
 - `trusted` and `visibility` are written by `aqua-state.py`; skills do not
   set them.
 
@@ -317,6 +332,14 @@ Lines that start with `ASK` or `ALERT` come before everything else:
   itself, raw Figma files in the repository, or merged branches. It gives
   counts only. Say so, and offer `aqua-adapt`'s cleanup plan. Delete
   nothing before the user has seen that plan.
+- `ALERT map`: the code of a flow changed in commits that did not update the
+  product map. Name the flows and offer the update (`map.md`). It never
+  blocks work.
+- `ALERT queue`: designs of the product map that no queue item builds. Propose
+  the features and their order, and queue them after a yes, so the approved
+  work is not lost. A user who only sketches may say "later".
+- `ALERT stage`: a stage is `pending` although later work exists. Confirm what
+  it still needs, finish that, and set it to `done`, or `next` repeats it.
 - `ALERT forUser`: the local store's `forUser` still holds steps only the
   user can take. Remind them on every preflight. `aqua-adapt` is not done
   while one is open.

@@ -71,4 +71,6 @@ It ends with:
   agents stages first when they are pending, then the queue.
   `/aqua <your change>` works the same way and puts the change first.
   Give both commands. When the survey found a Figma link or the user gave one, add
-  `/aqua <that link>` to read the design. Nothing follows the Next line.
+  `/aqua <that link>` to read the design. For a user who writes code, add
+  `/aqua map from code` to draw the architecture and the main processes
+  from the code. Nothing follows the Next line.

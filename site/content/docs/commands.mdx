@@ -21,6 +21,8 @@ You drive AQUA through one slash command, `/aqua`, with an optional argument. AQ
 | `/aqua finalize` | Writes CLAUDE.md, AGENTS.md, the README and the decision record. In an adapted project it updates only `.aqua/AQUA.md` unless you ask. `/aqua` with no argument never picks this stage: it runs when you name it or when a feature calls for it. |
 | `/aqua adapt` | In an adapted project: finds the project's commands again and re-runs its checks on a new review branch. |
 | `/aqua figma` or `/aqua <Figma link>` | Starts the [Figma extension](/docs/stages/figma) with that file, at any point. |
+| `/aqua map <notes>` | Draws processes on the [product map](/docs/concepts/map). `from code` draws them from an existing project, `check` compares the map with the code. |
+| `/aqua dashboard` or `/aqua-dashboard` | Opens the [dashboard](/docs/concepts/dashboard). `/aqua-dashboard install` adds the `aqua` terminal command. |
 | `/aqua discard` | Drops the setup branch `aqua/adapt` from an Adapt run that has not been merged. |
 
 The stage names are `adapt`, `discover`, `deploy`, `init`, `toolkit`, `agents` and `finalize`. The [stages overview](/docs/stages) describes each one.

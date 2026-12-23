@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AQUA dashboard</title>
+<script src="/mermaid.js" integrity="@@MERMAID@@" crossorigin="anonymous" defer></script>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<aside>
+  <div class="brand"><div class="logo">A</div><div><b>AQUA</b><small>Project dashboard</small></div></div>
+  <button class="primary full" id="newRun"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>New session</button>
+  <div class="sessions">
+    <div class="group-label">Sessions</div>
+    <div class="list" id="sessions"></div>
+  </div>
+  <details id="projects"><summary>Open a project</summary><div class="group">
+    <div class="row" style="flex-wrap:nowrap"><input id="path" class="full" placeholder="/path/to/project"><button class="icon" data-pick="path" title="Choose a folder" aria-label="Choose a project folder"><svg class="i" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></button></div>
+    <div class="row">
+      <button class="primary" id="open" style="flex:1"><svg class="i" viewBox="0 0 24 24"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg>Open</button>
+      <button id="adapt" title="Bring the existing code in this folder into AQUA"><svg class="i" viewBox="0 0 24 24"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4M19 14v4M10 2v2M7 8H3M21 16h-4M11 3H9"/></svg>Adapt</button>
+      <button id="reload" class="icon" title="Reload" aria-label="Reload"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></button>
+    </div>
+    <div class="recent" id="recent"></div>
+  </div></details>
+  <details id="starts"><summary>Start a new project</summary><div class="group">
+    <div class="row" style="flex-wrap:nowrap"><input id="newPath" class="full" placeholder="/path/to/new-project" aria-label="New project folder"><button class="icon" data-pick="newPath" title="Choose where to create it" aria-label="Choose where to create the new project"><svg class="i" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></button></div>
+    <textarea id="newIdea" rows="3" placeholder="What should it do?" aria-label="Project idea"></textarea>
+    <button class="full" id="create"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>Create with /aqua</button>
+  </div></details>
+  <button class="ghost sm" id="theme" style="align-self:flex-start;margin:8px"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>Theme</button>
+</aside>
+<main>
+  <header>
+    <div class="titles"><h2 id="title" style="margin:0">…</h2><div class="path" id="where"></div></div>
+    <div id="status" role="status"></div>
+    <button class="sm" id="termToggle" aria-expanded="false" aria-controls="term" title="Your shell in this project (Ctrl+`)"><svg class="i" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6M12 19h8"/></svg>Terminal</button>
+    <nav role="tablist">
+      <button role="tab" data-tab="claude" aria-selected="true">Work</button>
+      <button role="tab" data-tab="map">Map</button>
+      <button role="tab" data-tab="overview">Overview</button>
+      <button role="tab" data-tab="specs">Specs</button>
+      <button role="tab" data-tab="agents">Agents</button>
+    </nav>
+  </header>
+  <section id="overview" hidden></section>
+  <section id="map" hidden>
+    <div class="split">
+      <div class="list" id="mapList"></div>
+      <div class="mapcol">
+        <div id="mapBody"></div>
+        <div id="mapStatus" class="row" aria-live="polite" hidden></div>
+        <div class="composer">
+          <div class="files" id="mapPromptFiles"></div>
+          <textarea id="mapPrompt" rows="2" aria-label="What to change on the map"></textarea>
+          <div class="row"><button class="ghost sm icon" data-attach="mapPrompt" title="Attach files, or drop them anywhere" aria-label="Attach files"><svg class="i" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button><button class="sm" id="mapFromCode">Draw from the code</button><span style="flex:1"></span><button id="mapSend" class="primary sm">Send to Claude</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="specs" hidden></section>
+  <section id="agents" hidden></section>
+  <section id="claude">
+    <div class="work" id="work">
+      <div class="console">
+        <div class="out" id="out" aria-live="polite"><div class="empty"><div><h2 style="justify-content:center">What are we building?</h2><div class="muted">Ask for a change, or start from a process your client described.</div><div class="row"><button class="sm" data-cmd="/aqua map ">/aqua map</button><button class="sm" data-cmd="/aqua status">/aqua status</button><button class="sm" data-cmd="/aqua next">/aqua next</button></div></div></div></div>
+        <div class="composer">
+          <div id="suggest" role="listbox" aria-label="Suggestions" hidden></div>
+          <div class="files" id="promptFiles"></div>
+          <textarea id="prompt" rows="3" role="combobox" aria-controls="suggest" aria-expanded="false" aria-autocomplete="list" placeholder="Ask Claude Code, or run /aqua …  (/ for skills, @ for files, Enter sends)" aria-label="Prompt"></textarea>
+          <div class="row">
+            <button class="ghost sm icon" data-attach="prompt" title="Attach files, or drop them anywhere" aria-label="Attach files"><svg class="i" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
+            <button class="ghost sm" id="sideToggle" aria-expanded="true">Scope</button>
+            <select id="mode" aria-label="Permission mode" title="What Claude may do without asking you"><option value="auto">Auto: runs commands itself, asks about decisions</option><option value="acceptEdits">Edits files, asks about commands</option><option value="manual">Asks before every change</option><option value="plan">Plan: only reads and plans</option><option value="dontAsk">Never asks, refuses instead (no questions)</option><option value="bypassPermissions">No checks at all: does anything</option></select>
+            <select id="model" aria-label="Model" title="The model for the next message"><option value="">Default model</option><optgroup label="Always the newest"><option value="opus">Opus</option><option value="sonnet">Sonnet</option><option value="haiku">Haiku</option><option value="fable">Fable</option></optgroup><optgroup label="Exact version" id="exact"><option value="claude-fable-5-2">Fable 5.2</option><option value="claude-opus-5-6">Opus 5.6</option><option value="claude-opus-5-5">Opus 5.5</option><option value="claude-sonnet-5-6">Sonnet 5.6</option><option value="claude-haiku-5-5">Haiku 5.5</option></optgroup><option value="+">Another model…</option></select>
+            <select id="effort" aria-label="Effort" title="How much Claude thinks before it answers"><option value="">Default effort</option><option value="low">Low effort</option><option value="medium">Medium effort</option><option value="high">High effort</option><option value="xhigh">Extra high effort</option><option value="max">Max effort</option></select>
+            <select id="agent" aria-label="Agent" title="Who answers: Claude, or one of the project's agents"><option value="">main agent</option></select>
+            <span class="muted" id="sessionHint" style="font-size:12px">New session</span>
+            <span style="flex:1"></span>
+            <button id="stop" class="danger sm" hidden><svg class="i" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>Stop</button>
+            <button id="send" class="primary sm"><svg class="i" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M12 19V5"/></svg>Send</button>
+          </div>
+        </div>
+      </div>
+      <div class="side" id="side">
+        <div id="stage"></div>
+        <div id="links"></div>
+        <div class="pills" role="tablist" aria-label="Scope">
+          <button role="tab" data-side="map">Map</button><button role="tab" data-side="spec">Spec</button><button role="tab" data-side="changes">Changes <span id="changeCount"></span></button><button role="tab" data-side="agents">Agents <span id="agentCount"></span></button>
+        </div>
+        <div id="sideBody"></div>
+      </div>
+    </div>
+  </section>
+  <div id="term" hidden>
+    <div id="termEdge" title="Drag to change the height"></div>
+    <div class="term-bar"><div id="termTabs"></div><button class="ghost sm" id="termNew" title="New terminal" aria-label="New terminal">+</button><span class="err" id="termNote" role="status"></span><span style="flex:1"></span>
+      <button class="ghost sm" id="termAsk" title="Puts what you selected, or the last lines, into the message">Send to chat</button><button class="ghost sm" id="termHide" title="Hide. What runs goes on (Ctrl+`)" aria-label="Hide the terminal">Hide</button></div>
+    <div id="termBody"></div>
+  </div>
+</main>
+<input type="file" id="filePick" multiple hidden>
+<div id="dropHint" aria-hidden="true"><b>Drop files to attach them</b></div>
+<dialog id="zoom" aria-label="Diagram"></dialog>
+<dialog id="picker" aria-labelledby="pickerTitle">
+  <div class="pk-head"><h2 id="pickerTitle" style="margin:0">Choose a folder</h2><div class="pk-crumbs" id="crumbs"></div></div>
+  <div class="pk-list" id="pkList"></div>
+  <div class="pk-new" id="pkNew"><input id="pkName" class="full" placeholder="New project folder name (optional)"></div>
+  <div class="row pk-foot"><button class="sm ghost" id="pkHome">Home</button><button class="sm ghost" id="pkUp">Up</button><span style="flex:1"></span><button class="sm" id="pkCancel">Cancel</button><button class="sm primary" id="pkChoose">Choose this folder</button></div>
+</dialog>
+<script src="/core.js"></script>
+<script src="/project.js"></script>
+<script src="/map.js"></script>
+<script src="/chat.js"></script>
+<script src="/agents.js"></script>
+<script src="/work.js"></script>
+<script src="/links.js"></script>
+<script src="/suggest.js"></script>
+<script src="/attach.js"></script>
+<script src="/terminal.js"></script>
+<script src="/live.js"></script>
+<script src="/main.js"></script>
+</body>
+</html>

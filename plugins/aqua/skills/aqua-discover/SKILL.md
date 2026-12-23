@@ -23,6 +23,21 @@ In an adapted project (`adapt` in the state), the stack is what the code
 already uses. Revise only the project definition, and keep `stack.status`
 at `final`. A stack change there is a feature, not a decision made here.
 
+## 0. A project that starts from its map
+
+When `docs/architecture/system.md` exists and `stages.discover` is `pending`, the
+user designed the product first (`../aqua/references/map.md`). Read the whole
+map: here it is small and it is the requirement.
+
+- Take the goal, users, main capabilities and first usable version from the
+  state, the flows and the queue. Say them back in a few lines, and ask only
+  for what is missing. Do not ask again what a flow answers.
+- Derive the stack from the design: its data, outside systems, scale, and
+  steps that run later or in the background. Name the flow behind each
+  requirement when you recommend a layer.
+- When a technology choice would change a flow or a part, say so and let the
+  user decide. Never change the map to fit the stack on your own.
+
 ## 1. Goal and problem
 
 Settle whether the user writes code first, as the protocol's "Who you are

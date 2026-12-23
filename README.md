@@ -64,6 +64,8 @@ flowchart TD
 
     questions -. "opens issue" .-> tracker["Tracker, optional<br/>Jira or Trello"]
     close -. "updates issue" .-> tracker
+    pmap["Product map, optional<br/>processes, screens, data flow"] -. "designs become features" .-> s6
+    close -. "kept in step with the code" .-> pmap
     figma["Figma, optional<br/>reads a design, never writes"] -. "screens and tokens" .-> impl
     review -. "compared with the design" .-> figma
 ```
@@ -81,7 +83,9 @@ flowchart TD
 | 6 | 4 | `aqua-feature` | The feature loop. It repeats for every change. | 3 per large feature |
 | 7 | 5 | `aqua-finalize` | AQUA writes CLAUDE.md, AGENTS.md, the README and a decision record from what was built. In an adapted project it updates only `.aqua/AQUA.md` unless you ask. | as needed |
 | + | + | `aqua-tracker` | Optional. Syncs large features with Jira or Trello. | as needed |
+| + | + | `aqua-map` | Optional. The product map: design processes, screens and data flow before you build, or draw them from existing code. AQUA keeps the map in step with every change. Start with `/aqua map`. | as needed |
 | + | + | `aqua-figma` | Optional. Reads a Figma design, never writes to it, and builds and checks screens against it. Paste a Figma link into `/aqua` to start. | as needed |
+| + | + | `aqua-dashboard` | Optional. A local page on 127.0.0.1: the product map to view, change and approve, specs, the chosen stack, stages and agents, and Claude Code runs from the browser. Start it with `/aqua-dashboard`. | none |
 
 If you don't write code, say so. AQUA then asks only what you know from your
 own work and makes the developer choices itself, telling you each one in a
@@ -112,7 +116,7 @@ touches auth, payments or personal data. It goes through all of this:
 1. AQUA researches how to build it well, and which packages and skills can help.
 2. It asks you at least 3 questions.
 3. If Jira or Trello is on, it opens an issue.
-4. It runs the full Spec Kit flow: specify, clarify, checklist, plan, tasks, analyze.
+4. It runs the full Spec Kit flow: specify, clarify, checklist, plan, tasks, analyze. If you write code, you can turn on an architecture review before the plan: AQUA draws 2 or 3 designs, you pick one, correct it with a prompt and approve it, and the code waits for your yes.
 5. The project agents implement the tasks under Ponytail.
 6. The security gate runs: AQUA's own review, an independent check of every finding and a scripted verdict, plus the optional scanners you have installed and a dependency audit.
 7. Ponytail reviews the diff for excess. UI work also gets a design and accessibility review.
@@ -134,6 +138,57 @@ feature is left unverified.
 A project with a UI gets a design skill stack by default: impeccable,
 ui-ux-pro-max, frontend-design, web-design-guidelines, and an accessibility
 review. AQUA writes a `DESIGN.md`, and every UI feature is built against it.
+
+## Product map
+
+Optional. The product map lets you design a system before it is built, and
+keeps the design true to the code afterwards. It lives in your repository:
+
+- `docs/architecture/system.md`: the parts, data stores and outside systems
+- `docs/architecture/flows/`: one file per business process, such as "client
+  books a visit", with its steps as a diagram, its screens, data flow, rules
+  and the code behind them
+
+```
+/aqua map <client notes, a transcript or an idea>
+/aqua map from code
+/aqua map check
+```
+
+A new project can start here too: run `/aqua map` in an empty folder. You design
+the processes first, and `/aqua next` then picks the technology for them, sets
+the project up and builds.
+
+1. **Design.** AQUA turns your notes into processes and draws them. You correct
+   them in plain words and approve them. AQUA splits them into features and
+   puts them in the queue.
+2. **Existing code.** AQUA draws the system and the processes you pick. Every
+   step points to a file and a symbol. Rules it read from the code are marked
+   until you confirm them. Several agents work at the same time, one per
+   process and up to five at once, and a different agent then checks each
+   diagram against the code.
+3. **After every change.** A script finds the processes whose files changed. The
+   plugin blocks the commit that closes the change until the map is settled.
+   When the code came out different from your design, AQUA asks you which one
+   gives way.
+
+AQUA parses every diagram with Mermaid before you see it, so a syntax error is
+fixed first and a design with a broken diagram cannot be approved.
+
+If you write code, a new design waits for your approval, which the plugin blocks
+the agent from giving, and so does the code of its features. If you don't, AQUA asks you
+only about the process, the screens and the rules. More in
+[Product map](https://aqua.appwave.dev/docs/concepts/map).
+
+To work in a browser, start `/aqua-dashboard`. To open it from a terminal, run
+`/aqua-dashboard install` once in Claude Code, and then `aqua .` in any project. The page follows the files of the project by itself, so specs, stages and tasks are current while Claude works. On the Work tab you talk to Claude
+Code, and beside the chat you see what it is about: the feature's steps, its
+processes with the changed steps outlined, its spec and every diff. A file that
+belongs to another process is marked as outside the scope. On the Map tab you
+compare before and after, ask for a change in plain words or edit the text with
+a live preview. You approve a design with a button. Drop files on the page, or paste a screenshot, to
+give them to Claude: a client's brief, a transcript, a photo of a whiteboard. The
+Terminal button (Ctrl+`) opens your own shell in the project.
 
 ## Install
 
@@ -202,7 +257,8 @@ branch.
 5. Fixes and missing tooling become a queue of features. You merge the
    branch, or open a pull request. Once it is merged, `/aqua` continues:
    first the toolkit and agents stages if you chose them, then the queue.
-   `/aqua <change>` puts your change first.
+   `/aqua <change>` puts your change first, and `/aqua map from code` draws
+   the architecture and the main processes ([Product map](#product-map)).
 
 Some projects need more:
 
@@ -250,7 +306,9 @@ plugins/aqua/          the plugin: only this folder goes into the plugin cache
     aqua-feature/      stage 6
     aqua-finalize/     stage 7
     aqua-tracker/      Jira and Trello extension
+    aqua-map/          product map extension
     aqua-figma/        Figma extension, read only
+    aqua-dashboard/    local dashboard (specs, stack, agents, Claude Code)
   evals/               cases for `claude plugin eval`
 site/                  documentation site, not part of the plugin
 ```

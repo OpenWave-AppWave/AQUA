@@ -489,6 +489,24 @@ class Visibility(unittest.TestCase):
             r.close()
 
 
+class StageLeftPending(unittest.TestCase):
+    def test_a_finished_stage_that_still_says_pending_is_named(self):
+        def alerts(**state):
+            with tempfile.TemporaryDirectory() as tmp:
+                subprocess.run(["git", "init", "-q", tmp], check=True)
+                os.makedirs(os.path.join(tmp, ".aqua"))
+                with open(os.path.join(tmp, ".aqua", "state.json"), "w") as f:
+                    json.dump(dict({"version": 2, "commands": {"unit": "make unit"}}, **state), f)
+                out = subprocess.run([sys.executable, SCRIPT, "--root", tmp, "preflight"], capture_output=True, text=True)
+                return [x for x in out.stdout.splitlines() if x.startswith("ALERT stage")]
+        kit = {"packages": [{"name": "x"}]}
+        self.assertIn("init is pending", alerts(stages={"init": "pending"}, toolkit=kit)[0])
+        self.assertIn("toolkit is pending", alerts(stages={"init": "done", "toolkit": "pending"}, agents=[{"name": "a"}])[0])
+        self.assertEqual(alerts(stages={"init": "pending"}), [])  # just being set up
+        self.assertEqual(alerts(stages={"init": "done"}, toolkit=kit), [])
+        self.assertEqual(alerts(stages={"init": "pending"}, toolkit=kit, adapt={"date": "x"}), [])
+
+
 if __name__ == "__main__":
     unittest.main()
 
