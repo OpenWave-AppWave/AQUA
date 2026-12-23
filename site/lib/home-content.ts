@@ -409,7 +409,7 @@ const en: HomeContent = {
     link: 'Bring an existing project',
   },
   map: {
-    title: 'Design it first.\nWatch it built.',
+    title: 'Design it on a map.\nFollow it in a dashboard.',
     lead: 'Optional. Draw the processes, screens and data flow before any code exists, or from the code you already have. After that the map changes together with the code.',
     points: [
       {
@@ -812,7 +812,7 @@ const pl: HomeContent = {
     link: 'Wprowadź istniejący projekt',
   },
   map: {
-    title: 'Najpierw mapa.\nPotem kod.',
+    title: 'Zaprojektuj na mapie.\nŚledź w dashboardzie.',
     lead: 'Opcjonalnie. Narysuj procesy, ekrany i przepływ danych, zanim powstanie kod, albo z kodu, który już masz. Potem mapa zmienia się razem z kodem.',
     points: [
       {
