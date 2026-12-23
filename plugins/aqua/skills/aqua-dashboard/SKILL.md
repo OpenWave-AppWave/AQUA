@@ -51,6 +51,8 @@ Optional. AQUA works fully without it.
    Files dropped on the page, pasted or picked go with the next message, on
    Work and on Map. A copy is kept in `~/.cache/aqua/attached/` for 30 days,
    never in the project.
+   "Terminal" (Ctrl+`) opens the user's own shell in the project under any tab,
+   on macOS and Linux. It is theirs: never type into it through the server.
 4. With the argument `install`, run only
    `"${CLAUDE_SKILL_DIR}/scripts/dashboard.py" --install` and pass on what it
    prints. It makes the command `aqua`, so `aqua .` in a terminal opens the

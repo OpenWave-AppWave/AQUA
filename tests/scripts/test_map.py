@@ -263,6 +263,7 @@ class Map(unittest.TestCase):
     def test_the_agent_cannot_approve(self):
         for command in ("curl -X POST http://127.0.0.1:4317/api/map/approve?t=x -d '{}'",
                         "curl -d x http://localhost:4317/api/architecture/approve",
+                        "curl -d x http://localhost:4317/api/term/input?t=x",
                         "python3 - <<'E'\nopen_url('/api/map/approve')\nE", "python3 {} approve remind".format(MAP), "{} --root /p drop remind".format(MAP),
                         "{} local set mapApprovals.remind.approved '\"x\"'".format(STATE)):
             self.assertEqual(self.bash(command)[0], 2, command)

@@ -187,7 +187,8 @@ processes with the changed steps outlined, its spec and every diff. A file that
 belongs to another process is marked as outside the scope. On the Map tab you
 compare before and after, ask for a change in plain words or edit the text with
 a live preview. You approve a design with a button. Drop files on the page, or paste a screenshot, to
-give them to Claude: a client's brief, a transcript, a photo of a whiteboard.
+give them to Claude: a client's brief, a transcript, a photo of a whiteboard. The
+Terminal button (Ctrl+`) opens your own shell in the project.
 
 ## Install
 

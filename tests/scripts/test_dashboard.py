@@ -2,6 +2,7 @@
 and Host guard, reading a project, agent files, and a run streamed from a stub
 `claude`."""
 
+import base64
 import json
 import os
 import re
@@ -9,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 import urllib.error
@@ -99,7 +101,7 @@ class Dashboard(unittest.TestCase):
                 {"type": "ai-title", "aiTitle": "Login feature", "sessionId": SID},
             ]) + "\nnot json\n")
         env = dict(os.environ, PATH=os.path.join(cls.dir, "bin") + os.pathsep + os.environ["PATH"],
-                   CLAUDE_CONFIG_DIR=os.path.join(cls.dir, "home"), XDG_CACHE_HOME=cls.cache.name)
+                   CLAUDECODE="1", SHELL="/bin/sh", CLAUDE_CONFIG_DIR=os.path.join(cls.dir, "home"), XDG_CACHE_HOME=cls.cache.name)
         cls.proc = subprocess.Popen([sys.executable, "-B", SCRIPT, cls.dir, "--port", "0", "--no-open"],
                                     stdout=subprocess.PIPE, text=True, env=env)
         url = cls.proc.stdout.readline().split(": ", 1)[1].strip()
@@ -216,6 +218,40 @@ class Dashboard(unittest.TestCase):
         self.assertIn('"type": "control_answered"', stream)  # so a page opened later sees it answered
         self.assertIn("event: end\ndata: done", stream)
         self.assertEqual(run["session"], "00000000-0000-0000-0000-000000000001")
+
+    def test_terminal(self):
+        self.assertEqual(self.call("/api/term/open", {"path": self.dir}, token=False)[0], 403)
+        self.assertEqual(self.call("/api/term/open", {"path": self.dir + "/nope"})[0], 400)
+        tid = json.loads(self.call("/api/term/open", {"path": self.dir, "cols": 90, "rows": 20})[1])["id"]
+        listed = "/api/term/list?path=" + urllib.parse.quote(self.dir)
+        self.assertEqual([t["id"] for t in json.loads(self.call(listed)[1])], [tid])
+        self.assertEqual(json.loads(self.call("/api/term/list?path=/")[1]), [])  # each project has its own
+        got = []
+
+        def follow():
+            url = self.base + "/api/term/stream?from=0&id=" + tid
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"X-Aqua-Token": self.token}), timeout=20) as r:
+                got.append(r.read().decode())
+        reader = threading.Thread(target=follow)
+        reader.start()
+
+        def type_in(text):
+            self.assertEqual(self.call("/api/term/input", {"id": tid, "text": text})[0], 200)
+        self.assertEqual(self.call("/api/term/resize", {"id": tid, "cols": 77, "rows": 33})[0], 200)
+        type_in("echo at=$(pwd -P) żółć nested=[$CLAUDECODE]; stty size; test -t 0 && echo real\n")
+        type_in("sleep 60\n")
+        time.sleep(1)
+        type_in("\x03")  # Ctrl+C reaches the program, not the dashboard
+        type_in("echo went on\nexit\n")
+        reader.join(15)
+        self.assertFalse(reader.is_alive())
+        text = b"".join(base64.b64decode(x) for x in re.findall(r"^id: \d+\ndata: (.*)$", got[0], re.M)).decode()
+        for part in ("at=" + os.path.realpath(self.dir) + " żółć nested=[]", "33 77", "\nreal", "\nwent on"):
+            self.assertIn(part, text.replace("\r", ""))
+        self.assertIn("event: ready", got[0])
+        self.assertTrue(got[0].endswith("event: end\ndata: 1\n\n"))
+        self.assertEqual(json.loads(self.call(listed)[1]), [])
+        self.assertEqual(self.call("/api/term/input", {"id": tid, "text": "x"})[0], 400)
 
     def test_attached_files(self):
         def attach(name, data=b"\x89PNG\x00", token=True):

@@ -547,8 +547,8 @@ def approves_architecture(command):
     """Whether a shell line approves or drops an architecture review or a
     design of the product map, or writes the approval into the local store by hand."""
     for prog, words, i in invocations(command):
-        # The dashboard's Approve buttons are the user's too.
-        if re.search(r"api/(map|architecture)/approve", command) and prog in WEB_CLIENTS:
+        # The dashboard's Approve buttons are the user's too, and so is its terminal.
+        if re.search(r"api/(map|architecture)/approve|api/term/", command) and prog in WEB_CLIENTS:
             return True
         for k in range(i, len(words)):
             name = os.path.basename(words[k])
@@ -645,7 +645,7 @@ def hook(data):
     agent = str(data.get("agent_type") or "")
     if not command:
         return 0
-    if re.search(r"architecture|map\.py|mapApprovals|api/map/approve", command) and approves_architecture(command):
+    if re.search(r"architecture|map\.py|mapApprovals|api/map/approve|api/term/", command) and approves_architecture(command):
         return block(["only the user approves or drops a design. Show them the design and give them "
                       "the command to run themselves (in Claude Code, start it with !)."],
                      "AQUA blocked this command:")

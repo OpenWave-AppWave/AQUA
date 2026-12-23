@@ -11,6 +11,7 @@ site in the browser cannot reach it. Standard library only.
 """
 
 import argparse
+import base64
 import glob
 import hashlib
 import hmac
@@ -39,6 +40,9 @@ spec = importlib.util.spec_from_file_location("aqua_map", MAP_SCRIPT)
 product_map = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(product_map)
 architecture = product_map.load("aqua_architecture", "architecture.py")
+spec = importlib.util.spec_from_file_location("aqua_terminal", os.path.join(HERE, "terminal.py"))
+terminal = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(terminal)
 TOKEN = secrets.token_urlsafe(24)
 MODES = {"plan", "manual", "acceptEdits", "auto", "dontAsk", "bypassPermissions"}
 MODEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/@\[\]-]{0,120}$")  # an alias such as opus, or a full name
@@ -804,6 +808,12 @@ class Handler(BaseHTTPRequestHandler):
                                                 self.query.get("id", [""])[0]))
             if url.path == "/api/runs":
                 return self.send(200, [public(r) for r in RUNS.values()])
+            if url.path == "/api/term/list":
+                return self.send(200, terminal.listed(project_dir(self.query.get("path", [""])[0] or self.server.start)))
+            if url.path == "/api/term/stream":
+                # After a lost connection the browser says what it had.
+                at = self.headers.get("Last-Event-ID") or self.query.get("from", ["0"])[0]
+                return self.term_stream(terminal.find(self.query.get("id", [""])[0]), int(at))
             if url.path == "/api/stream":
                 return self.stream(RUNS.get(self.query.get("id", [""])[0]))
         except (ValueError, OSError, product_map.Problem, subprocess.TimeoutExpired) as e:
@@ -833,6 +843,18 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
             if url.path == "/api/run":
                 return self.send(200, public(start_run(body)))
+            if url.path == "/api/term/open":
+                term = terminal.start(project_dir(body.get("path")), body.get("cols"), body.get("rows"))
+                return self.send(200, {"id": term["id"], "name": term["name"]})
+            if url.path == "/api/term/input":
+                terminal.type_in(body.get("id"), str(body.get("text") or ""))
+                return self.send(200, {"ok": True})
+            if url.path == "/api/term/resize":
+                terminal.resize(body.get("id"), body.get("cols"), body.get("rows"))
+                return self.send(200, {"ok": True})
+            if url.path == "/api/term/end":
+                terminal.end(terminal.find(body.get("id")))
+                return self.send(200, {"ok": True})
             if url.path == "/api/answer":
                 answer(body)
                 return self.send(200, {"ok": True})
@@ -854,6 +876,28 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, OSError, product_map.Problem, subprocess.TimeoutExpired) as e:
             return self.send(400, {"error": str(e)})
         self.send(404, {"error": "not found"})
+
+    def term_stream(self, term, at):
+        """A terminal's output as it comes, in base64: it is bytes, not text.
+        `ready` once what it had printed before is out."""
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        before, ready = term["gone"] + len(term["out"]), False
+        try:
+            if at >= before:
+                self.wfile.write(b"event: ready\ndata: 1\n\n")
+                ready = True
+            for data, at in terminal.output(term, at):
+                self.wfile.write(b": quiet\n\n" if data is None else
+                                 b"id: %d\ndata: %s\n\n" % (at, base64.b64encode(data)))
+                if not ready and at >= before:
+                    self.wfile.write(b"event: ready\ndata: 1\n\n")
+                    ready = True
+            self.wfile.write(b"event: end\ndata: 1\n\n")
+        except (BrokenPipeError, ConnectionResetError):
+            pass
 
     def stream(self, run):
         """Server-sent events: every output line of a run, then `end`."""
@@ -966,6 +1010,8 @@ def main():
         for run in RUNS.values():
             if run["status"] == "running":
                 run["proc"].terminate()
+        for term in list(terminal.TERMS.values()):
+            terminal.end(term)
 
 
 if __name__ == "__main__":

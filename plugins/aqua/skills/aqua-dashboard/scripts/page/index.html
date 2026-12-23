@@ -35,6 +35,7 @@
   <header>
     <div class="titles"><h2 id="title" style="margin:0">…</h2><div class="path" id="where"></div></div>
     <div id="status" role="status"></div>
+    <button class="sm" id="termToggle" aria-expanded="false" aria-controls="term" title="Your shell in this project (Ctrl+`)"><svg class="i" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6M12 19h8"/></svg>Terminal</button>
     <nav role="tablist">
       <button role="tab" data-tab="claude" aria-selected="true">Work</button>
       <button role="tab" data-tab="map">Map</button>
@@ -92,6 +93,12 @@
       </div>
     </div>
   </section>
+  <div id="term" hidden>
+    <div id="termEdge" title="Drag to change the height"></div>
+    <div class="term-bar"><div id="termTabs"></div><button class="ghost sm" id="termNew" title="New terminal" aria-label="New terminal">+</button><span class="err" id="termNote" role="status"></span><span style="flex:1"></span>
+      <button class="ghost sm" id="termAsk" title="Puts what you selected, or the last lines, into the message">Send to chat</button><button class="ghost sm" id="termHide" title="Hide. What runs goes on (Ctrl+`)" aria-label="Hide the terminal">Hide</button></div>
+    <div id="termBody"></div>
+  </div>
 </main>
 <input type="file" id="filePick" multiple hidden>
 <div id="dropHint" aria-hidden="true"><b>Drop files to attach them</b></div>
@@ -111,6 +118,7 @@
 <script src="/links.js"></script>
 <script src="/suggest.js"></script>
 <script src="/attach.js"></script>
+<script src="/terminal.js"></script>
 <script src="/live.js"></script>
 <script src="/main.js"></script>
 </body>

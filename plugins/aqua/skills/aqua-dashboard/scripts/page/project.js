@@ -90,6 +90,7 @@ async function load(path) {
     if (!started && !P.state) tab('overview');  // what to do with a folder AQUA does not know yet
     started = true;
     if (W && W.path !== P.path) { W = null; sideFlow = sideSpec = null; }
+    if (localStorage.aquaTerm && ($('term').hidden || shownTerm && shownTerm.path !== P.path)) termOpen();
     LINKS = null; drawLinks(); loadLinks().catch(() => {});
     loadWork().catch(e => { $('sideBody').innerHTML = $('mapBody').innerHTML = `<div class="card err">${esc(e.message)}</div>`; });
     return true;

@@ -134,7 +134,7 @@ dialog#zoom::backdrop { background: rgb(0 0 0 / .5); }
 .notice.err { border-color: var(--bad-bd); background: var(--bad-bg); }
 
 .console { display: flex; flex-direction: column; gap: 12px; min-height: 0; height: 100%; }
-.out { flex: 1; overflow: auto; padding: 4px max(8px, calc((100% - 880px) / 2)) 12px; min-height: 200px; }  /* one centred column, your messages on its right */
+.out { flex: 1; overflow: auto; padding: 4px max(8px, calc((100% - 880px) / 2)) 12px; min-height: 0; }  /* one centred column, your messages on its right */
 .empty { height: 100%; display: grid; place-items: center; text-align: center; color: var(--muted-fg); }
 .empty .row { justify-content: center; margin-top: 12px; }
 .ev { margin: 0 0 14px; max-width: 860px; }
@@ -279,3 +279,11 @@ aside .recent { padding: 0; }
 #dropHint { display: none; position: fixed; inset: 12px; z-index: 50; place-items: center; border: 2px dashed var(--brand); border-radius: 16px; background: color-mix(in srgb, var(--background) 85%, transparent); font-size: 18px; pointer-events: none; }
 .dropping #dropHint { display: grid; }
 .composer button.icon { width: 30px; }
+
+#term { flex: none; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--border); background: var(--background); position: relative; }
+#termEdge { position: absolute; top: -4px; left: 0; right: 0; height: 8px; cursor: ns-resize; z-index: 2; touch-action: none; } #termEdge:hover { background: color-mix(in srgb, var(--brand) 40%, transparent); }
+.term-bar { display: flex; align-items: center; gap: 6px; padding: 6px 12px; } #termTabs { display: flex; gap: 4px; min-width: 0; overflow-x: auto; }
+.term-tab { display: inline-flex; align-items: center; border-radius: 7px; color: var(--muted-fg); } .term-tab[aria-current="true"] { background: var(--muted); color: var(--foreground); }
+.term-tab button { height: 26px; border: none; box-shadow: none; background: transparent; color: inherit; font-size: 12px; padding: 0 4px 0 10px; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; } .term-tab button + button { padding: 0 8px 0 4px; font-size: 14px; }
+#termBody { flex: 1; min-height: 0; padding: 0 0 8px 12px; overflow: hidden; } .term-box { height: 100%; }
+.console .composer { flex: none; }

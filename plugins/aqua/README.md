@@ -49,7 +49,8 @@ places it can reach:
 - Figma (`api.figma.com` and Figma's image storage): only with `aqua-figma`,
   read-only, with a token you provide. The token never goes into the state
   file, a log or a commit, and every request is counted in a local file.
-- jsDelivr (`cdn.jsdelivr.net`): the Mermaid library at a pinned version,
+- jsDelivr (`cdn.jsdelivr.net`): the Mermaid library and, for the
+  dashboard's terminal, xterm.js, each at a pinned version,
   loaded by your browser when you open a page with architecture diagrams, and
   downloaded once to check that diagrams can be drawn. Its hash is checked
   before every use. The diagrams stay on your machine.

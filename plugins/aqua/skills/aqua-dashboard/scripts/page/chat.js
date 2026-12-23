@@ -129,7 +129,7 @@ function approval(ev) {
       <input class="why" placeholder="${ask ? 'Or tell Claude something else' : 'Why not, or what to do instead (optional)'}"><button class="danger sm" data-answer="deny">${ask ? 'Skip' : 'Deny'}</button></div>`;
   $('out').appendChild(d);
   $('out').scrollTop = $('out').scrollHeight;
-  if (!$('claude').hidden) d.querySelector('button').focus({preventScroll: true});
+  if (!$('claude').hidden && document.activeElement === document.body) d.querySelector('button').focus({preventScroll: true});
   runs();
 }
 
