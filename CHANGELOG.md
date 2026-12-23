@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0](https://github.com/OpenWave-AppWave/AQUA/compare/v0.5.1...v0.6.0) (2026-12-23)
+
+
+### Features
+
+* **adapt:** make the structure check the user's choice ([#156](https://github.com/OpenWave-AppWave/AQUA/issues/156)) ([aae0af4](https://github.com/OpenWave-AppWave/AQUA/commit/aae0af467e22079838604b2e2b270ba8f7861023))
+* **plugin:** product map, architecture review and dashboard ([#155](https://github.com/OpenWave-AppWave/AQUA/issues/155)) ([d712ddf](https://github.com/OpenWave-AppWave/AQUA/commit/d712ddfcd91cfd24ff4730cf7224b44d8cdf949a))
+
 ## [0.5.1](https://github.com/OpenWave-AppWave/AQUA/compare/v0.5.0...v0.5.1) (2026-12-23)
 
 
