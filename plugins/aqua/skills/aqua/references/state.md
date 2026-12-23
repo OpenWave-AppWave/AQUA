@@ -239,7 +239,6 @@ an issue, a tracker or `docs/aqua.md`.
   "trackerPrivate": false,
   "technical": true,
   "architectureReview": "ask | always | never",
-  "mermaidFetch": false,
   "architecture": { "<item id>": { "spec": "specs/<folder>", "approved": "<sha256>", "date": "" } },
   "mapApprovals": { "<flow | system>": { "features": [], "approved": "<sha256>", "date": "" } },
   "decisions": [],
@@ -277,15 +276,6 @@ an issue, a tracker or `docs/aqua.md`.
   user approved, written by `architecture.py`; `mapApprovals` holds the same
   for designs of the product map, written by `map.py`. Skills set neither. A
   store without them needs no migration.
-  A design waits for the user's approval when all three hold: the queue item
-  that builds it is large, `technical` is not `false`, and the user wants the
-  review (`architectureReview` is `always`, or they say yes when asked; never
-  with `never`). Then it is opened (`architecture.py open` or `map.py open`),
-  and the plugin's hook holds back that item's code on its branch until the
-  user approves or drops it. Nothing else waits.
-- `mermaidFetch` is `false` when the user declined the download of the Mermaid
-  library (`map.md`), so AQUA does not ask again. Absent means not asked, or
-  the answer was yes. It needs no migration.
 - `trusted` and `visibility` are written by `aqua-state.py`; skills do not
   set them.
 

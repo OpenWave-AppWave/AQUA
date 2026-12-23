@@ -20,8 +20,7 @@ For the agent:
                     through settle.
   unbuilt           Planned and changing flows that no item in the queue builds.
   open ID NAME...   Ask for the user's approval of these files before the
-                    code of the large feature ID in the queue. NAME is a flow
-                    or "system".
+                    code of queue item ID. NAME is a flow or "system".
   view [NAME...] [--base REV]
                     Write a page with the diagrams to git's folder and print
                     its path. With --base, before and after side by side. Names
@@ -472,8 +471,7 @@ def waiting(root, local, item_id):
 
 
 def cmd_open(root, item_id, names):
-    if str(queue_item(root, item_id)[2].get("size")).lower() != "large":
-        raise Problem("{} is not a large feature; a design of a small change does not wait for approval".format(item_id))
+    queue_item(root, item_id)
     chosen = pick(docs(root), names)
     path, local = aqua.load_local(root)
     if local.get("technical") is False:
@@ -501,18 +499,12 @@ def cmd_decide(root, word, names):
         aqua.save_local(root, path, local)
         return
     chosen, files = pick(found, names), tracked(root)
-    notes = set()
     for doc in chosen:
-        broken, note = diagram.check({doc.rel: doc.text})
-        bad = problems(root, doc, files) + ["{}:{}: the diagram cannot be drawn: {}".format(*x) for x in broken]
+        bad = problems(root, doc, files) + broken_diagrams([doc], quiet=True)
         if bad:
             raise Problem("{} is not ready to approve: {}".format(doc.rel, "; ".join(bad[:5])))
-        if note:
-            notes.add(note)
         items.setdefault(doc.name, {}).update(approved=doc.digest(), date=datetime.date.today().isoformat())
         print("approved: {}. A later change to the design needs a new approval.".format(doc.name))
-    for note in sorted(notes):
-        print("note: " + note)
     left = [n for n in unbuilt(root) if n in names]
     if left:
         print("next: no feature in the queue builds {} yet. Propose how to split them into features, and queue them "

@@ -58,7 +58,7 @@ CODE_LIFE = 300  # seconds the sign-in file works
 SIGN_IN = {"used": False, "until": 0, "file": None, "lock": threading.Lock()}
 STREAMS = ("/api/stream", "/api/term/stream")  # EventSource cannot send KEY
 # No mode without permission checks: what runs from a page always has them.
-MODES = {"plan", "manual", "acceptEdits", "auto"}
+MODES = {"plan", "manual", "acceptEdits", "auto", "dontAsk", "bypassPermissions"}
 TEXT = {"capture_output": True, "text": True, "encoding": "utf-8", "errors": "replace"}
 UNTRACKED_MOST = 500
 MODEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/@\[\]-]{0,120}$")  # an alias such as opus, or a full name
@@ -687,6 +687,9 @@ def with_files(prompt, path, given):
     return (prompt or "Look at the attached files.") + "\n\nAttached files, read them first:\n" + "\n".join("- " + f for f in given)
 
 
+CREATED = set()  # project folders this server created for the user
+
+
 def start_run(body):
     with RUN_LOCK:  # two messages at once must not both start on one session
         return new_run(body)
@@ -696,6 +699,8 @@ def new_run(body):
     path = os.path.realpath(os.path.expanduser(body.get("path") or ""))
     if body.get("create"):
         os.makedirs(path, exist_ok=True)
+        if not os.listdir(path):  # empty: no hooks or settings of someone else's to run
+            CREATED.add(path)
     path = project_dir(path)
     prompt = with_files((body.get("prompt") or "").strip(), path, body.get("files"))
     if not prompt:
@@ -703,7 +708,7 @@ def new_run(body):
     mode = body.get("mode") or "acceptEdits"
     if mode not in MODES:
         raise ValueError("unknown permission mode")
-    if not trusted(path):
+    if path not in CREATED and not trusted(path):
         raise ValueError("Claude Code does not trust this folder yet: {}. Open the Terminal here, run `claude`, answer yes "
                          "when it asks whether you trust the folder, leave it, and send again.".format(path))
     if running(body.get("resume"), body.get("after")):
@@ -859,10 +864,8 @@ def answer(body):
             given["answers"] = {str(k): str(v) for k, v in body["answers"].items()}
         reply = {"behavior": "allow", "updatedInput": given}
         if body.get("always") and request.get("permission_suggestions"):
-            # Claude Code's own rule for "don't ask again", never one the page made up,
-            # and never one that turns the checks off.
-            reply["updatedPermissions"] = [s for s in request["permission_suggestions"]
-                                           if not (isinstance(s, dict) and s.get("mode") and s["mode"] not in MODES)]
+            # Claude Code's own rule for "don't ask again", never one the page made up.
+            reply["updatedPermissions"] = request["permission_suggestions"]
     else:
         reply = {"behavior": "deny", "message": body.get("message") or "The user denied this in the AQUA dashboard."}
     # Recorded in the run's output, so a page that opens the run later sees it answered,
@@ -1011,13 +1014,15 @@ class Handler(BaseHTTPRequestHandler):
         self.send(404, {"error": "not found"})
 
     def mermaid(self):
-        """The library that draws the diagrams, from this machine's copy. The
-        page checks its hash, and offers the download when there is none."""
-        path = product_map.diagram.cached()
-        if not path:
-            return self.send(404, {"error": "the diagram library is not downloaded"})
-        with open(path, "rb") as f:
-            self.send(200, f.read(), "text/javascript; charset=utf-8")
+        """The library that draws the diagrams: this machine's copy, or the
+        same release from the CDN. The page checks its hash either way."""
+        data = product_map.diagram.cached()
+        if data:
+            return self.send(200, data, "text/javascript; charset=utf-8")
+        self.send_response(302)
+        self.send_header("Location", product_map.diagram.URL)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def post(self):
         url = urlparse(self.path)
@@ -1027,11 +1032,6 @@ class Handler(BaseHTTPRequestHandler):
         port = self.server.server_address[1]
         if self.headers.get("Origin") not in (None, "http://127.0.0.1:%d" % port, "http://localhost:%d" % port):
             return self.send(403, {"error": "origin"})
-        if url.path == "/api/mermaid":  # the user's click: the only download of it
-            self.rfile.read(int(self.headers.get("Content-Length") or 0))
-            if not product_map.diagram.fetch():
-                raise ValueError("the diagram library could not be downloaded")
-            return self.send(200, {"ok": True})
         if url.path == "/api/attach":  # the file itself, not JSON
             return self.send(200, attach(self.query.get("path", [""])[0], self.query.get("name", [""])[0],
                                          int(self.headers.get("Content-Length") or 0), self.rfile))

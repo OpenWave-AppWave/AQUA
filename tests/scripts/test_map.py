@@ -284,17 +284,6 @@ class Map(unittest.TestCase):
         self.assertEqual(self.run_map("drop", "remind")[0], 0)
         self.assertEqual(self.edit("src/x.js"), 0)
 
-    def test_a_small_change_does_not_wait_for_approval(self):
-        self.planned()
-        self.state([self.item(size="small")])
-        code, out = self.run_map("open", "sms", "remind")
-        self.assertEqual(code, 1)
-        self.assertIn("not a large feature", out)
-
-    def test_an_approval_without_mermaid_says_it_was_partial(self):
-        self.planned()
-        self.assertIn("partial check", self.run_map("approve", "remind")[1])
-
     def test_a_merge_does_not_reopen_what_closed_elsewhere(self):
         self.git("checkout", "-q", "-b", "other")
         self.state(history=[{"id": "t9", "title": "no map"}, {"id": "t10", "map": {"base": "HEAD~1"}}])

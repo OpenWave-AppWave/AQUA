@@ -55,8 +55,8 @@ places it can reach:
 - jsDelivr (`cdn.jsdelivr.net`): the Mermaid library and, for the
   dashboard's terminal, xterm.js, each at a pinned version,
   loaded by your browser when you open a page with architecture diagrams. To
-  check that diagrams can be drawn, AQUA downloads Mermaid once, only after your
-  yes, and checks its hash before every use. The diagrams stay on your machine.
+  check that diagrams can be drawn, AQUA downloads Mermaid once, and checks its
+  hash before every use. The diagrams stay on your machine.
 - GitHub, through your own `gh`: the dashboard asks for the state of the
   current branch's pull request, once a minute at most while it is open.
 - Jira or Trello: only with `aqua-tracker`, through the MCP server you

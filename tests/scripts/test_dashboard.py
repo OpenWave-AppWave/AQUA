@@ -635,11 +635,17 @@ sys.stdin.read()  # until the page lets go
         self.assertNotIn("sign-in file", r.stdout)
         self.assertIn("own terminal", r.stderr)
 
-    def test_no_mode_turns_the_checks_off(self):
-        for mode in ("bypassPermissions", "dontAsk"):
-            code, body = self.call("/api/run", {"path": self.dir, "prompt": "x", "mode": mode})
+    def test_a_project_the_page_creates_can_run_at_once(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            new = os.path.join(os.path.realpath(tmp), "fresh")
+            code, body = self.call("/api/run", {"path": new, "prompt": "x", "create": True})
+            self.assertEqual(code, 200, body)
+            self.call("/api/stop", {"id": json.loads(body)["id"]})
+            used = os.path.join(os.path.realpath(tmp), "used")
+            os.makedirs(os.path.join(used, ".claude"))
+            code, body = self.call("/api/run", {"path": used, "prompt": "x", "create": True})
             self.assertEqual(code, 400)
-            self.assertIn("permission mode", body)
+            self.assertIn("does not trust", body)
 
     def test_a_run_needs_a_trusted_folder(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -776,28 +782,6 @@ sys.stdin.read()  # until the page lets go
                 else:
                     os.kill(child, signal.SIGKILL)
                     self.fail("what claude started outlived the dashboard")
-
-    def test_the_diagram_library_is_downloaded_only_when_asked(self):
-        self.assertEqual(self.call("/mermaid.js", token=False)[0], 404)  # no copy, and no redirect to the CDN
-        self.assertEqual(self.call("/api/mermaid", {}, token=False)[0], 403)
-        spec = importlib.util.spec_from_file_location("dashboard_under_test", SCRIPT)
-        dashboard = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(dashboard)
-        asked = []
-        dashboard.product_map.diagram.fetch = lambda: asked.append(1) or "/x"
-
-        class Request(dashboard.Handler):
-            def __init__(self):
-                self.path, self.rfile, self.sent = "/api/mermaid", io.BytesIO(b"{}"), []
-                self.headers = {"Content-Length": "2"}
-
-            guard = lambda self, api=True: True
-            send = lambda self, code, data, *a: self.sent.append(code)
-            server = type("S", (), {"server_address": ("127.0.0.1", 1)})
-        request = Request()
-        request.do_POST()
-        self.assertEqual((asked, request.sent), ([1], [200]))
-
 
 if __name__ == "__main__":
     unittest.main()

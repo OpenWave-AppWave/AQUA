@@ -292,7 +292,7 @@ def cmd_approve(aqua, root, item_id):
         raise aqua.StateError("{} does not exist yet; pick an option first".format(rel))
     if not DIAGRAM.search(text.replace("\r\n", "\n")):
         raise aqua.StateError("{} has no mermaid diagram; there is nothing to approve yet".format(rel))
-    broken, note = mermaid.check({rel: text})
+    broken, _ = mermaid.check({rel: text})
     if broken:
         raise aqua.StateError("{} has a diagram that cannot be drawn, line {}: {}".format(rel, *broken[0][1:]))
     entry.update(approved=digest(file), date=datetime.date.today().isoformat())
@@ -302,8 +302,6 @@ def cmd_approve(aqua, root, item_id):
     item["steps"][STEP] = True
     aqua.write_json(path, aqua.ordered(state), private=False)
     print("approved: {} ({}). A later change to it needs a new approval.".format(rel, entry["approved"][:12]))
-    if note:
-        print("note: " + note)
 
 
 def cmd_drop(aqua, root, item_id):

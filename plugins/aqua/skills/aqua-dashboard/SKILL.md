@@ -45,9 +45,11 @@ Optional. AQUA works fully without it.
    and the rule holds whether or not it stops one. Runs from the page are
    `claude -p` in the project, with the permission mode the user picks there
    (`acceptEdits` by default; `auto` runs commands without asking and still
-   asks the user's decisions; no mode turns the checks off). `claude -p` asks
+   asks the user's decisions; one of the other modes skips every permission
+   check, and only the user picks it). `claude -p` asks
    no trust question, so a run starts only in a folder where the user already
-   accepted it in Claude Code; otherwise the page says what to do. "New
+   accepted it in Claude Code, or in a new empty folder the page creates;
+   otherwise the page says what to do. "New
    session" starts a fresh one, and sending continues the session on screen,
    one turn at a time. "Sessions" lists the
    folder's Claude Code conversations, each once, those started here included (from `~/.claude/projects/`); opening one
@@ -84,8 +86,8 @@ What the dashboard writes itself:
   deletes), a file of the map the user edits, their approval in AQUA's local
   store and, for a new project, its folder;
 - in `~/.cache/aqua/`: attached files, the sign-in file until it is used or
-  five minutes pass, and the diagram library once the user asks to download it
-  (from jsDelivr, at a pinned version, checked against its hash);
+  five minutes pass, and the diagram library (from jsDelivr, at a pinned
+  version, checked against its hash);
 - with `--install`, the command `aqua`;
 - in the browser's storage: recent folders, the chosen theme, mode and model,
   and the page's sign-in key.

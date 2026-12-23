@@ -2,17 +2,15 @@
 """Checks that the mermaid diagrams in Markdown files can be drawn.
 
 Usage: python3 diagram-check.py FILE...
-       python3 diagram-check.py fetch
 
 Prints one line per broken diagram: file, line, what is wrong. Exit 1 when
 there is one. map.py and architecture.py run the same check.
 
 It parses each diagram with the Mermaid library itself, at the pinned version
-the diagram pages use, in Node. A check never downloads anything: `fetch` gets
-the library once from jsDelivr to ~/.cache/aqua (or $XDG_CACHE_HOME/aqua),
-and AQUA runs it only after the user's yes. The hash is checked before every
-use. No diagram leaves the machine. Without Node or the library a check falls
-back to a few rules of its own for flowcharts, and says it was partial.
+the diagram pages use, in Node. The library is downloaded once from jsDelivr
+to ~/.cache/aqua (or $XDG_CACHE_HOME/aqua), and its hash is checked before
+every use. No diagram leaves the machine. Without Node or a network it falls
+back to a few rules of its own that catch the common mistakes, and says so.
 AQUA_MERMAID=off asks for the fallback.
 
 Python 3 standard library only.
@@ -33,8 +31,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 VERSION = "13.0.0"
 URL = "https://cdn.jsdelivr.net/npm/mermaid@{}/dist/mermaid.min.js".format(VERSION)
 INTEGRITY = "sha384-TxQHtmX41zT7+Usuq2Lc2q3Scx8O5jnvSSzQp9Gc4i6ikEsihcZ8gi3eLehP3b5F"
-FALLBACK = ("partial check: only simple rules for flowcharts ran, not Mermaid itself ({}); open the page to be sure "
-            "the diagrams draw")
+FALLBACK = ("diagrams were checked only with simple rules, not with Mermaid itself ({}); open the page to be sure "
+            "they draw")
 
 
 def diagrams(text):
@@ -65,20 +63,25 @@ def cache_path():
 
 
 def cached():
-    """The path of the verified library, when this machine has it, else None.
-    Never touches the network."""
+    """The bytes of the verified library, when this machine has it."""
     try:
         with open(cache_path(), "rb") as f:
             data = f.read()
     except OSError:
         return None
-    return cache_path() if genuine(data) else None
+    return data if genuine(data) else None
 
 
-def download():
+def library():
     """(path of the verified library, None) or (None, why there is none)."""
+    if os.environ.get("AQUA_MERMAID") == "off":
+        return None, "switched off"
+    if not shutil.which("node"):
+        return None, "Node is not installed"
+    path = cache_path()
+    folder = os.path.dirname(path)
     if cached():
-        return cache_path(), None
+        return path, None
     import tempfile
     import urllib.request
     data = b""
@@ -96,10 +99,9 @@ def download():
             return None, "the library could not be downloaded"
     if not genuine(data):
         return None, "the downloaded library does not match its hash"
-    path = cache_path()
     try:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path))
+        os.makedirs(folder, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=folder)
         with os.fdopen(fd, "wb") as f:
             f.write(data)
         os.replace(tmp, path)
@@ -108,32 +110,15 @@ def download():
     return path, None
 
 
-def fetch():
-    """Download the pinned library, check its hash and return its path, or
-    None. Only after the user's yes."""
-    return download()[0]
-
-
-def library():
-    """(path for a check, None) or (None, why Mermaid cannot run)."""
-    if os.environ.get("AQUA_MERMAID") == "off":
-        return None, "switched off"
-    if not shutil.which("node"):
-        return None, "Node is not installed"
-    path = cached()
-    if not path:
-        return None, "the library is not downloaded; with the user's yes, `diagram-check.py fetch` gets it"
-    return path, None
-
-
 SHAPES = (("(", ")"), ("[", "]"), ("/", "/"), ("\\", "\\"), ("/", "\\"), ("\\", "/"))
 
 
 def simple_rules(text):
-    """The common mistakes in a flowchart, or None. Other diagram types are
-    not looked at."""
+    """The common mistakes in a flowchart, or None."""
     lines = text.split("\n")
     head = next((x.strip() for x in lines if x.strip() and not x.strip().startswith("%%")), "")
+    if not re.match(r"(flowchart|graph|sequenceDiagram|stateDiagram|erDiagram|classDiagram|journey|gantt|pie|mindmap|timeline|gitGraph|quadrantChart|requirementDiagram|zenuml|sankey|xychart|block|packet|kanban|architecture|C4\w+|---|%%\{)", head):
+        return "line 1: not a known diagram type: {}".format(head[:40])
     if not re.match(r"(flowchart|graph)\b", head):
         return None
     for n, line in enumerate(lines, 1):
@@ -194,10 +179,6 @@ def main(argv):
     if not argv or argv[0] in ("-h", "--help"):
         print(__doc__.strip())
         return 0
-    if argv == ["fetch"]:
-        path, why = download()
-        print(path or "diagram-check: " + why, file=sys.stdout if path else sys.stderr)
-        return 0 if path else 1
     files = {}
     for path in argv:
         try:

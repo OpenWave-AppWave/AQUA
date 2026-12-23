@@ -89,16 +89,11 @@ a flow that exists.
    order, each one usable when it lands. After a yes, add them to
    `features.queue` with id, title and size, and put the ids in `feature:` of
    the flows they build.
-7. **Approve.** A design waits for the user's approval when all three hold:
-   the queue item that builds it is large, the user of this clone writes code
-   (`local.technical` is not `false`), and they want the review
-   (`local.architectureReview` is `always`, or they say yes when asked; never
-   with `never`). Then open it, `map.py open <id> <names>` for each such item:
-   the plugin's hook holds back that item's code on its branch until the user
-   approves or drops it. Nothing else waits. Give them the full command to run,
-   `! python3 <path>/map.py approve <names>`, and say they can `drop` it
-   instead. In the dashboard they click Approve on each flow, so give no
-   command. Do not give the approval command before step 6 is done.
+7. **Approve.** For a user who writes code, `map.py open <id> <names>` for each
+   item, then give them the full command to run:
+   `! python3 <path>/map.py approve <names>`. Say they can `drop` it instead.
+   In the dashboard they click Approve on each flow, so give no command.
+   Do not give the approval command before step 6 is done.
 8. `map.py unbuilt` must print nothing, unless the user said to leave a flow for
    later. Commit the map and the state file (not before `git init`), and say that
    `/aqua next` builds the first item.

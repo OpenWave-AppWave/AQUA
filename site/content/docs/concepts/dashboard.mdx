@@ -35,9 +35,9 @@ The Terminal button (Ctrl+`) opens your own shell in the project, on macOS and L
 
 ## Runs from the page
 
-A run is `claude -p` in the project, with the permission mode you pick. `acceptEdits` is the default. `auto` runs commands without asking and still asks you to decide what AQUA asks. No mode turns the checks off. Permission requests and AQUA's questions show up with buttons.
+A run is `claude -p` in the project, with the permission mode you pick. `acceptEdits` is the default. `auto` runs commands without asking and still asks you to decide what AQUA asks. The page also offers the other modes of Claude Code, one of which skips all permission checks: pick it only when you mean it. Permission requests and AQUA's questions show up with buttons.
 
-Claude Code asks no trust question in a run like this, so a run starts only in a folder you have already trusted in Claude Code. In another folder the page tells you what to do.
+Claude Code asks no trust question in a run like this, so a run starts only in a folder you have already trusted in Claude Code. In another folder the page tells you what to do. A new, empty project that you create from the page runs at once.
 
 ## Who can use it
 
@@ -49,7 +49,7 @@ The terminal is your shell, with no limits beyond your account. Do not share a s
 
 - in the project: an agent file or a map file you edit;
 - in `.git/aqua/`: your approval of a design;
-- in `~/.cache/aqua/`: the sign-in file, until it is used or five minutes pass, files you attach (removed after 30 days, when you attach another), and the diagram library once you ask to download it;
+- in `~/.cache/aqua/`: the sign-in file, until it is used or five minutes pass, files you attach (removed after 30 days, when you attach another), and a copy of the diagram library;
 - with `install`: the `aqua` command.
 
 The terminal and diagram libraries come from jsDelivr at pinned versions. More in [Security](/docs/concepts/security).

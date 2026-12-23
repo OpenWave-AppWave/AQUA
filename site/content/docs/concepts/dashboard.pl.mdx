@@ -35,9 +35,9 @@ Przycisk terminala (Ctrl+`) otwiera twój własny shell w projekcie, na macOS i 
 
 ## Uruchomienia ze strony
 
-Uruchomienie to `claude -p` w projekcie, z trybem uprawnień, który wybierzesz. Domyślny jest `acceptEdits`. Tryb `auto` wykonuje polecenia bez pytania i nadal zostawia ci decyzje, o które pyta AQUA. Żaden tryb nie wyłącza kontroli. Prośby o uprawnienia i pytania AQUA pojawiają się z przyciskami.
+Uruchomienie to `claude -p` w projekcie, z trybem uprawnień, który wybierzesz. Domyślny jest `acceptEdits`. Tryb `auto` wykonuje polecenia bez pytania i nadal zostawia ci decyzje, o które pyta AQUA. Strona ma też pozostałe tryby Claude Code, w tym jeden, który pomija wszystkie pytania o uprawnienia: wybieraj go tylko świadomie. Prośby o uprawnienia i pytania AQUA pojawiają się z przyciskami.
 
-W takim uruchomieniu Claude Code nie pyta, czy ufasz folderowi, więc startuje ono tylko w folderze, któremu ufasz już w Claude Code. W innym folderze strona mówi, co zrobić.
+W takim uruchomieniu Claude Code nie pyta, czy ufasz folderowi, więc startuje ono tylko w folderze, któremu ufasz już w Claude Code. W innym folderze strona mówi, co zrobić. Nowy, pusty projekt utworzony ze strony rusza od razu.
 
 ## Kto ma dostęp
 
@@ -49,7 +49,7 @@ Terminal to twój shell, bez ograniczeń poza tymi, które ma twoje konto. Nie u
 
 - w projekcie: plik agenta albo plik mapy, który edytujesz;
 - w `.git/aqua/`: twoje zatwierdzenie projektu;
-- w `~/.cache/aqua/`: plik logowania (do użycia albo przez pięć minut), załączone pliki (usuwane po 30 dniach, przy kolejnym załączeniu) i bibliotekę do diagramów, gdy poprosisz o jej pobranie;
+- w `~/.cache/aqua/`: plik logowania (do użycia albo przez pięć minut), załączone pliki (usuwane po 30 dniach, przy kolejnym załączeniu) i kopię biblioteki do diagramów;
 - po `install`: polecenie `aqua`.
 
 Biblioteki terminala i diagramów pochodzą z jsDelivr w przypiętych wersjach. Więcej w [Bezpieczeństwie](/pl/docs/concepts/security).

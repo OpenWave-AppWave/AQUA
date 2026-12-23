@@ -25,7 +25,7 @@ Mapa mówi, jak jest albo jak ma być po waszych ustaleniach. Specyfikacja [Spec
 /aqua map <notatki od klienta, transkrypcja albo pomysł>
 ```
 
-AQUA wypisuje znalezione procesy, pyta o to, czego brakuje, i rysuje flow. Poprawiasz je zwykłymi słowami. Potem AQUA dzieli je na funkcje i dodaje do kolejki. Jeśli programujesz i chcesz przeglądać projekty, zatwierdzasz każdy z nich, wtyczka blokuje agentowi zrobienie tego za ciebie, a kod tych funkcji na to czeka.
+AQUA wypisuje znalezione procesy, pyta o to, czego brakuje, i rysuje flow. Poprawiasz je zwykłymi słowami. Potem AQUA dzieli je na funkcje i dodaje do kolejki. Jeśli programujesz, zatwierdzasz projekt, wtyczka blokuje agentowi zrobienie tego za ciebie, a kod tych funkcji na to czeka.
 
 Działa to też w pustym folderze. Projekt zaczyna się wtedy od mapy: ustalasz z klientem procesy, ekrany i dane, a `/aqua next` dobiera do nich technologię, przygotowuje projekt i buduje kolejkę.
 
@@ -51,7 +51,7 @@ AQUA rysuje system, wypisuje procesy i pyta, które rozrysować dokładnie. Każ
 
 ## Diagramy, które się rysują
 
-Zanim zobaczysz diagram, skrypt sprawdza go w Mermaid i wskazuje linię z błędem składni, więc AQUA najpierw go poprawia. Projektu z popsutym diagramem nie da się zatwierdzić, a zmiany z takim diagramem nie da się zamknąć. Do sprawdzania potrzebny jest Node. Zanim pobierze bibliotekę Mermaid, raz, w ustalonej wersji, pyta o zgodę, a żaden diagram nie opuszcza twojego komputera. Bez Node albo bez sieci typowe błędy łapie kilka prostych reguł, a AQUA mówi, że sprawdzenie nie było pełne.
+Zanim zobaczysz diagram, skrypt sprawdza go w Mermaid i wskazuje linię z błędem składni, więc AQUA najpierw go poprawia. Projektu z popsutym diagramem nie da się zatwierdzić, a zmiany z takim diagramem nie da się zamknąć. Do sprawdzania potrzebny jest Node. Skrypt raz pobiera bibliotekę Mermaid w ustalonej wersji, a żaden diagram nie opuszcza twojego komputera. Bez Node albo bez sieci typowe błędy łapie kilka prostych reguł, a AQUA mówi, że sprawdzenie nie było pełne.
 
 ## Po każdej zmianie
 

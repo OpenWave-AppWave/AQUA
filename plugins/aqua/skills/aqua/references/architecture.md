@@ -21,14 +21,6 @@ stage skill: `"${CLAUDE_SKILL_DIR}/../aqua/scripts/architecture.py"`).
   Save only `always` or `never`
   (`aqua-state.py local set architectureReview '"always"'`).
 
-**When a design waits for approval.** A design waits for the user's approval when all three hold: the queue item
-that builds it is large, the user of this clone writes code
-(`local.technical` is not `false`), and they want the review
-(`local.architectureReview` is `always`, or they say yes when asked; never with
-`never`). Then it is opened (`architecture.py open` or `map.py open`), and the
-plugin's hook holds back that item's code on its branch until the user approves
-or drops it. Nothing else waits.
-
 A review the user did not want is not a skipped step. Leave it out of the
 summary.
 
@@ -45,8 +37,7 @@ It runs after `speckit-checklist` and before `speckit-plan`.
    invent a weak option to fill the list.
 3. **Show.** Run `architecture.py view <id>`. It parses every diagram with
    Mermaid; when it prints `PROBLEM`, fix the syntax and run it again before
-   the user sees it. When it notes a partial check, see `map.md` ("Diagrams
-   that draw") for the one question about downloading the library. Write diagrams as `map.md` ("Diagrams that draw") says:
+   the user sees it. Write diagrams as `map.md` ("Diagrams that draw") says:
    every label in double quotes. Then open the page it prints in the
    user's browser (`open`, `xdg-open` or `start`). When that is not
    possible, give the path. The page is read-only, and its diagrams need a
@@ -85,8 +76,7 @@ its spec folder holds `architecture.md` and the queue item has no
 In a project with a map (`map.md`), `architecture.md` describes only this
 change: what it adds to or changes in `system.md` and the flows it touches. A
 feature built from flows the user already approved needs no review of its own
-unless the plan needs a structure the map does not show. The rule above covers
-the map's designs and `architecture.md` alike.
+unless the plan needs a structure the map does not show.
 
 ## The files
 
