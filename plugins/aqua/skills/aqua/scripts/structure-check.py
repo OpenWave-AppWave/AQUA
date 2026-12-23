@@ -54,6 +54,7 @@ Python 3 standard library only.
 
 import json
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -80,6 +81,23 @@ ERROR_RULES = {"R1", "R3", "R7"}
 
 class Problem(Exception):
     pass
+
+
+def tidy(path):
+    """A manifest path in the form file paths are compared in: `./src/` is
+    `src`, and every spelling of the project root (`.`, `./`, "") is ""."""
+    path = posixpath.normpath(path or ".").strip("/")
+    return "" if path == "." else path
+
+
+def join(*parts):
+    """A project path from its parts; the project root is an empty part."""
+    return "/".join(p for p in parts if p)
+
+
+def root_entries(manifest):
+    """The roots, with `path` and `features` tidied."""
+    return [dict(r, path=tidy(r["path"]), features=tidy(r["features"])) for r in manifest["roots"]]
 
 
 def note(text):
@@ -171,12 +189,13 @@ def manifest_problems(m):
             continue
         out += ["{} has unknown key `{}`".format(tag, k) for k in sorted(set(r) - ROOT_KEYS)]
         p = r.get("path")
-        if not isinstance(p, str) or not p or p.startswith("/") or ".." in p.split("/"):
-            out.append("{}.path must be a folder inside the project, such as \"src\"".format(tag))
-        elif p in seen:
+        if not isinstance(p, str) or p.startswith("/") or ".." in p.split("/"):
+            out.append("{}.path must be a folder inside the project, such as \"src\", or \".\" for the project "
+                       "root".format(tag))
+        elif tidy(p) in seen:
             out.append("{}.path `{}` appears twice".format(tag, p))
         else:
-            seen.add(p)
+            seen.add(tidy(p))
         if not isinstance(r.get("features"), str) or not r.get("features"):
             out.append("{}.features must be a folder pattern, such as \"features/*\"".format(tag))
         if "package" in r and not (isinstance(r["package"], str) and re.fullmatch(r"[A-Za-z_]\w*(\.[A-Za-z_]\w*)*", r["package"])):
@@ -203,9 +222,8 @@ class Rules:
         self.banned = set(manifest.get("bannedZoneNames") or DEFAULT_BANNED)
         self.max_lines = manifest.get("maxFileLines", 400)
         self.roots = []
-        for r in manifest["roots"]:
-            base = r["path"].strip("/")
-            features = r["features"].strip("/")
+        for r in root_entries(manifest):
+            base, features = r["path"], r["features"]
             parent = features.rsplit("/", 1)[0] if "/" in features else ""
             self.roots.append({
                 "base": base,
@@ -240,7 +258,7 @@ class Rules:
     def which_root(self, rel):
         best = None
         for r in self.roots:
-            if rel == r["base"] or rel.startswith(r["base"] + "/"):
+            if not r["base"] or rel == r["base"] or rel.startswith(r["base"] + "/"):
                 if best is None or len(r["base"]) > len(best["base"]):
                     best = r
         return best
@@ -256,15 +274,18 @@ class Rules:
         if any(g.match(inside) for g in r["ignore"]):
             return []
         parts = inside.split("/")
+        if not r["base"] and parts[0].startswith("."):
+            return []  # .aqua, .claude, .storybook, .eslintrc.cjs: tooling, not the app's code
         out = []
         top = parts[0]
+        where = r["base"] or "the project root"
         if r["top"] and top not in r["top"]:
             if len(parts) == 1:
-                out.append(("R1", rel, "`{}` sits directly in {} and is not a declared entry file".format(top, r["base"]),
+                out.append(("R1", rel, "`{}` sits directly in {} and is not a declared entry file".format(top, where),
                             "move it into a declared zone ({}) or declare it in allowedTopLevel with the user's yes".format(
                                 ", ".join(sorted(r["top"])))))
             else:
-                out.append(("R1", rel, "`{}/` is not a declared zone of {}".format(top, r["base"]),
+                out.append(("R1", rel, "`{}/` is not a declared zone of {}".format(top, where),
                             "put the code in a feature folder under {}/, or in shared/ if it has no domain knowledge; "
                             "a new top-level folder needs an ADR and a manifest change".format(r["features"].split("/")[0])))
         dirs = parts[:-1]
@@ -278,7 +299,7 @@ class Rules:
                         "create {}/<feature-name>/ in domain language and put the file there".format(r["parent"])))
         for name in self.zone_level_folders(r, dirs):
             if name[1] in self.banned:
-                out.append(("R7", "/".join(name[0]), "`{}` is a catch-all name at zone level".format(name[1]),
+                out.append(("R7", join(*name[0]), "`{}` is a catch-all name at zone level".format(name[1]),
                             "name the folder for what it holds (a feature, or a specific shared module), "
                             "or move the code into the feature that uses it"))
         if read_lines and self.max_lines:
@@ -329,7 +350,7 @@ class Rules:
                         break
             for folder in sorted(folders):
                 if not any(os.path.exists(os.path.join(self.root, r["base"], folder, e)) for e in r["entryFiles"]):
-                    out.append(("R3", "{}/{}".format(r["base"], folder),
+                    out.append(("R3", join(r["base"], folder),
                                 "feature has no entry file ({})".format(" or ".join(r["entryFiles"])),
                                 "add the file that exports what other code may use; nothing else imports the feature"))
         return out
@@ -358,28 +379,31 @@ def config_eslint(manifest):
     their entry file. Features may use each other only for the pairs in
     crossFeature, again through the entry file."""
     elements, policies, files = [], [], []
-    for r in manifest["roots"]:
-        base = r["path"].strip("/")
+    # Nested roots first: the boundary tool takes the first element that matches.
+    roots = sorted(root_entries(manifest), key=lambda r: -len(r["path"]))
+    for r in roots:
+        base = r["path"]
+        name_of = base or "."
         layers = zone_layers(manifest, r)
         stars = r["features"].count("*")
         captures = ["feature"] if stars <= 1 else ["group{}".format(i) for i in range(1, stars)] + ["feature"]
         feature_layer = r["features"].split("/")[0]
         for name, kind in layers:
-            tid = "{}:{}".format(base, name)
+            tid = "{}:{}".format(name_of, name)
             if kind == "slices":
                 rest = r["features"] if name == feature_layer else name + "/*"
-                elements.append({"type": tid, "pattern": base + "/" + rest, "capture": captures})
+                elements.append({"type": tid, "pattern": join(base, rest), "capture": captures})
                 for e in r.get("featureEntry") or []:
-                    files.append({"pattern": "{}/{}/{}".format(base, rest, e), "category": "entry"})
+                    files.append({"pattern": join(base, rest, e), "category": "entry"})
             elif "." in name:
-                elements.append({"type": tid, "pattern": base + "/" + name, "mode": "file"})
+                elements.append({"type": tid, "pattern": join(base, name), "mode": "file"})
             else:
-                elements.append({"type": tid, "pattern": base + "/" + name + "/**"})
+                elements.append({"type": tid, "pattern": join(base, name, "**")})
         for i, (name, kind) in enumerate(layers):
-            tid = "{}:{}".format(base, name)
+            tid = "{}:{}".format(name_of, name)
             below = layers[i + 1:]
-            plain = ["{}:{}".format(base, n) for n, k in below if k == "plain"]
-            slices = ["{}:{}".format(base, n) for n, k in below if k == "slices"]
+            plain = ["{}:{}".format(name_of, n) for n, k in below if k == "plain"]
+            slices = ["{}:{}".format(name_of, n) for n, k in below if k == "slices"]
             if kind == "plain":
                 policies.append({"from": {"element": {"type": tid}}, "allow": {"to": {"element": {"types": [tid] + plain}}}})
             else:
@@ -391,12 +415,16 @@ def config_eslint(manifest):
                 policies.append({"from": {"element": {"type": tid}},
                                  "allow": {"to": {"element": {"type": t}, "file": {"categories": "entry"}}}})
         for a, b in r.get("crossFeature") or []:
-            tid = "{}:{}".format(base, feature_layer)
+            tid = "{}:{}".format(name_of, feature_layer)
             policies.append({"from": {"element": {"type": tid, "captured": {"feature": a}}},
                              "allow": {"to": {"element": {"type": tid, "captured": {"feature": b}},
                                               "file": {"categories": "entry"}}}})
     body = json.dumps({"elements": elements, "files": files, "policies": policies}, indent=2).replace("\n", "\n")
-    globs = ", ".join(js_string(r["path"].strip("/") + "/**/*.{ts,tsx,js,jsx,mjs,cjs}") for r in manifest["roots"])
+    globs = ", ".join(js_string(join(r["path"], "**/*.{ts,tsx,js,jsx,mjs,cjs}")) for r in root_entries(manifest))
+    ignores = ""
+    if any(not r["path"] for r in roots):  # a root at the project root also reaches build output
+        ignores = '{ ignores: ["**/.next/**", "**/dist/**", "**/build/**", "**/coverage/**", "**/out/**"] }, '
+
     return """// Generated by `structure-check.py config eslint` from .aqua/structure.json.
 // Change the manifest and generate again; do not edit the rules here.
 // Needs: eslint, eslint-plugin-boundaries, @typescript-eslint/parser and
@@ -406,20 +434,21 @@ import tsParser from "@typescript-eslint/parser";
 
 const structure = %s;
 
-export default [{
+export default [%s{
   files: [%s],
   languageOptions: { parser: tsParser },
   plugins: { boundaries },
   settings: {
     "import/resolver": { typescript: { project: "./tsconfig.json" } },
-    "boundaries/elements": structure.elements,
+    // Match from the project root, so a nested root keeps its own elements.
+    "boundaries/elements": structure.elements.map((element) => ({ ...element, partialMatch: false })),
     "boundaries/files": structure.files,
   },
   rules: {
     "boundaries/dependencies": [2, { default: "disallow", policies: structure.policies }],
   },
 }];
-""" % (body, globs)
+""" % (body, ignores, globs)
 
 
 def config_importlinter(manifest):
@@ -428,12 +457,17 @@ def config_importlinter(manifest):
     out = ["# Generated by `structure-check.py config importlinter` from .aqua/structure.json.",
            "# Change the manifest and generate again; do not edit the contracts here.",
            "[importlinter]"]
+    roots = root_entries(manifest)
     packages = []
-    for r in manifest["roots"]:
-        packages.append(r.get("package") or r["path"].strip("/").split("/")[-1])
+    for r in roots:
+        package = r.get("package") or r["path"].split("/")[-1]
+        if not package:
+            raise Problem("a root at the project root has no folder name to import it by; "
+                          "set its `package` in {}".format(MANIFEST))
+        packages.append(package)
     out.append("root_packages =")
     out += ["    " + p for p in packages]
-    for r, pkg in zip(manifest["roots"], packages):
+    for r, pkg in zip(roots, packages):
         layers = [n for n, _ in zone_layers(manifest, r) if "." not in n]
         out += ["", "[importlinter:contract:{}-layers]".format(pkg), "name = {}: layers point one way".format(pkg),
                 "type = layers", "layers ="]
@@ -603,7 +637,11 @@ def run(argv):
         if len(args) != 1 or args[0] not in CONFIGS:
             print("usage: structure-check.py config eslint|importlinter", file=sys.stderr)
             return 1
-        sys.stdout.write(CONFIGS[args[0]](manifest))
+        try:
+            sys.stdout.write(CONFIGS[args[0]](manifest))
+        except Problem as e:
+            note(str(e))
+            return 1
         return 0
     rules = Rules(root, manifest)
     if cmd == "files":

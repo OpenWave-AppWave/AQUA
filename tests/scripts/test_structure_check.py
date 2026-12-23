@@ -124,6 +124,98 @@ class Placement(Base):
         self.assertIn("R1 api/lib/y.py", p.run("files", "api/lib/y.py").stdout)
 
 
+class RepositoryRoot(Base):
+    """A root at the project root itself (`.`), for an app whose source starts
+    at the top level (#148)."""
+
+    def app_manifest(self, path=".", **over):
+        root = {"path": path, "entry": ["app"], "features": "features/*", "featureEntry": ["index.ts"],
+                "shared": ["shared"], "allowedTopLevel": ["app", "features", "shared"]}
+        root.update(over)
+        return manifest(mode="block", roots=[root])
+
+    def test_every_spelling_of_the_project_root_is_checked(self):
+        for path in (".", "./", ""):
+            with self.subTest(path=path):
+                p = self.project(self.app_manifest(path))
+                p.write("app/page.tsx")
+                p.write("features/booking/index.ts")
+                p.write("stray/oops.ts")
+                p.write("loose.ts")
+                self.assertEqual(p.run("manifest").stdout.strip(), "manifest: ok")
+                for args in (("files", "stray/oops.ts", "loose.ts"), ("full",)):
+                    r = p.run(*args)
+                    self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                    self.assertIn("R1 stray/oops.ts: `stray/` is not a declared zone of the project root", r.stdout)
+                    self.assertIn("R1 loose.ts: `loose.ts` sits directly in the project root", r.stdout)
+                    self.assertIn("2 violation(s)", r.stdout)
+
+    def test_tool_folders_and_dot_files_at_the_project_root_are_not_checked(self):
+        p = self.project(self.app_manifest())
+        for f in (".aqua/hooks/structure-check.py", ".claude/hooks/x.py", ".storybook/main.ts", ".eslintrc.cjs",
+                  "app/page.tsx"):
+            p.write(f)
+        r = p.run("full")
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, "structure: clean"), r.stderr)
+
+    def test_paths_of_r3_and_r7_have_no_leading_slash(self):
+        p = self.project(self.app_manifest())
+        p.write("utils/a.ts")
+        p.write("features/cart/cart.ts")
+        out = p.run("full").stdout
+        self.assertIn("R7 utils:", out)
+        self.assertIn("R3 features/cart:", out)
+
+    def test_a_nested_root_wins_over_the_project_root(self):
+        m = self.app_manifest()
+        m["roots"].append({"path": "packages/web/src", "features": "modules/*", "allowedTopLevel": ["modules"]})
+        p = self.project(m)
+        p.write("packages/web/src/modules/cart/a.ts")
+        p.write("packages/web/src/oops/b.ts")
+        out = p.run("full").stdout
+        self.assertIn("R1 packages/web/src/oops/b.ts: `oops/` is not a declared zone of packages/web/src", out)
+        self.assertNotIn("project root", out)
+
+    def test_dot_slash_in_a_path_or_features_pattern_is_the_same_folder(self):
+        p = self.project(self.app_manifest("./src", features="./features/*"))
+        p.write("src/features/cart/cart.ts")
+        p.write("src/oops/b.ts")
+        out = p.run("full").stdout
+        self.assertIn("R1 src/oops/b.ts", out)
+        self.assertIn("R3 src/features/cart:", out)
+
+    def test_two_spellings_of_one_root_are_a_duplicate(self):
+        m = self.app_manifest()
+        m["roots"].append(dict(m["roots"][0], path="./"))
+        self.assertIn("appears twice", self.project(m).run("manifest").stdout)
+
+    def test_manifest_never_accepts_a_root_that_cannot_match(self):
+        for path in (".", "./", "", "src", "./src", "src/", "packages//web"):
+            with self.subTest(path=path):
+                p = self.project(self.app_manifest(path))
+                self.assertEqual(p.run("manifest").stdout.strip(), "manifest: ok")
+                probe = "/".join(x for x in (os.path.normpath(path or "."), "oops", "a.ts") if x != ".")
+                p.write(probe)
+                self.assertIn("R1 " + probe, p.run("files", probe).stdout)
+
+    def test_eslint_config_for_the_project_root_has_relative_patterns(self):
+        out = self.project(self.app_manifest()).run("config", "eslint").stdout
+        self.assertIn('"pattern": "features/*"', out)
+        self.assertIn('"pattern": "app/**"', out)
+        self.assertIn('files: ["**/*.{ts,tsx,js,jsx,mjs,cjs}"]', out)
+        self.assertIn('export default [{ ignores: ["**/.next/**"', out)
+        self.assertIn("partialMatch: false", out)
+        self.assertNotIn('"pattern": "./', out)
+        self.assertNotIn('"pattern": "/', out)
+
+    def test_importlinter_at_the_project_root_needs_a_package_name(self):
+        r = self.project(self.app_manifest()).run("config", "importlinter")
+        self.assertEqual((r.returncode, r.stdout), (1, ""), r.stderr)
+        self.assertIn("package", r.stderr)
+        out = self.project(self.app_manifest(package="shop")).run("config", "importlinter").stdout
+        self.assertIn("shop.features", out)
+
+
 class Names(Base):
     def test_banned_names_at_zone_level(self):
         p = self.project()

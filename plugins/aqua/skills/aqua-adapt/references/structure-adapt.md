@@ -36,7 +36,8 @@ the entry zone.
 
 The plan adds, and lists each as an added or modified file:
 
-- `.aqua/structure.json`, written from `structure.md`. `allowedTopLevel`
+- `.aqua/structure.json`, written from `structure.md`. An app whose source
+  starts at the top of the project takes the root `"."`. `allowedTopLevel`
   names the zones the project is moving towards, not the folders it has, so
   existing role folders show up as violations in the baseline. Leave
   `crossFeature` empty.
