@@ -19,5 +19,12 @@ store["technical"] = sys.argv[1] == "true"
 store["architectureReview"] = "always"
 json.dump(store, open(".git/aqua/local.json", "w"), indent=2)
 P
+# Spec Kit as init leaves it: enough for the feature loop to go on.
+mkdir -p .specify/memory
+printf '# Constitution\n\nKeep it small.\n' > .specify/memory/constitution.md
+for s in specify clarify checklist plan tasks analyze implement; do
+  mkdir -p ".claude/skills/speckit-$s"
+  printf -- '---\nname: speckit-%s\ndescription: Spec Kit %s step\n---\nWrite the %s result into the current spec folder.\n' "$s" "$s" "$s" > ".claude/skills/speckit-$s/SKILL.md"
+done
 git add -A
 git commit -q -m "Spec for reminders"
