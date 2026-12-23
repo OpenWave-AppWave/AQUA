@@ -57,8 +57,8 @@ CODE, SESSION_SECRET, KEY = (secrets.token_urlsafe(32) for _ in range(3))
 CODE_LIFE = 300  # seconds the sign-in file works
 SIGN_IN = {"used": False, "until": 0, "file": None, "lock": threading.Lock()}
 STREAMS = ("/api/stream", "/api/term/stream")  # EventSource cannot send KEY
-# No mode without permission checks: what runs from a page always has them.
-MODES = {"plan", "manual", "acceptEdits", "auto", "dontAsk", "bypassPermissions"}
+# Only modes that keep the permission prompts: what runs from a page always has them.
+MODES = {"plan", "manual", "acceptEdits"}
 TEXT = {"capture_output": True, "text": True, "encoding": "utf-8", "errors": "replace"}
 UNTRACKED_MOST = 500
 MODEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/@\[\]-]{0,120}$")  # an alias such as opus, or a full name

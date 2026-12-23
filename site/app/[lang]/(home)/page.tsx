@@ -168,6 +168,7 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
         author: [
           { '@type': 'Person', name: 'Mateusz Cieśliński', url: 'https://github.com/PyMati' },
           { '@type': 'Person', name: 'Antoni Łubisz', url: 'https://github.com/lubisz03' },
+          { '@type': 'Person', name: 'Jakub Dulas', url: 'https://github.com/jakubdulas' },
         ],
         publisher: { '@id': publisherId },
       },
