@@ -93,6 +93,14 @@ export interface HomeContent {
     };
     link: string;
   };
+  map: {
+    title: string;
+    lead: string;
+    points: { title: string; body: string }[];
+    commandsLabel: string;
+    commands: { cmd: string; note: string }[];
+    link: string;
+  };
   limits: { title: string; lead: string; items: string[] };
   builtOn: {
     title: string;
@@ -400,6 +408,36 @@ const en: HomeContent = {
     },
     link: 'Bring an existing project',
   },
+  map: {
+    title: 'Design it on a map.\nFollow it in a dashboard.',
+    lead: 'Optional. Draw the processes, screens and data flow before any code exists, or from the code you already have. After that the map changes together with the code.',
+    points: [
+      {
+        title: 'Design first',
+        body: 'Paste client notes, a transcript or an idea. AQUA lists the processes, asks what is missing and draws them. You correct them in plain words, and AQUA queues them as features.',
+      },
+      {
+        title: 'Or draw it from the code',
+        body: 'Every step points to a file and a symbol, and a script checks that both exist. A rule read from the code stays marked until you confirm it, because today’s code may be a bug.',
+      },
+      {
+        title: 'True after every change',
+        body: 'A script finds the processes a change touches. The commit that closes the change waits until the map is settled. When code and design disagree, AQUA asks you which one gives way.',
+      },
+      {
+        title: 'A dashboard on your machine',
+        body: 'A local page with the map, specs, stack, agents and the chat with Claude Code. Beside the chat: the feature’s steps, its spec, every diff and the subagents at work. You approve a design with a button the agent cannot press.',
+      },
+    ],
+    commandsLabel: 'Where to start',
+    commands: [
+      { cmd: '/aqua map <client notes>', note: 'Design a process before it is built' },
+      { cmd: '/aqua map from code', note: 'Draw the map of an existing project' },
+      { cmd: '/aqua-dashboard', note: 'Open the dashboard on 127.0.0.1' },
+      { cmd: 'aqua .', note: 'The same from a terminal, after /aqua-dashboard install' },
+    ],
+    link: 'How the product map works',
+  },
   limits: {
     title: 'What AQUA will not do',
     lead: 'The rules below are written into the skills. A standing permission you give, such as auto-push, covers the one action it names and stays on your machine.',
@@ -456,6 +494,14 @@ const en: HomeContent = {
       {
         q: 'Can it build from a Figma design?',
         a: 'Yes, as an optional extension. Paste a Figma link into /aqua. AQUA reads the design, never writes to it, asks only what the design leaves open, and builds every screen from its tokens and components. Before a feature closes it compares the result with the design, and records any difference in a file you can send to the client.',
+      },
+      {
+        q: 'Can I design before anything is built?',
+        a: 'Yes, with the optional product map. Run /aqua map with client notes, a transcript or an idea, even in an empty folder. AQUA draws the processes, screens and data flow, you correct them in plain words, and /aqua next picks the technology for that design and builds it. On existing code, /aqua map from code draws the map from what is there.',
+      },
+      {
+        q: 'Is there a UI besides the terminal?',
+        a: 'Yes, an optional local dashboard. /aqua-dashboard, or aqua . in a terminal, opens a page on 127.0.0.1 with the map, specs, stack, stages and agents, and runs Claude Code from the browser. It follows the project’s files while Claude works. Every request without the token in its link is refused.',
       },
     ],
     more: 'Read the full FAQ',
@@ -765,6 +811,36 @@ const pl: HomeContent = {
     },
     link: 'Wprowadź istniejący projekt',
   },
+  map: {
+    title: 'Zaprojektuj na mapie.\nŚledź w dashboardzie.',
+    lead: 'Opcjonalnie. Narysuj procesy, ekrany i przepływ danych, zanim powstanie kod, albo z kodu, który już masz. Potem mapa zmienia się razem z kodem.',
+    points: [
+      {
+        title: 'Najpierw projekt',
+        body: 'Wklej notatki od klienta, transkrypcję albo pomysł. AQUA wypisze procesy, zapyta o to, czego brakuje, i je narysuje. Poprawiasz je zwykłymi słowami, a AQUA dodaje je do kolejki jako funkcje.',
+      },
+      {
+        title: 'Albo mapa z kodu',
+        body: 'Każdy krok wskazuje plik i symbol, a skrypt sprawdza, że oba istnieją. Zasada odczytana z kodu zostaje oznaczona, dopóki jej nie potwierdzisz, bo dzisiejszy kod może być błędem.',
+      },
+      {
+        title: 'Zgodna z kodem po każdej zmianie',
+        body: 'Skrypt znajduje procesy, których dotyka zmiana. Commit zamykający zmianę czeka, aż mapa będzie aktualna. Gdy kod i projekt się różnią, AQUA pyta, które z nich ustępuje.',
+      },
+      {
+        title: 'Dashboard na twoim komputerze',
+        body: 'Lokalna strona z mapą, specyfikacjami, stackiem, agentami i czatem z Claude Code. Obok czatu: kroki funkcji, jej specyfikacja, każdy diff i pracujący subagenci. Projekt zatwierdzasz przyciskiem, którego agent nie może nacisnąć.',
+      },
+    ],
+    commandsLabel: 'Od czego zacząć',
+    commands: [
+      { cmd: '/aqua map <notatki od klienta>', note: 'Zaprojektuj proces, zanim powstanie' },
+      { cmd: '/aqua map from code', note: 'Narysuj mapę istniejącego projektu' },
+      { cmd: '/aqua-dashboard', note: 'Otwórz dashboard na 127.0.0.1' },
+      { cmd: 'aqua .', note: 'To samo z terminala, po /aqua-dashboard install' },
+    ],
+    link: 'Jak działa mapa produktu',
+  },
   limits: {
     title: 'Czego AQUA nie zrobi',
     lead: 'Te zasady są zapisane w skillach. Stała zgoda, którą dasz, na przykład na automatyczny push, obejmuje tylko tę jedną czynność i zostaje na twoim komputerze.',
@@ -821,6 +897,14 @@ const pl: HomeContent = {
       {
         q: 'Czy zbuduje aplikację według projektu z Figmy?',
         a: 'Tak, jako opcjonalne rozszerzenie. Wklej link do Figmy w /aqua. AQUA czyta projekt, nigdy w nim nie zapisuje, pyta tylko o to, czego projekt nie rozstrzyga, i buduje każdy ekran z jego tokenów i komponentów. Przed zamknięciem funkcji porównuje wynik z projektem, a każdą różnicę zapisuje w pliku, który możesz wysłać klientowi.',
+      },
+      {
+        q: 'Czy mogę zaprojektować system, zanim powstanie?',
+        a: 'Tak, z opcjonalną mapą produktu. Uruchom /aqua map z notatkami od klienta, transkrypcją albo pomysłem, nawet w pustym folderze. AQUA narysuje procesy, ekrany i przepływ danych, ty poprawisz je zwykłymi słowami, a /aqua next dobierze do tego projektu technologię i go zbuduje. W istniejącym projekcie /aqua map from code rysuje mapę z tego, co już jest.',
+      },
+      {
+        q: 'Czy jest interfejs poza terminalem?',
+        a: 'Tak, opcjonalny lokalny dashboard. /aqua-dashboard albo aqua . w terminalu otwiera stronę na 127.0.0.1 z mapą, specyfikacjami, stackiem, etapami i agentami, a Claude Code uruchamiasz z przeglądarki. Strona śledzi pliki projektu, gdy Claude pracuje. Każde zapytanie bez tokenu z linku jest odrzucane.',
       },
     ],
     more: 'Przeczytaj całe FAQ',

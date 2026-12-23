@@ -457,6 +457,40 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
           </Link>
         </Section>
 
+        {/* Product map and dashboard */}
+        <Section id="map" title={t.map.title} lead={t.map.lead}>
+          <dl className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
+            {t.map.points.map((p) => (
+              <div key={p.title}>
+                <dt className="font-semibold text-aq-strong">{p.title}</dt>
+                <dd className="mt-1.5 text-[0.9375rem] leading-relaxed text-aq-body">{p.body}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <figure className="mt-12">
+            <figcaption className="mb-3 text-[0.8125rem] text-aq-muted">{t.map.commandsLabel}</figcaption>
+            <ul className="aq-surface p-5 font-mono text-[0.75rem] leading-6 sm:p-6 sm:text-[0.8125rem] sm:leading-7">
+              {t.map.commands.map((c) => (
+                <li key={c.cmd} className="grid gap-x-6 sm:grid-cols-[16rem_minmax(0,1fr)]">
+                  <span className="text-aq-strong">
+                    <span aria-hidden="true" className="select-none text-aq-muted">&gt; </span>
+                    {c.cmd}
+                  </span>
+                  <span className="text-aq-muted">{c.note}</span>
+                </li>
+              ))}
+            </ul>
+          </figure>
+
+          <Link
+            href={localePath(lang, '/docs/concepts/map')}
+            className="mt-8 inline-block text-[0.9375rem] font-medium text-aq-strong underline decoration-aq-line decoration-2 underline-offset-[6px] transition-colors hover:decoration-aq-strong"
+          >
+            {t.map.link}
+          </Link>
+        </Section>
+
         {/* Limits */}
         <Section id="limits" title={t.limits.title} lead={t.limits.lead}>
           <ul className="divide-y divide-aq-line border-y border-aq-line">
