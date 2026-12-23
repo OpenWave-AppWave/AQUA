@@ -159,9 +159,9 @@ Po twoim „tak” AQUA taguje domyślną gałąź jako `archive/pre-aqua-<data>
 
 ## Struktura
 
-Adapt wprowadza [reguły struktury](/pl/docs/concepts/structure), nie ruszając ani jednej linii twojego kodu. Czyta, jak projekt jest ułożony (według ról, jak `controllers/` i `models/`, czy według funkcji), wybiera najbliższy profil i dodaje do planu zmian część o strukturze: manifest `.aqua/structure.json`, stan wyjściowy plików, które do niego nie pasują, i hooki projektu. Projekt z kilkoma częściami, na przykład API w Pythonie i front-end w TypeScripcie, dostaje po jednym korzeniu na część, z własnymi regułami.
+Najpierw pyta, czy AQUA ma sprawdzać, gdzie trafia nowy kod: `off`, `warn` czy `block`. Przy `off` nic z poniższego nie jest dodawane ([wyłączanie](/pl/docs/concepts/structure#wyłączanie)). W pozostałych przypadkach Adapt wprowadza [reguły struktury](/pl/docs/concepts/structure), nie ruszając ani jednej linii twojego kodu. Czyta, jak projekt jest ułożony (według ról, jak `controllers/` i `models/`, czy według funkcji), wybiera najbliższy profil i dodaje do planu zmian część o strukturze: manifest `.aqua/structure.json`, stan wyjściowy plików, które do niego nie pasują, i hooki projektu. Projekt z kilkoma częściami, na przykład API w Pythonie i front-end w TypeScripcie, dostaje po jednym korzeniu na część, z własnymi regułami.
 
-W planie są trzy obietnice: żaden plik źródłowy się nie przenosi, kontrole startują w trybie `warn`, a manifest i jego stan wyjściowy zmieniają się tylko za twoją zgodą. Stan wyjściowy zapisuje, jak jest dziś, więc liczą się tylko nowe naruszenia. Maleje, gdy ludzie dotykają starego kodu, a przeniesienie funkcji do standardowego układu to zwykłe zadanie w kolejce, nigdy część Adapt.
+W planie są trzy obietnice: żaden plik źródłowy się nie przenosi, tryb jest taki, jaki wybierzesz, a manifest i jego stan wyjściowy zmieniają się tylko za twoją zgodą. Stan wyjściowy zapisuje, jak jest dziś, więc liczą się tylko nowe naruszenia. Maleje, gdy ludzie dotykają starego kodu, a przeniesienie funkcji do standardowego układu to zwykłe zadanie w kolejce, nigdy część Adapt.
 
 Narzędzie sprawdzające importy dodaje zależność deweloperską, więc ma własne pytanie. Przy odmowie działają same reguły rozmieszczenia, a podsumowanie mówi o tym wprost.
 

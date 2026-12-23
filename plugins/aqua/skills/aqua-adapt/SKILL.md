@@ -382,9 +382,9 @@ merged branches), each item KEEP, REWRITE or DELETE, and where each team
 rule moves first. It is never skipped. With nothing found, the plan says
 "nothing to clean".
 
-Give the Change plan its own **Structure** heading, as `references/structure-adapt.md`
-says: the convention, profile, manifest, baseline, warn mode and hooks. It is
-never skipped, and it moves no source file.
+Ask whether AQUA should check structure (`off`, `warn` or `block`), then give
+the Change plan its own **Structure** heading, as `references/structure-adapt.md`
+says. The heading is never skipped, and no source file moves.
 
 Show one **Change plan**, with the Cleanup plan in it, and get one yes. It lists what is added, what is
 modified (one line each), what is installed outside the folder (uv if

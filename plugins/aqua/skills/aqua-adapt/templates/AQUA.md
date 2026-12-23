@@ -17,10 +17,11 @@ Where they disagree, the project's rules win.
 
 ## Structure
 
+{{delete this whole section when the state says structure.mode off}}
 Code is placed by `.aqua/structure.json` (package by feature). New code goes
 into the zones it names. Do not loosen the manifest, its baseline or the
 boundary tool's config to make a check pass: those change only with the
-user's yes. See `structure.md` in the AQUA plugin.
+user's yes. The AQUA plugin's structure reference explains the standard.
 
 ## Commands
 

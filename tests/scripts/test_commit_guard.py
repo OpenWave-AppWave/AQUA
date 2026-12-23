@@ -427,6 +427,24 @@ class SchemaGate(unittest.TestCase):
             p.close()
 
 
+class StructureOff(unittest.TestCase):
+    def setUp(self):
+        self.p = Project()
+        self.addCleanup(self.p.tmp.cleanup)
+
+    def test_the_agent_cannot_turn_structure_off(self):
+        for command in ("python3 /x/structure-guard.py off", 'python3 "/x y/structure-guard.py" --root /tmp/p off',
+                        "cd . && bash -c 'python3 structure-guard.py off --reason x'"):
+            with self.subTest(command=command):
+                self.assertEqual(self.p.hook(command)[0], 2)
+
+    def test_other_uses_and_mentions_pass(self):
+        for command in ("python3 /x/structure-guard.py --root /tmp/p install --local", "echo 'structure-guard.py off'",
+                        "grep -n off structure-guard.py"):
+            with self.subTest(command=command):
+                self.assertEqual(self.p.hook(command)[0], 0)
+
+
 class OutsideAqua(unittest.TestCase):
     def test_does_nothing_outside_aqua_projects(self):
         p = Project(aqua=False)

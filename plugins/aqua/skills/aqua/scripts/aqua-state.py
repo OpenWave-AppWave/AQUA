@@ -96,7 +96,7 @@ STATE_KEYS = {
     "version": int, "language": str, "project": dict, "stack": dict, "deploy": dict, "git": dict,
     "commands": dict, "parts": list, "checks": dict, "checkEnv": dict, "contract": dict, "adapt": dict,
     "toolkit": dict, "agents": list, "tracker": dict, "stages": dict, "decisions": list,
-    "features": dict, "design": dict, "security": dict,
+    "features": dict, "design": dict, "security": dict, "structure": dict,
 }
 FEATURE_KEYS = {"largeSinceE2E", "lastE2E", "queue", "history"}
 ITEM_KEYS = {

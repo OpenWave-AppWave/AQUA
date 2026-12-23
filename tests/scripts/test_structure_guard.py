@@ -275,6 +275,86 @@ class Install(Base):
         self.assertIn("R1 src/lib/a.ts", p.run(copy, "full").stdout)
 
 
+class Off(Base):
+    def installed(self, *args):
+        p = self.project()
+        p.write(".aqua/state.json", json.dumps({"version": 2, "language": "en"}))
+        p.write(".claude/settings.json", json.dumps({"model": "x", "hooks": {"Stop": [{"hooks": [
+            {"type": "command", "command": "echo mine"}]}]}}))
+        self.assertEqual(p.run(GUARD, "install", *args).returncode, 0)
+        p.write(".aqua/structure-baseline.json", "{}")
+        return p
+
+    def read(self, p, rel):
+        with open(os.path.join(p.dir, rel), encoding="utf-8") as f:
+            return json.load(f)
+
+    def test_off_removes_everything_aqua_added_and_records_the_choice(self):
+        p = self.installed()
+        r = p.run(os.path.join(p.dir, ".aqua/hooks/structure-guard.py"), "off", "--reason", "our own layout")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        for gone in (".aqua/hooks", ".aqua/structure.json", ".aqua/structure-baseline.json"):
+            self.assertFalse(os.path.exists(os.path.join(p.dir, gone)), gone)
+        settings = self.read(p, ".claude/settings.json")
+        self.assertEqual(settings, {"model": "x", "hooks": {"Stop": [{"hooks": [
+            {"type": "command", "command": "echo mine"}]}]}})
+        self.assertEqual(self.read(p, ".aqua/state.json")["structure"], {"mode": "off", "reason": "our own layout"})
+
+    def test_off_also_removes_local_hooks_and_can_run_twice(self):
+        p = self.installed("--local")
+        self.assertEqual(p.run(GUARD, "off").returncode, 0)
+        self.assertNotIn("structure-guard", json.dumps(self.read(p, ".claude/settings.local.json")))
+        r = p.run(GUARD, "off")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_install_refuses_once_off(self):
+        p = self.installed()
+        p.run(GUARD, "off")
+        r = p.run(GUARD, "install")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("turned structure off", r.stderr)
+        self.assertFalse(os.path.exists(os.path.join(p.dir, ".aqua/hooks")))
+
+    def test_a_broken_settings_file_stops_off_before_anything_is_removed(self):
+        p = self.installed()
+        p.write(".claude/settings.local.json", "{")
+        self.assertEqual(p.run(GUARD, "off").returncode, 1)
+        self.assertTrue(os.path.exists(os.path.join(p.dir, ".aqua/structure.json")))
+
+    def test_off_deletes_no_file_outside_aqua_that_the_manifest_names(self):
+        p = self.installed()
+        p.write("package.json", "{}")
+        for name in ("package.json", ".aqua/../package.json", ".aqua/state.json"):
+            with self.subTest(name=name):
+                m = self.read(p, ".aqua/structure.json")
+                m["baseline"] = name
+                p.write(".aqua/structure.json", json.dumps(m))
+                self.assertEqual(p.run(GUARD, "off").returncode, 0)
+                self.assertTrue(os.path.exists(os.path.join(p.dir, "package.json")))
+                self.assertTrue(os.path.exists(os.path.join(p.dir, ".aqua/state.json")))
+                self.assertEqual(p.run(GUARD, "off").returncode, 0)
+                p.write(".aqua/structure.json", json.dumps(m))
+
+    def test_off_leaves_hooks_that_are_not_aquas(self):
+        p = self.installed()
+        settings = self.read(p, ".claude/settings.json")
+        settings["hooks"]["Notification"] = []
+        settings["hooks"]["SessionStart"] = "not a list"
+        p.write(".claude/settings.json", json.dumps(settings))
+        self.assertEqual(p.run(GUARD, "off").returncode, 0)
+        left = self.read(p, ".claude/settings.json")["hooks"]
+        self.assertEqual((left["Notification"], left["SessionStart"]), ([], "not a list"))
+
+    def test_an_agent_cannot_turn_it_off(self):
+        p = self.installed()
+        for command in ("python3 .aqua/hooks/structure-guard.py off",
+                        'python3 "x/structure-guard.py" --root "/tmp/a b" off --reason x',
+                        "python3 x/structure-guard.py --root . allow"):
+            with self.subTest(command=command):
+                r = p.hook("pre", {"tool_name": "Bash", "tool_input": {"command": command}})
+                self.assertEqual(r.returncode, 2, r.stderr)
+
+
 class Baseline(Base):
     def test_an_existing_baseline_is_not_replaced_without_force(self):
         p = self.project()

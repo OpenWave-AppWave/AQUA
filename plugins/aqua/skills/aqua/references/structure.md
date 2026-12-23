@@ -6,6 +6,10 @@ this file in every stage that writes code. Violations are fixed, never
 suppressed: do not loosen the manifest, the baseline or a boundary tool's
 config to make a check pass. Those files change only with the user's yes.
 
+An existing project may turn the check off: `structure.mode: off` in the
+state. Then no stage adds it, runs it or mentions it, and no upgrade brings it
+back, until the user asks. New code follows the project's own conventions.
+
 A user who does not write code is never asked about folders. Choose the
 profile with the stack, record it in `decisions` with the reason, and say it
 in one plain line ([protocol](protocol.md), "Who you are talking to").

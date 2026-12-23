@@ -68,6 +68,12 @@ The plan of a large feature names the feature folder and any dependency on anoth
 
 [Adapt](/docs/stages/adapt) does not move your code. It records today's layout as a baseline, and only new violations count. The baseline and the manifest change only with your yes, and an agent never loosens a boundary tool's config to make a check pass.
 
+## Turning it off
+
+A project with an established layout does not have to take the standard. Adapt asks first: `off`, `warn` or `block`, and recommends `off` when your instruction files tell agents to follow the existing layout, or more than 50 files would go into the baseline. With `off`, nothing is added and no later stage or upgrade brings it back.
+
+A project that already has the check turns it off with one command, which only you can run. Ask AQUA for it: it gives you the line to start with `!` in Claude Code. It removes the three hooks, `.aqua/hooks/`, the manifest and the baseline, and records `off` in `.aqua/state.json`.
+
 ## Profiles
 
 | Profile | For |
