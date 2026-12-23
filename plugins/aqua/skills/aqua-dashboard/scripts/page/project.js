@@ -64,7 +64,13 @@ function title() {
 const draws = {
   overview: () => { $('overview').innerHTML = overview(); drawLinks(); },
   specs: () => { $('specs').innerHTML = specs(); },
-  agents: () => { $('agents').innerHTML = agents(); agentChoice(); },
+  agents: () => {
+    // An open editor is the user's text: it moves into the new drawing as it is.
+    const editor = $('editor'), mine = editor && !editor.hidden && editor.dataset.path === P.path ? editor : null, at = document.activeElement;
+    $('agents').innerHTML = agents();
+    if (mine) { $('editor').replaceWith(mine); if (mine.contains(at)) at.focus(); }
+    agentChoice();
+  },
 };
 function render() { title(); late.clear(); fresh.clear(); document.querySelectorAll('nav .news').forEach(b => b.classList.remove('news')); Object.values(draws).forEach(d => d()); }
 
@@ -85,7 +91,7 @@ async function load(path) {
     const recent = [P.path, ...JSON.parse(localStorage.aquaRecent || '[]').filter(x => x !== P.path)].slice(0, 8);
     localStorage.aquaRecent = JSON.stringify(recent);
     $('recent').innerHTML = recent.map(r => `<button data-open="${esc(r)}" title="${esc(r)}">${esc(r.split('/').pop())}</button>`).join('');
-    history.replaceState(null, '', '?t=' + encodeURIComponent(T) + '&p=' + encodeURIComponent(P.path));
+    history.replaceState(null, '', '?p=' + encodeURIComponent(P.path));
     render(); runs(); chats(); mapState();
     if (!started && !P.state) tab('overview');  // what to do with a folder AQUA does not know yet
     started = true;

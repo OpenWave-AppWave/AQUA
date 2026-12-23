@@ -82,6 +82,7 @@ function sideChanges() {
   if (!W.files.length) return `<p class="muted">Nothing changed yet${W.item ? ' in this feature' : ''}.</p>`;
   const title = n => (M.docs.find(d => d.name === n) || {title: n}).title, out = W.files.filter(f => f.outside);
   return (out.length ? `<div class="notice"><b>Outside this feature's scope</b><br>${out.length} changed file${out.length > 1 ? 's belong' : ' belongs'} to another process. Look at ${out.length > 1 ? 'them' : 'it'} before you go on.</div>` : '')
+    + (W.hidden ? `<p class="muted">${W.untracked} files are not tracked by git; ${W.hidden} of them are not listed. Ignore what does not belong to the project.</p>` : '')
     + [...W.files].sort((a, b) => b.outside - a.outside).map(f => `<details class="file" data-file="${esc(f.path)}"><summary>
       <span class="name">${esc(f.path)}</span>${f.status === 'A' ? '<span class="badge">new</span>' : f.status === 'D' ? '<span class="badge bad">deleted</span>' : ''}${count(f.added, f.removed)}
       ${f.flows.map(n => `<span class="badge ${f.outside ? 'warn' : ''}">${esc(title(n))}</span>`).join('')}${f.unmapped ? '<span class="badge warn">on no flow</span>' : ''}</summary>

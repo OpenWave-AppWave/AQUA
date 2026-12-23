@@ -1,0 +1,55 @@
+---
+title: Dashboard
+seoTitle: "Dashboard AQUA: lokalna strona dla Claude Code, mapy produktu i specyfikacji"
+description: Opcjonalna strona na twoim komputerze z czatem z Claude Code, mapą produktu, specyfikacjami, stackiem, etapami i agentami. Jak ją uruchomić i czego dotyka.
+icon: LayoutDashboard
+---
+
+Dashboard to strona w przeglądarce dla projektu, nad którym pracuje AQUA. Działa na twoim komputerze, nasłuchuje tylko na `127.0.0.1` i jest opcjonalny: wszystko działa też w terminalu.
+
+## Uruchomienie
+
+```text
+/aqua-dashboard
+```
+
+Przeglądarka otwiera się sama. Żeby otwierać dashboard z dowolnego terminala, uruchom raz `/aqua-dashboard install` w Claude Code, a potem:
+
+```bash
+aqua .
+```
+
+Polecenie `aqua` działa dalej po aktualizacji wtyczki, a `aqua --uninstall` je usuwa. Na Windowsie nie jest dostępne.
+
+## Co na nim jest
+
+| Zakładka | Co tam robisz |
+|---|---|
+| Work | Rozmawiasz z Claude Code. Obok: kroki funkcji, to, co czeka na twoją zgodę, jej specyfikacja, każdy zmieniony plik z diffem i pracujący subagenci |
+| Map | Oglądasz [mapę produktu](/pl/docs/concepts/map), porównujesz stan przed i po, prosisz o zmianę i zatwierdzasz projekt |
+| Overview | Projekt, stack, etapy, kolejka funkcji i decyzje |
+| Specs | Specyfikacje Spec Kit w czytelnej postaci |
+| Agents | Oglądasz, edytujesz, dodajesz i usuwasz agentów projektu i zlecasz im zadania |
+
+Przycisk terminala (Ctrl+`) otwiera twój własny shell w projekcie, na macOS i Linuksie.
+
+## Uruchomienia ze strony
+
+Uruchomienie to `claude -p` w projekcie, z trybem uprawnień, który wybierzesz. Domyślny jest `acceptEdits`. Tryb `auto` wykonuje polecenia bez pytania i nadal zostawia ci decyzje, o które pyta AQUA. Żaden tryb nie wyłącza kontroli. Prośby o uprawnienia i pytania AQUA pojawiają się z przyciskami.
+
+W takim uruchomieniu Claude Code nie pyta, czy ufasz folderowi, więc startuje ono tylko w folderze, któremu ufasz już w Claude Code. W innym folderze strona mówi, co zrobić.
+
+## Kto ma dostęp
+
+Przeglądarka loguje się jednorazowym kodem z pliku, który może odczytać tylko twój użytkownik, i zapamiętuje ciasteczko. Sam adres nikogo nie loguje. Wtyczka blokuje też proste polecenia, którymi agent mógłby zatwierdzić projekt albo pisać w terminalu. Chroni to przed agentem, który zbacza z drogi, a nie przed kimś, kto chce to obejść.
+
+Terminal to twój shell, bez ograniczeń poza tymi, które ma twoje konto. Nie udostępniaj zalogowanej przeglądarki.
+
+## Co zapisuje i pobiera
+
+- w projekcie: plik agenta albo plik mapy, który edytujesz;
+- w `.git/aqua/`: twoje zatwierdzenie projektu;
+- w `~/.cache/aqua/`: plik logowania (do użycia albo przez pięć minut), załączone pliki (usuwane po 30 dniach, przy kolejnym załączeniu) i bibliotekę do diagramów, gdy poprosisz o jej pobranie;
+- po `install`: polecenie `aqua`.
+
+Biblioteki terminala i diagramów pochodzą z jsDelivr w przypiętych wersjach. Więcej w [Bezpieczeństwie](/pl/docs/concepts/security).

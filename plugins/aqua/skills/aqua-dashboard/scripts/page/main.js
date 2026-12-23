@@ -52,12 +52,19 @@ document.addEventListener('click', async e => {
   else if (d.agentRun) { tab('claude'); newRun(); $('agent').value = d.agentRun; $('prompt').focus(); }
   else if (d.agentEdit != null || d.agentNew != null) {
     const a = P.agents.find(x => x.name === d.agentEdit);
-    $('editor').hidden = false; $('agentName').value = a ? a.name : ''; $('agentName').disabled = !!a;
+    $('editor').hidden = false; $('editor').dataset.path = P.path; $('agentName').value = a ? a.name : ''; $('agentName').disabled = !!a;
     $('agentText').value = a ? a.text : '---\nname: new-agent\ndescription: What it does and when to use it.\ntools: Read, Grep, Glob\n---\n\nYou are …\n';
     $('editor').scrollIntoView({behavior: 'smooth'});
   }
-  else if (d.agentDel) { if (confirm('Delete agent ' + d.agentDel + '?')) { await api('/api/agent', {path: P.path, name: d.agentDel, text: ''}); load(P.path); } }
-  else if (b.id === 'agentSave') { try { await api('/api/agent', {path: P.path, name: $('agentName').value.trim(), text: $('agentText').value}); load(P.path); } catch (err) { alert(err.message); } }
+  else if (d.agentDel) {
+    if (!confirm('Delete agent ' + d.agentDel + '?')) return;
+    try {
+      await api('/api/agent', {path: P.path, name: d.agentDel, delete: true});
+      if ($('agentName').value === d.agentDel) $('editor').hidden = true;
+      load(P.path);
+    } catch (err) { alert(err.message); }
+  }
+  else if (b.id === 'agentSave') { try { await api('/api/agent', {path: P.path, name: $('agentName').value.trim(), text: $('agentText').value}); $('editor').hidden = true; load(P.path); } catch (err) { alert(err.message); } }
   else if (b.id === 'agentCancel') $('editor').hidden = true;
 });
 document.addEventListener('click', e => {

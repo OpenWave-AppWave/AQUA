@@ -1,5 +1,5 @@
 // Shared by every part of the page: the server's API, Markdown, diagrams.
-const T = new URLSearchParams(location.search).get('t') || '';
+const signed = () => ({'X-Aqua-Key': localStorage.aquaKey || ''});  // beside the cookie
 const FOLDER = '<svg class="i" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>';
 const theme = t => {
   document.documentElement.dataset.theme = t; localStorage.aquaTheme = t;
@@ -11,8 +11,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 let P = null, current = null, source = null;
 
 async function api(path, body) {
-  const r = await fetch(path + (path.includes('?') ? '&' : '?') + 't=' + encodeURIComponent(T),
-    body ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)} : {});
+  const r = await fetch(path, body ? {method: 'POST', headers: {'Content-Type': 'application/json', ...signed()}, body: JSON.stringify(body)}
+    : {headers: signed()});
   const data = await r.json();
   // The page is read from the disk, so after an update it can be newer than the server that still runs.
   if (r.status === 404 && data.error === 'not found') throw new Error('AQUA was updated while the dashboard was running. Stop it (Ctrl+C) and start it again: aqua .');
@@ -58,7 +58,7 @@ function md(src) {
 const drawings = new Map();
 async function drawDiagrams() {
   if (!window.mermaid) {
-    if (document.readyState === 'complete') document.querySelectorAll('.mmd:not([data-done])').forEach(el => { el.dataset.done = '1'; el.innerHTML = `<p class="muted">The diagram library could not be loaded.</p><pre><code>${esc(el.dataset.src)}</code></pre>`; });
+    if (document.readyState === 'complete') document.querySelectorAll('.mmd:not([data-done])').forEach(el => { el.dataset.done = '1'; el.innerHTML = `<p class="muted">Diagrams are drawn by the Mermaid library, which this computer does not have yet.</p><p><button class="sm" data-mermaid>Download Mermaid (from cdn.jsdelivr.net)</button></p><pre><code>${esc(el.dataset.src)}</code></pre>`; });
     return;
   }
   const dark = document.documentElement.dataset.theme === 'dark';
@@ -75,6 +75,20 @@ async function drawDiagrams() {
     } catch (e) { el.innerHTML = `<p class="err">This diagram cannot be drawn: ${esc(String(e && e.message || e).split('\n')[0])}</p><pre><code>${esc(src)}</code></pre>`; }
   }
 }
+// The user asks for the library: the server downloads it, then the page loads it.
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-mermaid]');
+  if (!b) return;
+  b.disabled = true; b.textContent = 'Downloading…';
+  const failed = () => { b.disabled = false; b.textContent = 'Could not download. Try again'; };
+  try {
+    await api('/api/mermaid', {});
+    const tag = document.createElement('script');
+    Object.assign(tag, {integrity: document.querySelector('script[src="/mermaid.js"]').integrity, crossOrigin: 'anonymous', src: '/mermaid.js', onerror: failed,
+      onload: () => document.querySelectorAll('.mmd[data-done]').forEach(el => delete el.dataset.done)});
+    document.head.append(tag);
+  } catch { failed(); }
+});
 new MutationObserver(drawDiagrams).observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ['data-done']});
 addEventListener('load', drawDiagrams);
 

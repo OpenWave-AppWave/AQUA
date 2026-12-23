@@ -11,8 +11,16 @@ argument-hint: "<feature description> | queue <feature; feature; ...> | next"
 allowed-tools:
   - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/aqua-state.py" *)
   - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/structure-check.py" *)
-  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/architecture.py" *)
-  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/map.py" *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/architecture.py" open *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/architecture.py" view *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/architecture.py" status *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/map.py" list *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/map.py" check *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/map.py" find *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/map.py" impact *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/map.py" settle *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/map.py" open *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/map.py" view *)
   - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/security-check.py" *)
   - Bash("${CLAUDE_SKILL_DIR}/../aqua-figma/scripts/figma.py" *)
 ---
@@ -223,9 +231,13 @@ Run the full Spec Kit flow. Do not skip the gates on a large feature.
 1. With a product map, write what this feature changes into its flows first:
    a new one as `planned`, a live one as `changing`, with its id in
    `feature:`. A flow the user already designed for it stays as it is and
-   its process, screens, data and rules go into the spec. When a flow
-   changed here and the user writes code and has the architecture review
-   on, `map.py open` it for their approval.
+   its process, screens, data and rules go into the spec. A design waits
+   for the user's approval when all three hold: the item is large, the user
+   writes code (`local.technical` is not `false`), and they want the review
+   (`local.architectureReview` is `always`, or they say yes when asked; never
+   with `never`). Then `map.py open` each flow this feature changes. The
+   plugin's hook holds back the item's code until the user approves or drops
+   it. Nothing else waits.
    Then `speckit-specify` with the feature description and the answers from 3.2.
    Describe what and why, not how.
 2. Add the feature's security requirements to the spec: from the research on

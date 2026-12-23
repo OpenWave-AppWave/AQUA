@@ -22,7 +22,7 @@ GOOD = ["flowchart TD\n  a[Hi] --> b{Still free?}\n  b -- yes --> c[(Database)]\
         "sequenceDiagram\n  A->>B: hello"]
 BAD = [("flowchart TD\n  a --> b\n  b[Client (web)] --> c", 3), ("flowchart TD\n  a[GET /x/{id}] --> b", 2),
        ("flowchart TD\n  a -->|x (y)| b", 2), ("flowchart TD\n  a[say \"hi\"] --> b", 2),
-       ("flowchart TD\n  a --> end", 2), ("flowchart TD\n  a[/api/x] --> b", 2), ("flowchrt TD\n  a --> b", 1)]
+       ("flowchart TD\n  a --> end", 2), ("flowchart TD\n  a[/api/x] --> b", 2)]
 
 
 def md(*blocks):
@@ -41,15 +41,21 @@ class DiagramCheck(unittest.TestCase):
     def test_simple_rules(self):
         with mock.patch.dict(os.environ, {"AQUA_MERMAID": "off"}):
             self.rules_agree()
-            self.assertIn("simple rules", dc.check({"x.md": md(GOOD[0])})[1])
+            self.assertIn("partial check", dc.check({"x.md": md(GOOD[0])})[1])
+
+    def test_the_fallback_passes_types_it_does_not_know(self):
+        with mock.patch.dict(os.environ, {"AQUA_MERMAID": "off"}):
+            for head in ("journey\n  title J", "gantt\n  title G", "mindmap\n  root", "pie\n  \"a\": 1", "timeline\n  2026 : x"):
+                found, note = dc.check({"x.md": md(head)})
+                self.assertEqual(found, [], head)
+                self.assertIn("partial check", note)
 
     def test_mermaid_itself(self):
         patch = mock.patch.dict(os.environ, {"AQUA_MERMAID": ""})
         patch.start()
         self.addCleanup(patch.stop)
-        path, why = dc.library()
-        if path is None:
-            self.skipTest(why)
+        if not dc.shutil.which("node") or not dc.fetch():  # the developer's run of the tests is the yes
+            self.skipTest("no Node, or the library could not be downloaded")
         self.rules_agree()
         self.assertIsNone(dc.check({"x.md": md(GOOD[0])})[1])
 
@@ -58,6 +64,29 @@ class DiagramCheck(unittest.TestCase):
             self.assertEqual(dc.check({"x.md": "no diagram\n```js\na[(\n```\n"}), ([], None))
             self.assertIn("never closed", dc.check({"x.md": "```mermaid\nflowchart TD\n"})[0][0][2])
             self.assertIn("empty", dc.check({"x.md": md("")})[0][0][2])
+
+    def test_a_check_never_downloads(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.dict(os.environ, {"XDG_CACHE_HOME": tmp, "AQUA_MERMAID": ""}), \
+                mock.patch.object(dc.shutil, "which", return_value="/bin/x"), \
+                mock.patch.object(dc.subprocess, "run", side_effect=AssertionError("network")), \
+                mock.patch("urllib.request.urlopen", side_effect=AssertionError("network")):
+            self.assertIsNone(dc.cached())
+            found, note = dc.check({"x.md": md(GOOD[0])})
+            self.assertEqual(found, [])
+            self.assertIn("diagram-check.py fetch", note)
+            self.assertEqual(os.listdir(tmp), [])
+
+    def test_fetch_keeps_only_the_pinned_file(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.dict(os.environ, {"XDG_CACHE_HOME": tmp}), \
+                mock.patch.object(dc.shutil, "which", return_value="/bin/x"), \
+                mock.patch.object(dc.subprocess, "run", return_value=mock.Mock(stdout=b"library")):
+            self.assertIsNone(dc.fetch())
+            self.assertIsNone(dc.cached())
+            with mock.patch.object(dc, "genuine", lambda data: data == b"library"):
+                self.assertEqual(dc.fetch(), dc.cache_path())
+                self.assertEqual(dc.cached(), dc.cache_path())
 
     def test_a_library_with_another_hash_is_never_run(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -68,7 +97,8 @@ class DiagramCheck(unittest.TestCase):
             with mock.patch.dict(os.environ, {"XDG_CACHE_HOME": tmp, "AQUA_MERMAID": ""}), \
                     mock.patch.object(dc.shutil, "which", return_value="/bin/x"), \
                     mock.patch.object(dc.subprocess, "run", return_value=answer):
-                self.assertEqual(dc.library(), (None, "the downloaded library does not match its hash"))
+                self.assertIsNone(dc.cached())
+                self.assertEqual(dc.download(), (None, "the downloaded library does not match its hash"))
 
     def test_command_line(self):
         with tempfile.TemporaryDirectory() as tmp:

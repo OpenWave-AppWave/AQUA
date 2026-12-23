@@ -176,9 +176,10 @@ przygotowuje projekt i buduje.
 
 Zanim zobaczysz diagram, AQUA sprawdza jego składnię w Mermaid. Błąd jest
 najpierw poprawiany, a projektu z popsutym diagramem nie da się zatwierdzić.
+Zanim pobierze bibliotekę Mermaid, raz pyta o zgodę.
 
-Jeśli programujesz, nowy projekt czeka na Twoją zgodę, której agent nie może
-dać za Ciebie, a razem z nim czeka kod jego funkcji. Jeśli nie programujesz,
+Jeśli programujesz i chcesz przeglądać projekty, nowy projekt i kod jego funkcji czekają na Twoją zgodę.
+Wtyczka blokuje agentowi udzielenie jej za Ciebie. Jeśli nie programujesz,
 AQUA pyta tylko o proces, ekrany i zasady. Więcej:
 [Mapa produktu](https://aqua.appwave.dev/pl/docs/concepts/map).
 

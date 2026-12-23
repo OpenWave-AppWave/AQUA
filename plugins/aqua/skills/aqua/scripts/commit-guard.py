@@ -25,10 +25,10 @@ its root) and blocks:
   in the queue item, set by `aqua-state.py step`. Spec files, `.aqua/`,
   `.specify/`, Spec Kit's skills, CLAUDE.md and AGENTS.md stay writable. When
   an architecture review is open for the feature (architecture.py), the same
-  edits and commits wait until the user approved architecture.md as it is now;
+  edits and commits wait until the user approved architecture.md as it is now.
   The same holds for designs of the product map opened for it (map.py);
 - the agent approving or dropping an architecture review or a design of the
-  product map: only the user does;
+  product map, or turning `technical` off while one waits: only the user does;
 - in a project with a product map, the commit that moves a change to
   features.history before `map.py settle` found the map in step with it.
 
@@ -79,7 +79,13 @@ LIMITED_AGENTS = ("security-reviewer", "test-runner")
 EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
 # Writable before the plan is shown: AQUA's own files, the spec, and what Spec Kit writes.
 OPEN_PATHS = (".aqua/", ".specify/", "specs/", "docs/architecture/", ".claude/skills/speckit-", "CLAUDE.md", "AGENTS.md")
-WEB_CLIENTS = ("curl", "wget", "http", "https", "xh", "nc", "python", "python3", "uv", "node", "deno", "bun", "ruby", "perl")
+# What the agent may not do about approvals: see forbidden().
+APPROVAL_HINT = re.compile(r"approve|drop|term/|technical|architecture|mapApprovals")
+HTTP_CLIENTS = ("curl", "wget", "http", "https", "xh", "nc")
+INTERPRETERS = ("python", "python3", "uv", "node", "deno", "bun", "ruby", "perl")
+DASHBOARD = re.compile(r"(?:https?://|(?<![\w.]))(?:(?:127\.0\.0\.1|localhost|0\.0\.0\.0|\[::1\])(?::[^/\s'\"]*)?|:\d+)"
+                       r"/api/(?:(?:map|architecture)/approve|term/(?:open|input))")
+ASSIGN = re.compile(r"(?:^|[\s;&|('\"])([A-Za-z_]\w*)=(\"[^\"]*\"|'[^']*'|[^\s;&|()'\"]*)")
 SHELLS = ("bash", "sh", "zsh", "dash")
 WRAPPERS = ("env", "command", "sudo", "time", "nohup", "exec", "builtin", "nice", "ionice", "timeout",
             "!", "{", "do", "then", "else")
@@ -511,7 +517,10 @@ def gate_findings(root):
     steps = item.get("steps") if isinstance(item.get("steps"), dict) else {}
     tracker = (state.get("tracker") or {}).get("type") not in (None, "", "none")
     missing = [s for s in ("planShown", "tasksSynced") if (s != "tasksSynced" or tracker) and not step_done(steps.get(s))]
-    waiting = architecture_findings(root, item.get("id"))
+    try:
+        waiting = architecture_findings(root, item.get("id"))
+    except Exception:  # the newer check must not take the plan gate with it
+        waiting = []
     if not missing:
         return waiting
     command = "python3 {} step {} <name>".format(os.path.join(HERE, "aqua-state.py"), item.get("id"))
@@ -521,19 +530,58 @@ def gate_findings(root):
                 item.get("id"), " and ".join(missing), " and sync the tasks to the tracker" if tracker else "", command)]
 
 
+def local_store(root):
+    """The clone's local store, read without loading aqua-state.py: this runs
+    on every edit of a large feature, most of them with no review to look at."""
+    common = os.path.join(root, ".git")
+    try:
+        if os.path.isfile(common):  # a worktree or a submodule
+            with open(common, encoding="utf-8") as f:
+                common = os.path.join(root, f.read().split(":", 1)[1].strip())
+            if os.path.isfile(os.path.join(common, "commondir")):
+                with open(os.path.join(common, "commondir"), encoding="utf-8") as f:
+                    common = os.path.join(common, f.read().strip())
+        with open(os.path.join(common, "aqua", "local.json"), encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError, IndexError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def entries(local, key):
+    value = local.get(key)
+    return value if isinstance(value, dict) else {}
+
+
+def waiting_designs(root, local, item_id):
+    """Names of the product map's designs that hold back item_id, or every
+    item when item_id is None."""
+    if not entries(local, "mapApprovals") or local.get("technical") is False:
+        return []
+    product = load("aqua_map", os.path.join(HERE, "map.py"))
+    if item_id is not None:
+        return [n for n, _ in product.waiting(root, local, item_id)]
+    found, items = product.docs(root), local["mapApprovals"]
+    return [n for n in items if n not in found or product.approval(root, items, found[n]) in ("open", "changed")]
+
+
 def architecture_findings(root, item_id):
     """Why an open architecture review, or a design of the product map, still
     holds the feature's code back. Empty when nothing waits for approval."""
-    state_mod = load("aqua_state", os.path.join(HERE, "aqua-state.py"))
-    arch = load("aqua_architecture", os.path.join(HERE, "architecture.py"))
-    local = state_mod.load_local(root)[1]
+    local = local_store(root)
     out = []
-    if isinstance(local.get("mapApprovals"), dict):
-        names = [n for n, _ in load("aqua_map", os.path.join(HERE, "map.py")).waiting(root, local, str(item_id))]
-        if names:
-            out.append("the user has not approved the current design of {}: show it to them, and they run `! python3 {} "
-                       "approve {}` themselves. `drop` in place of `approve` goes on without it.".format(
-                           ", ".join(names), shlex.quote(os.path.join(HERE, "map.py")), " ".join(names)))
+    names = waiting_designs(root, local, str(item_id))
+    if names:
+        script = shlex.quote(os.path.join(HERE, "map.py"))
+        gone = [n for n in names if n not in load("aqua_map", os.path.join(HERE, "map.py")).docs(root)]
+        out.append("the user has not approved the current design of {}: show it to them, and they run `! python3 {} "
+                   "approve {}` themselves. `drop` in place of `approve` goes on without it.{}".format(
+                       ", ".join(names), script, " ".join(names),
+                       " The file of {} is gone, so the user drops it: `! python3 {} drop {}`.".format(
+                           ", ".join(gone), script, " ".join(gone)) if gone else ""))
+    if str(item_id) not in entries(local, "architecture"):
+        return out
+    arch = load("aqua_architecture", os.path.join(HERE, "architecture.py"))
     status = arch.status_of(root, local, str(item_id))
     if status not in ("open", "changed"):
         return out
@@ -543,27 +591,140 @@ def architecture_findings(root, item_id):
                 shlex.quote(os.path.join(HERE, "architecture.py")), item_id)]
 
 
-def approves_architecture(command):
-    """Whether a shell line approves or drops an architecture review or a
-    design of the product map, or writes the approval into the local store by hand."""
+# ---- approving is the user's -------------------------------------------
+
+def expand(text, values):
+    """text with the variables the same shell line set."""
+    return re.sub(r"\$(?:\{(\w+)\}|(\w+))", lambda m: values.get(m.group(1) or m.group(2), m.group(0)), text)
+
+
+def shell_values(command):
+    """The variables a shell line sets."""
+    values = {}
+    for name, value in ASSIGN.findall(command):
+        values[name] = expand(value.strip("\"'"), values)
+    return values
+
+
+def expanded_invocations(command, cwd):
+    """(program, words from the program on, folder it runs in) for each command
+    of a line, variables filled in and `cd` followed."""
+    values = shell_values(command)
+    folder = cwd
     for prog, words, i in invocations(command):
+        out = []
+        for w in words[i:]:
+            out += expand(w, values).split() if w.startswith("$") else [expand(w, values)]
+        if not out:
+            continue
+        prog = os.path.basename(out[0])
+        if prog == "cd" and len(out) > 1:
+            folder = os.path.join(folder, os.path.expanduser(out[1]))
+        yield prog, out, folder
+
+
+def plugin_script(word, folder):
+    """The name of the AQUA script a word points to, here or in another
+    installed release, else None. A project's own map.py is not one."""
+    name = os.path.basename(word)
+    if name not in ("architecture.py", "map.py", "aqua-state.py"):
+        return None
+    path = os.path.normpath(os.path.join(folder, os.path.expanduser(word)))
+    if path.replace(os.sep, "/").endswith("aqua/scripts/" + name) \
+            or os.path.realpath(path) == os.path.realpath(os.path.join(HERE, name)):
+        return name
+    return None
+
+
+def approval_calls(command, cwd):
+    """What a shell line does about approvals: "approve" when it approves or
+    drops a design, writes the approval into the local store by hand or sends
+    it to the dashboard; "technical" when it turns `technical` off."""
+    found = set()
+    values = shell_values(command)
+    for prog, words, folder in expanded_invocations(command, cwd):
         # The dashboard's Approve buttons are the user's too, and so is its terminal.
-        if re.search(r"api/(map|architecture)/approve|api/term/", command) and prog in WEB_CLIENTS:
-            return True
-        for k in range(i, len(words)):
-            name = os.path.basename(words[k])
-            if name not in ("architecture.py", "map.py", "aqua-state.py"):
+        if prog in HTTP_CLIENTS and DASHBOARD.search(" ".join(words)):
+            found.add("approve")
+        if prog in INTERPRETERS and DASHBOARD.search(expand(command, values)):
+            found.add("approve")
+        for k, word in enumerate(words):
+            name = plugin_script(word, folder)
+            if not name:
                 continue
             rest = words[k + 1:]
             if rest[:1] == ["--root"]:
                 rest = rest[2:]
             if name != "aqua-state.py" and rest[:1] and rest[0] in ("approve", "drop"):
-                return True
-            if name == "aqua-state.py" and len(rest) > 2 and rest[0] == "local" and rest[1] != "get" \
-                    and rest[2].split(".")[0] in ("architecture", "mapApprovals"):
-                return True
+                found.add("approve")
+            if name == "aqua-state.py" and len(rest) > 2 and rest[0] == "local" and rest[1] != "get":
+                if rest[2].split(".")[0] in ("architecture", "mapApprovals"):
+                    found.add("approve")
+                if rest[1:3] == ["set", "technical"] and rest[3:4] != ["true"]:
+                    found.add("technical")
             break
-    return False
+    return found
+
+
+def approval_project(command, cwd):
+    """The AQUA project a line is about: where it runs, where it `cd`s to, or
+    the one it names with --root."""
+    folders = [command_dir(command, cwd), cwd]
+    for _, words, folder in expanded_invocations(command, cwd):
+        folders.append(folder)
+        if "--root" in words[:-1]:
+            folders.append(os.path.join(folder, os.path.expanduser(words[words.index("--root") + 1])))
+    for d in dict.fromkeys(folders):
+        root = aqua_root(d) if os.path.isdir(d) else None
+        if root:
+            return root
+    return None
+
+
+def forbidden(command, cwd):
+    """Why the agent may not run this line, in an AQUA project. Empty when it
+    may."""
+    calls = approval_calls(command, cwd)
+    root = approval_project(command, cwd) if calls else None
+    if root is None:
+        return []
+    if "approve" in calls:
+        return ["only the user approves or drops a design. Show them the design and give them the command to run "
+                "themselves (in Claude Code, start it with !)."]
+    local = local_store(root)
+    arch = load("aqua_architecture", os.path.join(HERE, "architecture.py")) if entries(local, "architecture") else None
+    if waiting_designs(root, local, None) or any(arch.status_of(root, local, i) in ("open", "changed")
+                                                 for i in entries(local, "architecture")):
+        return ["a design waits for the user's approval, and `technical` set to false would lift that. If the user "
+                "does not write code, they run this command or `drop` the design themselves (in Claude Code, start "
+                "it with !)."]
+    return []
+
+
+def history_ids(state_text):
+    try:
+        return {str(e.get("id")) for e in json.loads(state_text)["features"]["history"] if isinstance(e, dict)}
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+def closed_before(root):
+    """Ids already in features.history of HEAD, or of what a merge or a
+    cherry-pick brings in: those changes closed elsewhere. None without HEAD."""
+    head = git(root, "show", "HEAD:.aqua/state.json")
+    known = history_ids(head or "")
+    if known is None:
+        return None
+    for ref in ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REBASE_HEAD"):
+        path = (git(root, "rev-parse", "--git-path", ref) or "").strip()
+        try:
+            with open(os.path.join(root, path), encoding="utf-8") as f:
+                others = f.read().split()
+        except OSError:
+            continue
+        for sha in others:
+            known |= history_ids(git(root, "show", sha + ":.aqua/state.json") or "") or set()
+    return known
 
 
 def map_findings(root):
@@ -574,10 +735,11 @@ def map_findings(root):
     try:
         with open(os.path.join(root, ".aqua", "state.json"), encoding="utf-8") as f:
             now = json.load(f)["features"]["history"]
-        before = (json.loads(git(root, "show", "HEAD:.aqua/state.json") or "").get("features") or {}).get("history") or []
     except (OSError, ValueError, KeyError, TypeError):
         return []
-    known = {str(e.get("id")) for e in before if isinstance(e, dict)}
+    known = closed_before(root)
+    if known is None:
+        return []
     out = []
     for entry in now:
         if not isinstance(entry, dict) or str(entry.get("id")) in known:
@@ -588,8 +750,11 @@ def map_findings(root):
             out.append("{} closes without the product map settled: before it leaves the queue, run `python3 {} settle {}` "
                        "and keep the item's `map` in its history entry".format(item_id, script, item_id))
             continue
-        out += ["{}: {}".format(item_id, t)
-                for t in load("aqua_map", os.path.join(HERE, "map.py")).unsettled(root, record, item_id)]
+        try:
+            out += ["{}: {}".format(item_id, t)
+                    for t in load("aqua_map", os.path.join(HERE, "map.py")).unsettled(root, record, item_id)]
+        except Exception:  # a record that cannot be read blocks nothing, and hides nothing
+            continue
     return out
 
 
@@ -645,10 +810,13 @@ def hook(data):
     agent = str(data.get("agent_type") or "")
     if not command:
         return 0
-    if re.search(r"architecture|map\.py|mapApprovals|api/map/approve|api/term/", command) and approves_architecture(command):
-        return block(["only the user approves or drops a design. Show them the design and give them "
-                      "the command to run themselves (in Claude Code, start it with !)."],
-                     "AQUA blocked this command:")
+    if APPROVAL_HINT.search(command):
+        try:
+            refused = forbidden(command, cwd)
+        except Exception:  # the checks below still run
+            refused = []
+        if refused:
+            return block(refused, "AQUA blocked this command:")
     reasons = []
     is_commit = bool(git_commits(command))
     calls = scanner_calls(command)
@@ -669,7 +837,10 @@ def hook(data):
         if any(not n.startswith(OPEN_PATHS) for n in taken):
             gate = gate_findings(root)
         if ".aqua/state.json" in taken:
-            gate = gate + map_findings(root)
+            try:
+                gate = gate + map_findings(root)
+            except Exception:  # the plan gate above stands
+                pass
     code = block(reasons, "AQUA blocked this command:",
                  "Fix it without printing any value: unstage the file, move the value to an "
                  "ignored env file or AQUA's local store, or rewrite the text. " + OVERRIDE)

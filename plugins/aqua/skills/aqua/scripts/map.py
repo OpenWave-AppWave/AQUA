@@ -20,16 +20,18 @@ For the agent:
                     through settle.
   unbuilt           Planned and changing flows that no item in the queue builds.
   open ID NAME...   Ask for the user's approval of these files before the
-                    code of queue item ID. NAME is a flow or "system".
+                    code of the large feature ID in the queue. NAME is a flow
+                    or "system".
   view [NAME...] [--base REV]
                     Write a page with the diagrams to git's folder and print
                     its path. With --base, before and after side by side. Names
                     every diagram that cannot be drawn, and then exits 1.
 
-For the user only (in Claude Code, start the command with !; the guard
-refuses it when the agent runs it):
+For the user only (in Claude Code, start the command with !; the plugin's
+hook blocks the agent from approving):
   approve NAME...   Approve the design as it is now.
-  drop NAME...      Go on without approval.
+  drop NAME...      Go on without approval. Also for a design whose file is
+                    gone.
 
 An approval covers the design: everything but the front matter and the Code
 section, which change as the design gets built, and a rule going from
@@ -470,7 +472,8 @@ def waiting(root, local, item_id):
 
 
 def cmd_open(root, item_id, names):
-    queue_item(root, item_id)
+    if str(queue_item(root, item_id)[2].get("size")).lower() != "large":
+        raise Problem("{} is not a large feature; a design of a small change does not wait for approval".format(item_id))
     chosen = pick(docs(root), names)
     path, local = aqua.load_local(root)
     if local.get("technical") is False:
@@ -487,20 +490,30 @@ def cmd_open(root, item_id, names):
 
 
 def cmd_decide(root, word, names):
-    chosen, files = pick(docs(root), names), tracked(root)
+    found = docs(root)
     path, local = aqua.load_local(root)
     items = local.setdefault(KEY, {})
+    if word == "drop":  # a renamed or deleted design can still be dropped
+        pick(dict(found, **items), names)
+        for name in names:
+            items.pop(name, None)
+            print("dropped: {}".format(name))
+        aqua.save_local(root, path, local)
+        return
+    chosen, files = pick(found, names), tracked(root)
+    notes = set()
     for doc in chosen:
-        if word == "drop":
-            items.pop(doc.name, None)
-            print("dropped: {}".format(doc.name))
-            continue
-        bad = problems(root, doc, files) + broken_diagrams([doc], quiet=True)
+        broken, note = diagram.check({doc.rel: doc.text})
+        bad = problems(root, doc, files) + ["{}:{}: the diagram cannot be drawn: {}".format(*x) for x in broken]
         if bad:
             raise Problem("{} is not ready to approve: {}".format(doc.rel, "; ".join(bad[:5])))
+        if note:
+            notes.add(note)
         items.setdefault(doc.name, {}).update(approved=doc.digest(), date=datetime.date.today().isoformat())
         print("approved: {}. A later change to the design needs a new approval.".format(doc.name))
-    left = [n for n in unbuilt(root) if n in names] if word == "approve" else []
+    for note in sorted(notes):
+        print("note: " + note)
+    left = [n for n in unbuilt(root) if n in names]
     if left:
         print("next: no feature in the queue builds {} yet. Propose how to split them into features, and queue them "
               "after the user's yes (aqua-map, Design, step 6).".format(", ".join(left)))

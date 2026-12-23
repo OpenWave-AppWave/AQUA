@@ -173,10 +173,11 @@ the project up and builds.
    gives way.
 
 AQUA parses every diagram with Mermaid before you see it, so a syntax error is
-fixed first and a design with a broken diagram cannot be approved.
+fixed first and a design with a broken diagram cannot be approved. It asks once
+before it downloads the Mermaid library.
 
-If you write code, a new design waits for your approval, which the agent cannot
-give for you, and so does the code of its features. If you don't, AQUA asks you
+If you write code and want to review designs, a new design waits for your approval, which the plugin blocks
+the agent from giving, and so does the code of its features. If you don't, AQUA asks you
 only about the process, the screens and the rules. More in
 [Product map](https://aqua.appwave.dev/docs/concepts/map).
 

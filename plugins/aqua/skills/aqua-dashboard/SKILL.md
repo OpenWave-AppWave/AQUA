@@ -11,7 +11,8 @@ description: >
   preview of the map, specs or stack, or to control agents from a browser.
 argument-hint: "[project folder] [--port N] | install"
 allowed-tools:
-  - Bash("${CLAUDE_SKILL_DIR}/scripts/dashboard.py" *)
+  - Bash("${CLAUDE_SKILL_DIR}/scripts/dashboard.py")
+  - Bash("${CLAUDE_SKILL_DIR}/scripts/dashboard.py" .)
 ---
 
 # AQUA dashboard
@@ -22,11 +23,15 @@ Optional. AQUA works fully without it.
    `run_in_background`), with the project folder, default the current one:
    `"${CLAUDE_SKILL_DIR}/scripts/dashboard.py" [folder] [--port N]`
    (without python3: `uv run --no-project python ...`). It opens the browser
-   itself; add `--no-open` when the user only wants the link.
-2. Read its first output line, `AQUA dashboard: <url>`, and give the user
-   that URL. The URL carries a token, and every call without it is refused.
-   Never write it to a file, a commit or a tracker. Without
-   `--port` it takes the first free one from 4317.
+   itself. Never pass `--no-open`: its output would sign you in, so the
+   server refuses it when Claude Code starts it. A user who wants that runs it
+   in their own terminal. Without `--port` it takes the first free one from
+   4317.
+2. Its first output line is `AQUA dashboard: <address>`. Tell the user the
+   browser opened there. The address alone does not sign anyone in: the
+   browser got a one-time code from a file only the user can read, and keeps a
+   cookie. Never open, read or copy that file, and never sign in yourself. If
+   no browser opened, the user starts the dashboard in their own terminal.
 3. Tell the user in two lines what the tabs do. **Work** is the chat with Claude
    Code, and beside it the feature being built: its steps, what waits for the
    user's approval, the flows it is about with the changed steps outlined, its
@@ -35,11 +40,16 @@ Optional. AQUA works fully without it.
    after for a design that changes; the user changes a flow in plain words or
    edits its text. Overview (project, stack, stages, features, decisions), Specs
    and Agents hold the rest. Designs are approved with a button. Never call the
-   server's API yourself: approving is the user's, and the guard refuses it. Runs from the
-   page are `claude -p` in the project, with the permission mode the user
-   picks there (`acceptEdits` by default; `auto` runs commands without asking and
-   still asks the user's decisions), "New session" starts a fresh one, and
-   sending continues the session on screen. "Sessions" lists the
+   server's API yourself: approving, answering and the terminal are the
+   user's. The guard stops only the plainest such commands; it is no sandbox,
+   and the rule holds whether or not it stops one. Runs from the page are
+   `claude -p` in the project, with the permission mode the user picks there
+   (`acceptEdits` by default; `auto` runs commands without asking and still
+   asks the user's decisions; no mode turns the checks off). `claude -p` asks
+   no trust question, so a run starts only in a folder where the user already
+   accepted it in Claude Code; otherwise the page says what to do. "New
+   session" starts a fresh one, and sending continues the session on screen,
+   one turn at a time. "Sessions" lists the
    folder's Claude Code conversations, each once, those started here included (from `~/.claude/projects/`); opening one
    shows it, and the next message continues it. A chat still running elsewhere
    (the terminal, VS Code) is marked live and followed as it grows. "Adapt" (beside Open, or on a folder without
@@ -56,17 +66,31 @@ Optional. AQUA works fully without it.
 4. With the argument `install`, run only
    `"${CLAUDE_SKILL_DIR}/scripts/dashboard.py" --install` and pass on what it
    prints. It makes the command `aqua`, so `aqua .` in a terminal opens the
-   current folder, also after the plugin is updated. When the user asks for
-   the dashboard and `command -v aqua` finds nothing, mention it in one line.
+   current folder, also after the plugin is updated; `aqua --uninstall`
+   removes it. It does not work on Windows. If it prints a line to add to a
+   shell's rc file, give the user that line and never run it. When the user
+   asks for the dashboard and `command -v aqua` finds nothing, mention it in
+   one line.
 5. Stop the server when the user asks, by its task id. Stopping it stops the
    runs it started.
 
 The page follows the project's files by itself, about every two seconds and on
 every tab, whoever changes them; the header says which stage or step the
-project is at, and a dot marks what changed since the user looked. It keeps
-nothing of its own, apart from the list of recent folders in the browser. It writes only
-`.claude/agents/<name>.md` (an agent the user edits, adds or deletes), a
-file of the map the user edits, their approval in the local store and,
-for a new project, creates its folder. The library that draws the diagrams
-comes from this machine's copy, or from jsDelivr at a pinned version. Everything else changes through
-Claude Code runs, under the same rules and hooks as in the terminal.
+project is at, and a dot marks what changed since the user looked.
+
+What the dashboard writes itself:
+
+- in the project: `.claude/agents/<name>.md` (an agent the user edits, adds or
+  deletes), a file of the map the user edits, their approval in AQUA's local
+  store and, for a new project, its folder;
+- in `~/.cache/aqua/`: attached files, the sign-in file until it is used or
+  five minutes pass, and the diagram library once the user asks to download it
+  (from jsDelivr, at a pinned version, checked against its hash);
+- with `--install`, the command `aqua`;
+- in the browser's storage: recent folders, the chosen theme, mode and model,
+  and the page's sign-in key.
+
+The terminal is the user's shell, with no limits beyond their account. The
+terminal's library comes from jsDelivr at a pinned version. Everything else
+changes through Claude Code runs, under the same rules and hooks as in a
+terminal.

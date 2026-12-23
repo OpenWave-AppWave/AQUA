@@ -32,9 +32,12 @@ Then run `/aqua` in your project.
 ## Data and network
 
 AQUA collects nothing. It has no telemetry, no analytics and no server of its
-own. What it keeps stays in your project, in `.aqua/` and `.git/aqua/`, apart from
-one cached copy of the Mermaid library in `~/.cache/aqua/`, and there, for 30
-days, the files you attach to a message in the dashboard.
+own. What it keeps stays in your project, in `.aqua/`, `.git/aqua/` and, with a
+product map, `docs/architecture/`. Outside the project it keeps a cached copy of
+the Mermaid library and the files you attach in the dashboard in
+`~/.cache/aqua/` (attachments are removed after 30 days, when you attach
+another), plus a sign-in file that lasts until it is used or five minutes
+pass, and, only if you run `/aqua-dashboard install`, the `aqua` command.
 
 A stage reaches the network only when you ask for the step that needs it, and
 anything that leaves your machine waits for your yes first. These are all the
@@ -51,9 +54,9 @@ places it can reach:
   file, a log or a commit, and every request is counted in a local file.
 - jsDelivr (`cdn.jsdelivr.net`): the Mermaid library and, for the
   dashboard's terminal, xterm.js, each at a pinned version,
-  loaded by your browser when you open a page with architecture diagrams, and
-  downloaded once to check that diagrams can be drawn. Its hash is checked
-  before every use. The diagrams stay on your machine.
+  loaded by your browser when you open a page with architecture diagrams. To
+  check that diagrams can be drawn, AQUA downloads Mermaid once, only after your
+  yes, and checks its hash before every use. The diagrams stay on your machine.
 - GitHub, through your own `gh`: the dashboard asks for the state of the
   current branch's pull request, once a minute at most while it is open.
 - Jira or Trello: only with `aqua-tracker`, through the MCP server you

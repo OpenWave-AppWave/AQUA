@@ -25,19 +25,19 @@ Mapa mówi, jak jest albo jak ma być po waszych ustaleniach. Specyfikacja [Spec
 /aqua map <notatki od klienta, transkrypcja albo pomysł>
 ```
 
-AQUA wypisuje znalezione procesy, pyta o to, czego brakuje, i rysuje flow. Poprawiasz je zwykłymi słowami. Potem AQUA dzieli je na funkcje i dodaje do kolejki. Jeśli programujesz, zatwierdzasz projekt poleceniem, którego agent nie może uruchomić, a kod tych funkcji na to czeka.
+AQUA wypisuje znalezione procesy, pyta o to, czego brakuje, i rysuje flow. Poprawiasz je zwykłymi słowami. Potem AQUA dzieli je na funkcje i dodaje do kolejki. Jeśli programujesz i chcesz przeglądać projekty, zatwierdzasz każdy z nich, wtyczka blokuje agentowi zrobienie tego za ciebie, a kod tych funkcji na to czeka.
 
 Działa to też w pustym folderze. Projekt zaczyna się wtedy od mapy: ustalasz z klientem procesy, ekrany i dane, a `/aqua next` dobiera do nich technologię, przygotowuje projekt i buduje kolejkę.
 
 ## W dashboardzie
 
-`/aqua-dashboard` otwiera lokalną stronę z zakładką Map. Jest na niej system i lista procesów ze statusem. Przy każdym możesz:
+[`/aqua-dashboard`](/pl/docs/concepts/dashboard) otwiera lokalną stronę z zakładką Map. Jest na niej system i lista procesów ze statusem. Przy każdym możesz:
 
 - kliknąć diagram, żeby go powiększyć,
 - porównać stan przed i po, gdy projekt się zmienił,
 - napisać zwykłymi słowami, co zmienić, i zobaczyć nowy diagram,
 - samodzielnie edytować tekst z podglądem na żywo,
-- zatwierdzić projekt przyciskiem, którego agent nie może użyć za ciebie.
+- zatwierdzić projekt przyciskiem, którego wtyczka nie pozwala użyć agentowi.
 
 W zakładce Work ta sama mapa jest obok czatu z Claude Code. Podczas budowy funkcji zaznacza kroki, których kod się zmienił, pokazuje etapy funkcji, specyfikację i zmiany w kodzie, a gdy zmieniony plik należy do innego procesu, ostrzega o tym.
 
@@ -51,7 +51,7 @@ AQUA rysuje system, wypisuje procesy i pyta, które rozrysować dokładnie. Każ
 
 ## Diagramy, które się rysują
 
-Zanim zobaczysz diagram, skrypt sprawdza go w Mermaid i wskazuje linię z błędem składni, więc AQUA najpierw go poprawia. Projektu z popsutym diagramem nie da się zatwierdzić, a zmiany z takim diagramem nie da się zamknąć. Do sprawdzania potrzebny jest Node. Skrypt raz pobiera bibliotekę Mermaid w ustalonej wersji, a żaden diagram nie opuszcza twojego komputera. Bez Node albo bez sieci typowe błędy łapie kilka prostych reguł, a AQUA mówi, że sprawdzenie nie było pełne.
+Zanim zobaczysz diagram, skrypt sprawdza go w Mermaid i wskazuje linię z błędem składni, więc AQUA najpierw go poprawia. Projektu z popsutym diagramem nie da się zatwierdzić, a zmiany z takim diagramem nie da się zamknąć. Do sprawdzania potrzebny jest Node. Zanim pobierze bibliotekę Mermaid, raz, w ustalonej wersji, pyta o zgodę, a żaden diagram nie opuszcza twojego komputera. Bez Node albo bez sieci typowe błędy łapie kilka prostych reguł, a AQUA mówi, że sprawdzenie nie było pełne.
 
 ## Po każdej zmianie
 

@@ -118,20 +118,31 @@ Most broken diagrams come from labels. In every mermaid block:
 `map.py check <name>` parses each diagram with Mermaid itself and names the
 line. Run it after every edit of a diagram, before you show it or say it is
 done, and fix what it reports. Fix the syntax only: the steps stay as they
-were. When it notes that Mermaid did not run, only simple rules were checked:
-tell the user, and ask them to look at the page. `approve`, `settle` and `view`
-run the same check.
+were. `approve`, `settle` and `view` run the same check.
+
+No check downloads anything. When it notes that the library is not downloaded,
+ask the user once: "Download the Mermaid library (about 2.7 MB, from
+cdn.jsdelivr.net, kept in ~/.cache/aqua) to check diagrams properly?" After a
+yes, run `diagram-check.py fetch` (beside `map.py`). After a no, record
+`aqua-state.py local set mermaidFetch false` and do not ask again. Whenever it
+notes a partial check, tell the user and ask them to look at the page.
 
 ## Approval
 
-For a user who writes code, a new or changed design can wait for their
-approval before its code: `map.py open <id> <names>`, and they run
-`! python3 <path>/map.py approve <names>`. It works like the architecture
-review (`architecture.md`): the agent can never approve, and a later change to
-the design ends the approval. Filling in the front matter and Code does not.
-In the dashboard's Map tab, the Approve button does the same.
-For a user who is not technical there is no approval command: they confirm the
-process, screens and rules in the chat, and you settle the rest.
+**When a design waits for approval.** A design waits for the user's approval when all three hold: the queue item
+that builds it is large, the user of this clone writes code
+(`local.technical` is not `false`), and they want the review
+(`local.architectureReview` is `always`, or they say yes when asked; never with
+`never`). Then it is opened (`architecture.py open` or `map.py open`), and the
+plugin's hook holds back that item's code on its branch until the user approves
+or drops it. Nothing else waits.
+
+The user approves with `! python3 <path>/map.py approve <names>`, or `drop` in
+place of `approve`; in the dashboard's Map tab, the Approve button does the
+same. The plugin's hook blocks the agent from approving. A later change to the
+design ends the approval. Filling in the front matter and Code does not. A
+user who is not technical has no approval command: they confirm the process,
+screens and rules in the chat, and you settle the rest.
 
 ## Keeping it true
 

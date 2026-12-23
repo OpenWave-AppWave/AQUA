@@ -1,0 +1,55 @@
+---
+title: Dashboard
+seoTitle: "AQUA dashboard: a local page for Claude Code, the product map and specs"
+description: An optional page on your own machine with the chat with Claude Code, the product map, specs, stack, stages and agents. How to start it and what it can touch.
+icon: LayoutDashboard
+---
+
+The dashboard is a page in your browser for a project AQUA works on. It runs on your machine, listens only on `127.0.0.1` and is optional: everything also works in the terminal.
+
+## Start it
+
+```text
+/aqua-dashboard
+```
+
+The browser opens by itself. To open it from any terminal instead, run `/aqua-dashboard install` once in Claude Code and then:
+
+```bash
+aqua .
+```
+
+The `aqua` command keeps working after plugin updates, and `aqua --uninstall` removes it. It is not available on Windows.
+
+## What is on it
+
+| Tab | What you do there |
+|---|---|
+| Work | Chat with Claude Code. Beside it: the feature's steps, what waits for your approval, its spec, every changed file with its diff and the subagents at work |
+| Map | Look at the [product map](/docs/concepts/map), compare before and after, ask for a change and approve a design |
+| Overview | The project, stack, stages, feature queue and decisions |
+| Specs | The Spec Kit specs, rendered |
+| Agents | View, edit, add and delete the project's agents, and run a task with one |
+
+The Terminal button (Ctrl+`) opens your own shell in the project, on macOS and Linux.
+
+## Runs from the page
+
+A run is `claude -p` in the project, with the permission mode you pick. `acceptEdits` is the default. `auto` runs commands without asking and still asks you to decide what AQUA asks. No mode turns the checks off. Permission requests and AQUA's questions show up with buttons.
+
+Claude Code asks no trust question in a run like this, so a run starts only in a folder you have already trusted in Claude Code. In another folder the page tells you what to do.
+
+## Who can use it
+
+The browser signs in with a one-time code from a file only your user can read, and keeps a cookie. The address alone signs nobody in. The plugin also blocks the plain commands an agent would use to approve a design or type into the terminal. That guards against an agent drifting, not against someone set on getting around it.
+
+The terminal is your shell, with no limits beyond your account. Do not share a signed-in browser.
+
+## What it writes and loads
+
+- in the project: an agent file or a map file you edit;
+- in `.git/aqua/`: your approval of a design;
+- in `~/.cache/aqua/`: the sign-in file, until it is used or five minutes pass, files you attach (removed after 30 days, when you attach another), and the diagram library once you ask to download it;
+- with `install`: the `aqua` command.
+
+The terminal and diagram libraries come from jsDelivr at pinned versions. More in [Security](/docs/concepts/security).

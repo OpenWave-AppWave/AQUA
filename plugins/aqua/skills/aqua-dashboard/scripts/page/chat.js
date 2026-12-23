@@ -1,8 +1,15 @@
 // The chat: Claude Code runs started here, and the folder's other chats.
 let runList = [], chatList = [];
+// One turn at a time in a session: while it runs, Send waits.
+const busy = () => !!(current && current.id && runList.some(r => r.id === current.id && r.status === 'running'));
+function syncSend() {
+  $('send').disabled = sending || busy();
+  $('send').title = busy() ? 'Claude is still working. Wait, or press Stop.' : '';
+}
 async function runs() {
   runList = (await api('/api/runs')).filter(r => !P || r.path === P.path);
-  $('stop').hidden = !(current && runList.some(r => r.id === current.id && r.status === 'running'));
+  $('stop').hidden = !busy();
+  syncSend();
   sessions();
   return runList;
 }
@@ -104,13 +111,12 @@ function questions(qs, req) {
     ${req ? '<input class="other" placeholder="Other answer…">' : ''}</fieldset>`).join('');
 }
 
-// What a tool is about to do, readable: the plan, the command, the file, or its input.
+// What a tool is about to do. All of its input, in full: the user allows all of it.
 function toolBody(name, input) {
-  input = input || {};
-  if (name === 'ExitPlanMode' && input.plan) return md(input.plan);
-  if (input.command) return `<pre>${esc(input.command)}</pre>`;
-  if (input.file_path) return `<pre>${esc(input.file_path)}${input.content ? '\n\n' + esc(String(input.content).slice(0, 1500)) : ''}${input.new_string ? '\n\n' + esc(String(input.new_string).slice(0, 1500)) : ''}</pre>`;
-  return `<pre>${esc(JSON.stringify(input, null, 2).slice(0, 1500))}</pre>`;
+  return Object.entries(input || {}).map(([key, value]) => {
+    if (name === 'ExitPlanMode' && key === 'plan') return md(value);
+    return `<div class="muted">${esc(key)}</div><pre>${esc(typeof value === 'string' ? value : JSON.stringify(value, null, 2))}</pre>`;
+  }).join('');
 }
 
 // What "Always allow" would allow, in words.
@@ -129,7 +135,18 @@ function approval(ev) {
       <input class="why" placeholder="${ask ? 'Or tell Claude something else' : 'Why not, or what to do instead (optional)'}"><button class="danger sm" data-answer="deny">${ask ? 'Skip' : 'Deny'}</button></div>`;
   $('out').appendChild(d);
   $('out').scrollTop = $('out').scrollHeight;
-  if (!$('claude').hidden && document.activeElement === document.body) d.querySelector('button').focus({preventScroll: true});
+  // The card, not a button: Space or Enter meant for the page must not allow anything.
+  d.tabIndex = -1;
+  if (!$('claude').hidden && document.activeElement === document.body) d.focus({preventScroll: true});
+  runs();
+}
+
+// Nobody waits for an answer any more: the run ended or claude took the question back.
+function withdrawn(card) {
+  if (!card || card.classList.contains('done')) return;
+  card.classList.add('done');
+  card.querySelectorAll('input, button').forEach(x => x.disabled = true);
+  card.querySelector('.actions').innerHTML = '<span class="badge">No longer waiting</span>';
   runs();
 }
 
@@ -215,6 +232,7 @@ function show(ev, fromChat) {
   }
   if (ev.type === 'control_request' && ev.request && ev.request.subtype === 'can_use_tool') return approval(ev);
   if (ev.type === 'control_answered') return answered(ev);
+  if (ev.type === 'control_cancel_request') return withdrawn($('req-' + ev.request_id));
   if (ev.type === 'assistant' && $('partial')) $('partial').remove();
   if (ev.type === 'system' && ev.subtype === 'init') runs();
   if (ev.type === 'system' && ev.subtype === 'init') add('end', `Session ${esc(ev.session_id)} · ${esc(ev.model || '')}`);
@@ -260,17 +278,17 @@ function watch(run, keep) {
   else $('out').innerHTML = `<div class="ev user">${said(run.prompt)}</div>`;
   $('out').scrollTop = $('out').scrollHeight;
   agentsChanged();
-  source = new EventSource('/api/stream?id=' + run.id + '&t=' + encodeURIComponent(T));
+  source = new EventSource('/api/stream?id=' + run.id);
   source.onmessage = e => {
     let ev;
     try { ev = JSON.parse(e.data); } catch { const d = document.createElement('div'); d.className = 'ev raw'; d.textContent = e.data; $('out').appendChild(d); return; }
     draw(ev);
   };
-  source.addEventListener('end', e => { source.close(); agentsStop(); const d = document.createElement('div'); d.className = 'ev end'; d.textContent = 'Run ' + e.data + '.'; $('out').appendChild(d); runs(); load(P.path); });
+  source.addEventListener('end', e => { source.close(); agentsStop(); document.querySelectorAll('#out .approval:not(.done)').forEach(withdrawn); const d = document.createElement('div'); d.className = 'ev end'; d.textContent = 'Run ' + e.data + '.'; $('out').appendChild(d); runs(); load(P.path); });
   runs();
 }
 
-// These stay chosen for the next visit, but never the mode without any checks.
+// These stay chosen for the next visit.
 const choices = () => ({mode: $('mode').value, model: $('model').value, effort: $('effort').value});
 // Another model, by its full name. Kept in the list for the next time.
 function addModel(name) {
@@ -288,7 +306,8 @@ $('model').addEventListener('change', () => {
 });
 for (const [id, first] of [['mode', 'acceptEdits'], ['model', ''], ['effort', '']]) {
   $(id).value = localStorage['aqua-' + id] || first;
-  $(id).onchange = () => { if ($(id).value !== 'bypassPermissions') localStorage['aqua-' + id] = $(id).value; };
+  if ($(id).selectedIndex < 0) $(id).value = first;  // a choice an older version offered
+  $(id).onchange = () => { localStorage['aqua-' + id] = $(id).value; };
 }
 
 let sending = false;
@@ -296,20 +315,24 @@ async function send(prompt, opts = {}) {
   if (sending) return;
   sending = true;  // a large file takes a moment, and Enter twice must not send twice
   $('send').disabled = true;
-  try { await sendNow((prompt || '').trim(), opts); } finally { sending = false; $('send').disabled = false; }
+  try { await sendNow((prompt || '').trim(), opts); } finally { sending = false; syncSend(); }
 }
 
 // opts.typed: from the message box, so with the files added there.
 async function sendNow(prompt, opts) {
   if (!prompt && !(opts.typed && kept.prompt.length)) return;
-  let sid = '';
-  if (current && current.path === (opts.path || P.path) && !opts.create)
-    sid = current.id ? ((await api('/api/runs')).find(r => r.id === current.id) || {}).session || '' : current.session;
+  let sid = '', after = '';
+  if (current && current.path === (opts.path || P.path) && !opts.create) {
+    const run = current.id ? (await api('/api/runs')).find(r => r.id === current.id) || {} : null;
+    if (run && run.status === 'running') return runs();  // the text stays in the box
+    sid = run ? run.session || '' : current.session;
+    after = current.id || '';
+  }
   if (sid && !current.id && isLive(sid) && !confirm('This chat is still running in another Claude Code window. Writing to it from here at the same time can mix up both. Send anyway?')) return;
   try {
     const files = opts.typed ? await filesOf('prompt') : [];
     const run = await api('/api/run', {path: opts.path || P.path, prompt, files, ...choices(), agent: opts.agent ?? $('agent').value,
-      resume: sid, create: !!opts.create});
+      resume: sid, after, create: !!opts.create});
     $('prompt').value = '';
     if (opts.typed) dropFiles('prompt');
     tab('claude'); watch(run, !!sid);

@@ -68,6 +68,8 @@ to the user, number stages along their own path; state keys are stage names.
    temp folder, `git worktree prune`, and the folder when it is in this
    session's scratchpad; any other worktree on the branch is the user's:
    ask), then `git branch -D aqua/adapt`. `discard` is never work.
+   The argument `dashboard` needs no state: run `aqua-dashboard` with the rest
+   of the argument and nothing else, here and in the steps below.
 2. **No state file.**
    - If the branch `aqua/adapt` exists, AQUA's setup is waiting there. If
      its state says `stages.adapt` is `done`, it waits for review: with
@@ -107,7 +109,6 @@ to the user, number stages along their own path; state keys are stage names.
    - a figma.com link, or `figma`: run `aqua-figma` with it.
    - `map`, or a request to map a process or draw the architecture: run
      `aqua-map` with the rest of the argument.
-   - `dashboard`: run `aqua-dashboard`.
    - anything else: a feature request. If one of stages 1 to 5 is
      `pending`, put the request first in `features.queue`, say which stage
      runs first, and run it. Otherwise hand it to `aqua-feature`.

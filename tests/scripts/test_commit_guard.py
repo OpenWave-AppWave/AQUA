@@ -1,12 +1,14 @@
 """Tests for plugins/aqua/skills/aqua/scripts/commit-guard.py, the plugin's
 PreToolUse hook for Bash."""
 
+import importlib.util
 import json
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.dont_write_bytecode = True
 
@@ -448,6 +450,102 @@ class OutsideAqua(unittest.TestCase):
             r = subprocess.run([sys.executable, GUARD], input=data, capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, data)
 
+
+class Approvals(unittest.TestCase):
+    """The agent cannot approve a design; nothing else is in its way."""
+
+    def setUp(self):
+        self.p = Project()
+        self.addCleanup(self.p.close)
+        self.scripts = os.path.dirname(GUARD)
+        self.map = os.path.join(self.scripts, "map.py")
+
+    def refused(self, command, **more):
+        return self.p.hook(command, **more)[0] == 2
+
+    def test_outside_an_aqua_project_nothing_changes(self):
+        plain = Project(aqua=False)
+        self.addCleanup(plain.close)
+        for command in ("python3 {} approve x".format(self.map), "python3 map.py drop",
+                        "curl -d x http://127.0.0.1:4317/api/map/approve",
+                        "curl http://localhost:4317/api/term/input",
+                        "python3 {} local set technical false".format(STATE)):
+            self.assertEqual(plain.hook(command)[0], 0, command)
+
+    def test_a_command_aimed_at_a_project_from_outside(self):
+        plain = Project(aqua=False)
+        self.addCleanup(plain.close)
+        for command in ("cd {}; python3 {} approve x".format(self.p.dir, self.map),
+                        "python3 {} --root {} approve x".format(self.map, self.p.dir)):
+            self.assertTrue(self.refused(command, cwd=plain.dir), command)
+
+    def test_the_projects_own_commands_pass(self):
+        self.p.write("map.py", "")
+        for command in ("python3 map.py drop", "python map.py approve --env prod", "./tools/map.py approve",
+                        "python3 -m pytest app/api/term/", "node --test src/api/term/list.test.js",
+                        "curl -s http://localhost:3000/api/term/fall-2026",
+                        "curl localhost:8000/api/mapping && pytest api/map/approve",
+                        "curl https://school.example/api/term/input",
+                        "M=map.py; python3 $M approve"):
+            self.assertFalse(self.refused(command), command)
+
+    def test_the_plugins_scripts_by_any_path(self):
+        for command in ("M={}; python3 $M approve book".format(self.map),
+                        "D={}; M=$D/map.py && python3 \"${{M}}\" drop book".format(self.scripts),
+                        "export S={}; $S/architecture.py approve pay".format(self.scripts),
+                        "bash -c 'M={}; python3 $M approve book'".format(self.map),
+                        "cd {} && ./map.py approve book --root {}".format(self.scripts, self.p.dir),
+                        "python3 \"${CLAUDE_SKILL_DIR}/../aqua/scripts/map.py\" approve book",
+                        "python3 /x/plugins/cache/aqua/9.9.9/skills/aqua/scripts/map.py approve book",
+                        "U=http://127.0.0.1:4317/api; curl -d x $U/map/approve",
+                        "P=4317; curl -d x http://localhost:$P/api/term/open",
+                        "http POST :4317/api/architecture/approve"):
+            self.assertTrue(self.refused(command), command)
+
+    def test_technical_stays_while_a_design_waits(self):
+        off = "python3 {} local set technical false".format(STATE)
+        self.assertFalse(self.refused(off))
+        for local in ({"mapApprovals": {"book": {"features": ["F1"]}}}, {"architecture": {"F1": {"spec": "specs/a"}}}):
+            self.p.write(".git/aqua/local.json", json.dumps(local))
+            self.assertTrue(self.refused(off), local)
+            self.assertFalse(self.refused("python3 {} local set technical true".format(STATE)))
+
+    def test_an_edit_with_no_review_loads_nothing_more(self):
+        spec = importlib.util.spec_from_file_location("guard_under_test", GUARD)
+        guard = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(guard)
+        self.p.write(".aqua/state.json", json.dumps(dict(V2, features={"queue": [
+            {"id": "F1", "size": "large", "branch": "main", "steps": {"planShown": True}}]})))
+        data = {"tool_name": "Edit", "cwd": self.p.dir, "tool_input": {"file_path": "src/a.js"}}
+        with mock.patch.object(guard, "load", side_effect=AssertionError("loaded a module")) as load:
+            self.assertEqual(guard.hook(data), 0)
+            self.p.write(".git/aqua/local.json", json.dumps({"architecture": {}, "mapApprovals": {}}))
+            self.assertEqual(guard.hook(data), 0)
+        load.assert_not_called()
+
+    def test_a_broken_local_store_keeps_the_plan_gate(self):
+        self.p.write(".aqua/state.json", json.dumps(dict(V2, features={"queue": [
+            {"id": "F1", "size": "large", "branch": "main", "steps": {}}]})))
+        self.p.write(".git/aqua/local.json", "{bad")
+        data = {"tool_name": "Edit", "cwd": self.p.dir,
+                "tool_input": {"file_path": os.path.join(self.p.dir, "src/a.js")}}
+        r = subprocess.run([sys.executable, GUARD], input=json.dumps(data), capture_output=True, text=True)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("planShown", r.stderr)
+
+    def test_a_worktree_reads_the_same_store(self):
+        other = tempfile.TemporaryDirectory()
+        self.addCleanup(other.cleanup)
+        tree = os.path.join(os.path.realpath(other.name), "tree")
+        self.p.git("worktree", "add", "-q", "-b", "feat/x", tree)
+        self.p.write(".git/aqua/local.json", json.dumps({"architecture": {"F1": {"spec": "specs/a"}}}))
+        with open(os.path.join(tree, ".aqua", "state.json"), "w") as f:
+            json.dump(dict(V2, features={"queue": [
+                {"id": "F1", "size": "large", "branch": "feat/x", "steps": {"planShown": True}}]}), f)
+        data = {"tool_name": "Edit", "cwd": tree, "tool_input": {"file_path": os.path.join(tree, "a.js")}}
+        r = subprocess.run([sys.executable, GUARD], input=json.dumps(data), capture_output=True, text=True)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("not approved yet", r.stderr)
 
 if __name__ == "__main__":
     unittest.main()

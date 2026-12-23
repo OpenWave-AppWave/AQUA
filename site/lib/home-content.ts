@@ -409,7 +409,7 @@ const en: HomeContent = {
     link: 'Bring an existing project',
   },
   map: {
-    title: 'Design it on a map.\nFollow it in a dashboard.',
+    title: 'Design it first.\nWatch it built.',
     lead: 'Optional. Draw the processes, screens and data flow before any code exists, or from the code you already have. After that the map changes together with the code.',
     points: [
       {
@@ -426,7 +426,7 @@ const en: HomeContent = {
       },
       {
         title: 'A dashboard on your machine',
-        body: 'A local page with the map, specs, stack, agents and the chat with Claude Code. Beside the chat: the feature’s steps, its spec, every diff and the subagents at work. You approve a design with a button the agent cannot press.',
+        body: 'A local page with the map, specs, stack, agents and the chat with Claude Code. Beside the chat: the feature’s steps, its spec, every diff and the subagents at work. You approve a design with a button, and the plugin blocks the agent from doing it for you.',
       },
     ],
     commandsLabel: 'Where to start',
@@ -501,7 +501,7 @@ const en: HomeContent = {
       },
       {
         q: 'Is there a UI besides the terminal?',
-        a: 'Yes, an optional local dashboard. /aqua-dashboard, or aqua . in a terminal, opens a page on 127.0.0.1 with the map, specs, stack, stages and agents, and runs Claude Code from the browser. It follows the project’s files while Claude works. Every request without the token in its link is refused.',
+        a: 'Yes, an optional local dashboard. /aqua-dashboard, or aqua . in a terminal, opens a page on 127.0.0.1 with the map, specs, stack, stages and agents, and runs Claude Code from the browser. It follows the project’s files while Claude works. It listens only on your machine, and its data and actions answer only to the browser it signed in.',
       },
     ],
     more: 'Read the full FAQ',
@@ -812,7 +812,7 @@ const pl: HomeContent = {
     link: 'Wprowadź istniejący projekt',
   },
   map: {
-    title: 'Zaprojektuj na mapie.\nŚledź w dashboardzie.',
+    title: 'Najpierw mapa.\nPotem kod.',
     lead: 'Opcjonalnie. Narysuj procesy, ekrany i przepływ danych, zanim powstanie kod, albo z kodu, który już masz. Potem mapa zmienia się razem z kodem.',
     points: [
       {
@@ -829,7 +829,7 @@ const pl: HomeContent = {
       },
       {
         title: 'Dashboard na twoim komputerze',
-        body: 'Lokalna strona z mapą, specyfikacjami, stackiem, agentami i czatem z Claude Code. Obok czatu: kroki funkcji, jej specyfikacja, każdy diff i pracujący subagenci. Projekt zatwierdzasz przyciskiem, którego agent nie może nacisnąć.',
+        body: 'Lokalna strona z mapą, specyfikacjami, stackiem, agentami i czatem z Claude Code. Obok czatu: kroki funkcji, jej specyfikacja, każdy diff i pracujący subagenci. Projekt zatwierdzasz przyciskiem, a wtyczka blokuje agentowi zrobienie tego za ciebie.',
       },
     ],
     commandsLabel: 'Od czego zacząć',
@@ -904,7 +904,7 @@ const pl: HomeContent = {
       },
       {
         q: 'Czy jest interfejs poza terminalem?',
-        a: 'Tak, opcjonalny lokalny dashboard. /aqua-dashboard albo aqua . w terminalu otwiera stronę na 127.0.0.1 z mapą, specyfikacjami, stackiem, etapami i agentami, a Claude Code uruchamiasz z przeglądarki. Strona śledzi pliki projektu, gdy Claude pracuje. Każde zapytanie bez tokenu z linku jest odrzucane.',
+        a: 'Tak, opcjonalny lokalny dashboard. /aqua-dashboard albo aqua . w terminalu otwiera stronę na 127.0.0.1 z mapą, specyfikacjami, stackiem, etapami i agentami, a Claude Code uruchamiasz z przeglądarki. Strona śledzi pliki projektu, gdy Claude pracuje. Nasłuchuje tylko na twoim komputerze, a dane i akcje udostępnia wyłącznie przeglądarce, którą sam zalogował.',
       },
     ],
     more: 'Przeczytaj całe FAQ',

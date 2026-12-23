@@ -25,19 +25,19 @@ The map says how things are, or how you agreed they will be. A [Spec Kit](/docs/
 /aqua map <client notes, a transcript or an idea>
 ```
 
-AQUA lists the processes it found, asks what is missing, and draws the flows. You correct them in plain words. Then it splits them into features and adds them to the queue. If you write code, you approve the design with a command that the agent cannot run, and the features' code waits for it.
+AQUA lists the processes it found, asks what is missing, and draws the flows. You correct them in plain words. Then it splits them into features and adds them to the queue. If you write code and want to review designs, you approve the design, the plugin blocks the agent from doing it for you, and the features' code waits for it.
 
 This also works in an empty folder. The project then starts from its map: you settle the processes, screens and data with the client, and `/aqua next` picks the technology for that design, sets the project up and builds the queue.
 
 ## In the dashboard
 
-`/aqua-dashboard` opens a local page with a Map tab. It lists the system and every process with its status. For each one you can:
+[`/aqua-dashboard`](/docs/concepts/dashboard) opens a local page with a Map tab. It lists the system and every process with its status. For each one you can:
 
 - click a diagram to enlarge it
 - compare before and after when the design changed
 - say in plain words what should change, and watch the diagram update
 - edit the text yourself with a live preview
-- approve the design with a button, which the agent cannot use for you
+- approve the design with a button, which the plugin blocks the agent from using
 
 The Work tab puts the same map beside the chat with Claude Code. While a feature is built, it outlines the steps whose code changed, shows the feature's steps, spec and diffs, and warns when a changed file belongs to another process.
 
@@ -51,7 +51,7 @@ AQUA draws the system, lists the processes and asks which ones to draw in detail
 
 ## Diagrams that draw
 
-Before you see a diagram, a script parses it with Mermaid and names the line of any syntax error, so AQUA fixes it first. A design with a broken diagram cannot be approved, and a change cannot close with one. The check needs Node. It downloads the Mermaid library once, at a pinned version, and no diagram leaves your machine. Without Node or a network, a few simple rules catch the common mistakes, and AQUA tells you that the check was not complete.
+Before you see a diagram, a script parses it with Mermaid and names the line of any syntax error, so AQUA fixes it first. A design with a broken diagram cannot be approved, and a change cannot close with one. The check needs Node. It asks before it downloads the Mermaid library, once, at a pinned version, and no diagram leaves your machine. Without Node or a network, a few simple rules catch the common mistakes, and AQUA tells you that the check was not complete.
 
 ## After every change
 

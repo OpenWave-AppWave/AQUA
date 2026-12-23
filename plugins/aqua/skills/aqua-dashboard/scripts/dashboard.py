@@ -4,10 +4,13 @@ stack, stages, product map and agents, and runs Claude Code in it.
 
     dashboard.py [PROJECT] [--port N] [--no-open]
     dashboard.py --install      once, to start it as `aqua .` from any folder
+    dashboard.py --uninstall    removes that command
 
-Prints the URL, with a token that every API call must carry. It listens on
-127.0.0.1 only and answers only to Host 127.0.0.1 or localhost, so another
-site in the browser cannot reach it. Standard library only.
+It opens the browser on a file only this user can read, which holds a code
+that signs the browser in once. No secret is printed or passed to a program
+as an argument. It listens on 127.0.0.1 only and answers only to Host
+127.0.0.1 or localhost; every API call needs the cookie of the sign-in.
+Standard library only.
 """
 
 import argparse
@@ -18,15 +21,19 @@ import hmac
 import importlib.util
 import json
 import os
+import pathlib
 import re
 import secrets
 import shutil
+import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import uuid
 import webbrowser
+from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -43,13 +50,32 @@ architecture = product_map.load("aqua_architecture", "architecture.py")
 spec = importlib.util.spec_from_file_location("aqua_terminal", os.path.join(HERE, "terminal.py"))
 terminal = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(terminal)
-TOKEN = secrets.token_urlsafe(24)
-MODES = {"plan", "manual", "acceptEdits", "auto", "dontAsk", "bypassPermissions"}
+# The sign-in: CODE works once and gives the browser SESSION (an HttpOnly
+# cookie) and KEY (kept in the page's storage, which unlike a cookie belongs to
+# one port, so another local server cannot get it).
+CODE, SESSION_SECRET, KEY = (secrets.token_urlsafe(32) for _ in range(3))
+CODE_LIFE = 300  # seconds the sign-in file works
+SIGN_IN = {"used": False, "until": 0, "file": None, "lock": threading.Lock()}
+STREAMS = ("/api/stream", "/api/term/stream")  # EventSource cannot send KEY
+# No mode without permission checks: what runs from a page always has them.
+MODES = {"plan", "manual", "acceptEdits", "auto"}
+TEXT = {"capture_output": True, "text": True, "encoding": "utf-8", "errors": "replace"}
+UNTRACKED_MOST = 500
 MODEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/@\[\]-]{0,120}$")  # an alias such as opus, or a full name
 EFFORTS = {"low", "medium", "high", "xhigh", "max"}
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 SESSION = re.compile(r"^[0-9a-fA-F-]{36}$")
 RUNS = {}  # ponytail: in-memory, runs are gone when the server stops
+RUN_LOCK = threading.Lock()
+
+
+def obj(value):
+    """value when it is an object, else an empty one: a state file can hold anything."""
+    return value if isinstance(value, dict) else {}
+
+
+def same_secret(given, secret):
+    return hmac.compare_digest(str(given).encode("utf-8", "replace"), secret.encode())
 
 
 def read(path):
@@ -172,8 +198,8 @@ def approve_map(body):
     """The user's click on Approve. commit-guard.py keeps the agent from
     calling this."""
     root, doc = map_doc(body)
-    r = subprocess.run([sys.executable, "-B", MAP_SCRIPT, "--root", root, "approve", doc.name], capture_output=True,
-                       text=True, timeout=120)
+    r = subprocess.run([sys.executable, "-B", MAP_SCRIPT, "--root", root, "approve", doc.name], timeout=120,
+                       env=dict(os.environ, PYTHONIOENCODING="utf-8"), **TEXT)
     if r.returncode:
         raise ValueError((r.stderr or r.stdout).strip() or "could not approve")
 
@@ -185,13 +211,13 @@ def in_progress(path):
     the commit its changes count from)."""
     root = product_map.aqua.find_root(project_dir(path))
     git = product_map.aqua.git
-    state = product_map.aqua.load_state(root)[1] or {}
+    state = obj(product_map.aqua.load_state(root)[1])
     branch = git(root, "rev-parse", "--abbrev-ref", "HEAD") or ""
-    queue = (state.get("features") or {}).get("queue")
+    queue = obj(state.get("features")).get("queue")
     item = next((i for i in queue if isinstance(i, dict) and branch and i.get("branch") == branch), None) \
         if isinstance(queue, list) else None
     base = item.get("base") if item else None
-    default = (state.get("git") or {}).get("defaultBranch") or "main"
+    default = obj(state.get("git")).get("defaultBranch") or "main"
     if not base and branch != default:
         base = git(root, "merge-base", default, "HEAD")
     if not base or git(root, "rev-parse", "--verify", "--quiet", "{}^{{commit}}".format(base)) is None:
@@ -218,7 +244,7 @@ def work(path):
     waiting, scope, shown = [], [], None
     if item:
         item_id, entries = str(item.get("id")), local.get(product_map.KEY)
-        opened = [n for n, e in (entries or {}).items() if isinstance(e, dict) and item_id in (e.get("features") or [])]
+        opened = [n for n, e in obj(entries).items() if isinstance(e, dict) and item_id in (e.get("features") or [])]
         scope = [n for n, d in docs.items() if n != "system" and (item_id in d.features or n in opened)]
         waiting = [{"kind": "map", "name": n, "title": docs[n].title if n in docs else n}
                    for n, _ in product_map.waiting(root, local, item_id)]
@@ -231,7 +257,12 @@ def work(path):
         shown = {k: item.get(k) for k in ("id", "title", "size", "weight", "spec")}
         shown["steps"] = item.get("steps") if isinstance(item.get("steps"), dict) else {}
     counts, files = lines_changed(root, base), []
-    for name, letter in sorted(product_map.changed(root, base).items()):
+    changed = product_map.changed(root, base)
+    # A folder nobody ignored yet can hold thousands of files: only so many are read.
+    untracked = sorted(set(product_map.git_lines(root, "ls-files", "-z", "--others", "--exclude-standard") or []) & set(changed))
+    for name in untracked[UNTRACKED_MOST:]:
+        del changed[name]
+    for name, letter in sorted(changed.items()):
         full = os.path.join(root, name)
         added, removed = counts.get(name, (None, None))
         if name not in counts and os.path.isfile(full) and os.path.getsize(full) < 1_000_000:
@@ -243,10 +274,11 @@ def work(path):
                       # Code of another process while this feature is about its own.
                       "outside": bool(code and scope and [n for n in covers if n != "system"] and not set(covers) & set(scope)),
                       "unmapped": bool(code and docs and letter == "A" and not covers)})
-    queue = ((product_map.aqua.load_state(root)[1] or {}).get("features") or {}).get("queue")
+    queue = obj(obj(product_map.aqua.load_state(root)[1]).get("features")).get("queue")
     queue = [{"id": i.get("id"), "title": i.get("title") or i.get("id"), "size": i.get("size")}
              for i in queue if isinstance(i, dict)] if isinstance(queue, list) else []
-    return {"queue": queue, "unbuilt": product_map.unbuilt(root), "path": project_dir(path), "branch": branch, "item": shown, "scope": scope, "waiting": waiting, "files": files}
+    return {"queue": queue, "unbuilt": product_map.unbuilt(root), "path": project_dir(path), "branch": branch, "item": shown, "scope": scope, "waiting": waiting, "files": files,
+            "untracked": len(untracked), "hidden": max(0, len(untracked) - UNTRACKED_MOST)}
 
 
 def diff(path, name):
@@ -255,7 +287,7 @@ def diff(path, name):
     if name not in product_map.changed(root, base):  # only what the page listed, never any path
         raise ValueError("no change in this file")
     r = subprocess.run(["git", "-C", root, "diff", "--no-color", "--no-ext-diff", "--no-renames", base, "--", name],
-                       capture_output=True, text=True, errors="replace", timeout=30)
+                       timeout=30, **TEXT)
     text = r.stdout
     if not text:
         body = (read(os.path.join(root, name)) or "").split("\n")
@@ -270,7 +302,7 @@ def approve_architecture(body):
     if not asked or asked["hash"] != body.get("hash"):
         raise ValueError("this file changed since the page showed it; look at the new version first")
     r = subprocess.run([sys.executable, "-B", architecture.__file__, "--root", project_dir(body.get("path")), "approve",
-                        str(shown["item"]["id"])], capture_output=True, text=True, timeout=120)
+                        str(shown["item"]["id"])], timeout=120, env=dict(os.environ, PYTHONIOENCODING="utf-8"), **TEXT)
     if r.returncode:
         raise ValueError((r.stderr or r.stdout).strip() or "could not approve")
 
@@ -289,15 +321,26 @@ def plugin_args():
     return ["--plugin-dir", PLUGIN]
 
 
-def save_agent(path, name, text):
-    if not NAME.match(name or ""):
-        raise ValueError("agent name: lowercase letters, digits and dashes")
-    folder = os.path.join(project_dir(path), ".claude", "agents")
+def save_agent(path, name, text, delete=False):
+    """Write or delete .claude/agents/<name>.md. A new file needs a plain name;
+    one that exists keeps whatever name it has."""
+    name = name if isinstance(name, str) else ""
+    root = project_dir(path)
+    folder = os.path.join(root, ".claude", "agents")
     file = os.path.join(folder, name + ".md")
-    if not text:
-        if os.path.exists(file):
-            os.remove(file)
+    plain = name and not name.startswith(".") and not re.search(r"[\\/\x00-\x1f]", name)
+    if not (plain and (NAME.match(name) or os.path.lexists(file))):
+        raise ValueError("agent name: lowercase letters, digits and dashes")
+    if not os.path.realpath(folder).startswith(os.path.join(root, "")):
+        raise ValueError(".claude/agents leads outside the project")
+    if delete:
+        if os.path.lexists(file):
+            os.remove(file)  # a link itself, never what it points at
         return
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("the text is empty; to remove the agent use Delete")
+    if os.path.islink(file):
+        raise ValueError("this agent file is a link; edit the file it points at yourself")
     os.makedirs(folder, exist_ok=True)
     with open(file, "w", encoding="utf-8") as f:
         f.write(text)
@@ -347,8 +390,11 @@ def github(root):
     kept = PULLS.get((root, branch))
     if kept and time.time() - kept[0] < 60:
         return kept[1]
-    r = product_map.aqua.run(["gh", "pr", "view", branch, "--repo", name, "--json",
-                              "number,title,url,state,isDraft,reviewDecision,statusCheckRollup"], root, timeout=15)
+    try:
+        r = subprocess.run(["gh", "pr", "view", branch, "--repo", name, "--json",
+                            "number,title,url,state,isDraft,reviewDecision,statusCheckRollup"], cwd=root, timeout=15, **TEXT)
+    except (OSError, subprocess.TimeoutExpired):
+        r = None
     if r is None:
         out["state"] = "unreachable"
     elif r.returncode == 0:
@@ -367,12 +413,12 @@ def github(root):
 
 def links(path):
     root, _, item, _ = in_progress(path)
-    state, local = product_map.aqua.load_state(root)[1] or {}, product_map.aqua.load_local(root)[1]
-    tracker, design = state.get("tracker") or {}, state.get("design") or {}
-    key = (tracker.get("map") or {}).get(str(item.get("id"))) if item else None
+    state, local = obj(product_map.aqua.load_state(root)[1]), obj(product_map.aqua.load_local(root)[1])
+    tracker, design = obj(state.get("tracker")), obj(state.get("design"))
+    key = obj(tracker.get("map")).get(str(item.get("id"))) if item else None
     out = {"github": github(root), "tracker": {"type": tracker.get("type") or "none", "project": tracker.get("project") or "",
                                                "key": key if isinstance(key, str) else ""}, "figma": {"on": bool(design)}}
-    known = (local.get("design") or {}).get("files") if isinstance(local.get("design"), dict) else None
+    known = obj(local.get("design")).get("files")
     file = known[0] if isinstance(known, list) and known and isinstance(known[0], dict) else {}
     if design and re.fullmatch(r"[A-Za-z0-9]+", str(file.get("fileKey") or "")):
         out["figma"]["url"] = "https://www.figma.com/design/" + file["fileKey"]
@@ -589,6 +635,43 @@ def attach(path, name, length, stream):
     return {"path": full, "name": name}
 
 
+def trusted(path):
+    """Whether the user accepted Claude Code's trust question for this folder or
+    one above it. `claude -p` does not ask, so a run would use the folder's
+    hooks and permission rules without it."""
+    config = os.environ.get("CLAUDE_CONFIG_DIR")
+    try:
+        data = json.loads(read(os.path.join(config or os.path.expanduser("~"), ".claude.json")) or "{}")
+    except ValueError:
+        return False
+    yes = {os.path.normcase(os.path.realpath(k)) for k, v in obj(obj(data).get("projects")).items()
+           if obj(v).get("hasTrustDialogAccepted") is True}
+    folders = [path]
+    # A linked worktree is trusted with its repository. Only git's own link
+    # back counts: a .git file can name any folder.
+    dirs = (product_map.aqua.git(path, "rev-parse", "--absolute-git-dir", "--git-common-dir", "--show-toplevel") or "").splitlines()
+    if len(dirs) == 3:
+        own, common, top = (os.path.realpath(os.path.join(path, d)) for d in dirs)
+        back = (read(os.path.join(own, "gitdir")) or "").strip()
+        if os.path.dirname(own) == os.path.join(common, "worktrees") and os.path.realpath(back) == os.path.join(top, ".git"):
+            folders.append(os.path.dirname(common))
+    for folder in folders:
+        while True:
+            if os.path.normcase(folder) in yes:
+                return True
+            if os.path.dirname(folder) == folder:
+                break
+            folder = os.path.dirname(folder)
+    return False
+
+
+def running(resume, after):
+    """Whether a turn is still at work in the session a message would go to.
+    `after` is the run the page shows, which may not know its session yet."""
+    return any(r["status"] == "running" and (r["id"] == after or resume and resume in (r["session"], r["resume"]))
+               for r in list(RUNS.values()))
+
+
 def with_files(prompt, path, given):
     """The message with the files it comes with, by path. Only files that this
     page attached."""
@@ -605,6 +688,11 @@ def with_files(prompt, path, given):
 
 
 def start_run(body):
+    with RUN_LOCK:  # two messages at once must not both start on one session
+        return new_run(body)
+
+
+def new_run(body):
     path = os.path.realpath(os.path.expanduser(body.get("path") or ""))
     if body.get("create"):
         os.makedirs(path, exist_ok=True)
@@ -615,9 +703,17 @@ def start_run(body):
     mode = body.get("mode") or "acceptEdits"
     if mode not in MODES:
         raise ValueError("unknown permission mode")
+    if not trusted(path):
+        raise ValueError("Claude Code does not trust this folder yet: {}. Open the Terminal here, run `claude`, answer yes "
+                         "when it asks whether you trust the folder, leave it, and send again.".format(path))
+    if running(body.get("resume"), body.get("after")):
+        raise ValueError("Claude is still working on this session. Wait for it to finish, or press Stop.")
+    claude = shutil.which("claude")
+    if not claude:
+        raise ValueError("`claude` is not on the dashboard's PATH")
     # stream-json both ways: permission requests and AQUA's questions come out as
     # control requests, and the user's answers from the page go back in on stdin.
-    cmd = ["claude", "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
+    cmd = [claude, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
            "--include-partial-messages", "--permission-prompt-tool", "stdio", "--permission-mode", mode] + plugin_args()
     if os.path.isdir(attached_dir(path)):  # also for the files of earlier messages
         cmd += ["--add-dir", attached_dir(path)]
@@ -640,7 +736,9 @@ def start_run(body):
     # The prompt goes in on stdin, so it can never be read as a flag.
     # AQUA_DASHBOARD tells map.py that the user has the map on screen already.
     proc = subprocess.Popen(cmd, cwd=path, env=dict(os.environ, AQUA_DASHBOARD="1", CLAUDE_CODE_FORWARD_SUBAGENT_TEXT="1"), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                            stderr=subprocess.STDOUT, text=True, bufsize=1)
+                            stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", bufsize=1,
+                            start_new_session=True,  # a group of its own, so what it starts can be stopped with it
+                            creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
     run = {"id": uuid.uuid4().hex[:12], "path": path, "prompt": prompt, "mode": mode,
            "agent": body.get("agent") or "", "session": body.get("resume") or "",
            "resume": body.get("resume") or "", "ended": None, "commands": [],
@@ -652,11 +750,14 @@ def start_run(body):
     def finish(seen=None):
         """Let claude exit, unless something happened since `seen`."""
         with run["lock"]:
-            if not proc.stdin.closed and seen in (None, run["seen"]):
-                proc.stdin.close()
+            if seen in (None, run["seen"]):
+                close(proc)
 
-    def pump():
-        write(run, {"type": "user", "message": {"role": "user", "content": prompt}})
+    def follow():
+        try:
+            write(run, {"type": "user", "message": {"role": "user", "content": prompt}})
+        except ValueError:  # claude exited before it read the message; its output says why
+            pass
         for line in proc.stdout:
             line = line.rstrip("\n")
             run["lines"].append(line)
@@ -664,14 +765,18 @@ def start_run(body):
                 event = json.loads(line)
             except ValueError:
                 continue
+            if not isinstance(event, dict):
+                continue
             run["seen"] += 1
             if event.get("session_id"):
                 run["session"] = event["session_id"]
             if event.get("subtype") == "init":
                 run["commands"] = [str(c).lstrip("/") for c in event.get("slash_commands") or []]
-            request = event.get("request") or {}
+            request = obj(event.get("request"))
             if event.get("type") == "control_request" and request.get("subtype") == "can_use_tool":
-                run["pending"][event["request_id"]] = request
+                run["pending"][event.get("request_id")] = request
+            elif event.get("type") == "control_cancel_request":
+                run["pending"].pop(event.get("request_id"), None)
             elif event.get("subtype") == "task_started" and "agent" in str(event.get("task_type") or "agent"):
                 run["agents"].add(event.get("task_id"))
             elif event.get("subtype") == "task_notification" and event.get("task_id") in run["agents"]:
@@ -682,20 +787,64 @@ def start_run(body):
                     timer.start()
             elif event.get("type") == "result" and not run["agents"]:
                 finish()  # the turn is over. With agents still at work it is not: exiting would stop them
-        proc.wait()
-        run["ended"] = time.time()
-        if run["status"] == "running":
-            run["status"] = "done" if proc.returncode == 0 else "failed (%d)" % proc.returncode
+
+    def pump():
+        try:
+            follow()
+        finally:  # whatever happened, the run does not stay "running"
+            with run["lock"]:
+                close(proc)
+            proc.wait()
+            run["pending"].clear()
+            run["ended"] = time.time()
+            if run["status"] == "running":
+                run["status"] = "done" if proc.returncode == 0 else "failed (%d)" % proc.returncode
 
     threading.Thread(target=pump, daemon=True).start()
     return run
 
 
+def close(proc):
+    try:
+        proc.stdin.close()
+    except OSError:  # it is gone, and what was still to be sent with it
+        pass
+
+
 def write(run, message):
     with run["lock"]:
         if not run["proc"].stdin.closed:
-            run["proc"].stdin.write(json.dumps(message) + "\n")
-            run["proc"].stdin.flush()
+            try:
+                run["proc"].stdin.write(json.dumps(message) + "\n")
+                run["proc"].stdin.flush()
+            except OSError:
+                close(run["proc"])
+                raise ValueError("this run has ended")
+
+
+def signal_group(proc, kill=False):
+    """Stop claude and what it started."""
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], **TEXT)
+        return
+    try:
+        os.killpg(proc.pid, signal.SIGKILL if kill else signal.SIGTERM)
+    except OSError:  # nothing of it is left
+        pass
+
+
+def stop(runs, wait=3):
+    """Ask each run to end, then end what is still there."""
+    for run in runs:
+        run["status"] = "stopped"
+        signal_group(run["proc"])
+    until = time.time() + wait
+    for run in runs:
+        try:
+            run["proc"].wait(max(0, until - time.time()))
+        except subprocess.TimeoutExpired:
+            pass
+        signal_group(run["proc"], kill=True)
 
 
 def answer(body):
@@ -710,8 +859,10 @@ def answer(body):
             given["answers"] = {str(k): str(v) for k, v in body["answers"].items()}
         reply = {"behavior": "allow", "updatedInput": given}
         if body.get("always") and request.get("permission_suggestions"):
-            # Claude Code's own rule for "don't ask again", never one the page made up.
-            reply["updatedPermissions"] = request["permission_suggestions"]
+            # Claude Code's own rule for "don't ask again", never one the page made up,
+            # and never one that turns the checks off.
+            reply["updatedPermissions"] = [s for s in request["permission_suggestions"]
+                                           if not (isinstance(s, dict) and s.get("mode") and s["mode"] not in MODES)]
     else:
         reply = {"behavior": "deny", "message": body.get("message") or "The user denied this in the AQUA dashboard."}
     # Recorded in the run's output, so a page that opens the run later sees it answered,
@@ -744,22 +895,60 @@ class Handler(BaseHTTPRequestHandler):
             self.send(403, {"error": "host"})
             return False
         if api:
-            token = self.headers.get("X-Aqua-Token") or self.query.get("t", [""])[0]
-            if not hmac.compare_digest(token, TOKEN):
-                self.send(403, {"error": "token"})
+            try:
+                cookie = SimpleCookie(self.headers.get("Cookie") or "").get("aqua_%d" % port)
+            except CookieError:
+                cookie = None
+            signed = cookie is not None and same_secret(cookie.value, SESSION_SECRET)
+            if not signed or urlparse(self.path).path not in STREAMS and not same_secret(
+                    self.headers.get("X-Aqua-Key") or "", KEY):
+                self.send(403, {"error": "This page is not signed in. Stop the dashboard and start it again: aqua ."})
                 return False
         return True
 
-    def send(self, code, data, kind="application/json"):
+    def login(self):
+        """Once: the code from the sign-in file for the cookie and the page's key."""
+        with SIGN_IN["lock"]:
+            good = not SIGN_IN["used"] and time.time() < SIGN_IN["until"] \
+                and same_secret(self.query.get("code", [""])[0], CODE)
+            if good:
+                SIGN_IN["used"] = True
+                forget_sign_in()
+        if not good:
+            return self.send(403, b"<!DOCTYPE html><p>This sign-in was used or is too old. Stop the dashboard and "
+                                  b"start it again: <code>aqua .</code></p>", "text/html; charset=utf-8")
+        self.send(200, "<!DOCTYPE html><meta charset=utf-8><script>localStorage.aquaKey={};location.replace('/')</script>"
+                  .format(json.dumps(KEY)).encode(), "text/html; charset=utf-8",
+                  {"Set-Cookie": "aqua_%d=%s; Path=/; HttpOnly; SameSite=Strict" % (self.server.server_address[1], SESSION_SECRET)})
+
+    def send(self, code, data, kind="application/json", headers=None):
         body = data if isinstance(data, bytes) else json.dumps(data).encode()
         self.send_response(code)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        for name, value in (headers or {}).items():
+            self.send_header(name, value)
         self.end_headers()
         self.wfile.write(body)
 
+    def answer_with(self, handle):
+        try:
+            handle()
+        except (BrokenPipeError, ConnectionResetError):
+            raise
+        except (ValueError, OSError, product_map.Problem, subprocess.TimeoutExpired) as e:
+            self.send(400, {"error": str(e)})
+        except Exception as e:  # a file of the project in a shape nobody expected
+            self.send(500, {"error": "{}: {}".format(type(e).__name__, e)})
+
     def do_GET(self):
+        self.answer_with(self.get)
+
+    def do_POST(self):
+        self.answer_with(self.post)
+
+    def get(self):
         url = urlparse(self.path)
         self.query = parse_qs(url.query)
         if url.path == "/":
@@ -774,107 +963,110 @@ class Handler(BaseHTTPRequestHandler):
                     self.send(200, f.read(), "text/css; charset=utf-8" if url.path.endswith("css")
                               else "text/javascript; charset=utf-8")
             return
+        if url.path == "/login":
+            if self.guard(api=False):
+                self.login()
+            return
         if url.path == "/mermaid.js":
             if self.guard(api=False):
                 self.mermaid()
             return
         if not self.guard():
             return
-        try:
-            if url.path == "/api/project":
-                return self.send(200, project(self.query.get("path", [""])[0] or self.server.start,
-                                              self.query.get("seen", [None])[0]))
-            if url.path == "/api/work":
-                return self.send(200, work(self.query.get("path", [""])[0] or self.server.start))
-            if url.path == "/api/links":
-                return self.send(200, links(self.query.get("path", [""])[0] or self.server.start))
-            if url.path == "/api/diff":
-                return self.send(200, {"diff": diff(self.query.get("path", [""])[0] or self.server.start,
-                                                    self.query.get("file", [""])[0])})
-            if url.path == "/api/map":
-                return self.send(200, read_map(self.query.get("path", [""])[0] or self.server.start))
-            if url.path in ("/api/commands", "/api/files"):
-                return self.send(200, (commands if url.path.endswith("commands") else files)(
-                    self.query.get("path", [""])[0] or self.server.start))
-            if url.path == "/api/dirs":
-                return self.send(200, dirs(self.query.get("path", [""])[0]))
-            if url.path == "/api/chats":
-                return self.send(200, chats(self.query.get("path", [""])[0] or self.server.start))
-            if url.path == "/api/chat":
-                return self.send(200, chat(self.query.get("path", [""])[0] or self.server.start,
-                                           self.query.get("id", [""])[0], int(self.query.get("from", ["0"])[0])))
-            if url.path == "/api/subagents":
-                return self.send(200, subagents(self.query.get("path", [""])[0] or self.server.start,
-                                                self.query.get("id", [""])[0]))
-            if url.path == "/api/runs":
-                return self.send(200, [public(r) for r in RUNS.values()])
-            if url.path == "/api/term/list":
-                return self.send(200, terminal.listed(project_dir(self.query.get("path", [""])[0] or self.server.start)))
-            if url.path == "/api/term/stream":
-                # After a lost connection the browser says what it had.
-                at = self.headers.get("Last-Event-ID") or self.query.get("from", ["0"])[0]
-                return self.term_stream(terminal.find(self.query.get("id", [""])[0]), int(at))
-            if url.path == "/api/stream":
-                return self.stream(RUNS.get(self.query.get("id", [""])[0]))
-        except (ValueError, OSError, product_map.Problem, subprocess.TimeoutExpired) as e:
-            return self.send(400, {"error": str(e)})
+        if url.path == "/api/project":
+            return self.send(200, project(self.query.get("path", [""])[0] or self.server.start,
+                                          self.query.get("seen", [None])[0]))
+        if url.path == "/api/work":
+            return self.send(200, work(self.query.get("path", [""])[0] or self.server.start))
+        if url.path == "/api/links":
+            return self.send(200, links(self.query.get("path", [""])[0] or self.server.start))
+        if url.path == "/api/diff":
+            return self.send(200, {"diff": diff(self.query.get("path", [""])[0] or self.server.start,
+                                                self.query.get("file", [""])[0])})
+        if url.path == "/api/map":
+            return self.send(200, read_map(self.query.get("path", [""])[0] or self.server.start))
+        if url.path in ("/api/commands", "/api/files"):
+            return self.send(200, (commands if url.path.endswith("commands") else files)(
+                self.query.get("path", [""])[0] or self.server.start))
+        if url.path == "/api/dirs":
+            return self.send(200, dirs(self.query.get("path", [""])[0]))
+        if url.path == "/api/chats":
+            return self.send(200, chats(self.query.get("path", [""])[0] or self.server.start))
+        if url.path == "/api/chat":
+            return self.send(200, chat(self.query.get("path", [""])[0] or self.server.start,
+                                       self.query.get("id", [""])[0], int(self.query.get("from", ["0"])[0])))
+        if url.path == "/api/subagents":
+            return self.send(200, subagents(self.query.get("path", [""])[0] or self.server.start,
+                                            self.query.get("id", [""])[0]))
+        if url.path == "/api/runs":
+            return self.send(200, [public(r) for r in RUNS.values()])
+        if url.path == "/api/term/list":
+            return self.send(200, terminal.listed(project_dir(self.query.get("path", [""])[0] or self.server.start)))
+        if url.path == "/api/term/stream":
+            # After a lost connection the browser says what it had.
+            at = self.headers.get("Last-Event-ID") or self.query.get("from", ["0"])[0]
+            return self.term_stream(terminal.find(self.query.get("id", [""])[0]), int(at))
+        if url.path == "/api/stream":
+            return self.stream(RUNS.get(self.query.get("id", [""])[0]))
         self.send(404, {"error": "not found"})
 
     def mermaid(self):
-        """The library that draws the diagrams: this machine's copy, or the
-        same release from the CDN. The page checks its hash either way."""
-        data = product_map.diagram.cached()
-        if data:
-            return self.send(200, data, "text/javascript; charset=utf-8")
-        self.send_response(302)
-        self.send_header("Location", product_map.diagram.URL)
-        self.send_header("Content-Length", "0")
-        self.end_headers()
+        """The library that draws the diagrams, from this machine's copy. The
+        page checks its hash, and offers the download when there is none."""
+        path = product_map.diagram.cached()
+        if not path:
+            return self.send(404, {"error": "the diagram library is not downloaded"})
+        with open(path, "rb") as f:
+            self.send(200, f.read(), "text/javascript; charset=utf-8")
 
-    def do_POST(self):
+    def post(self):
         url = urlparse(self.path)
         self.query = parse_qs(url.query)
         if not self.guard():
             return
-        try:
-            if url.path == "/api/attach":  # the file itself, not JSON
-                return self.send(200, attach(self.query.get("path", [""])[0], self.query.get("name", [""])[0],
-                                             int(self.headers.get("Content-Length") or 0), self.rfile))
-            body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
-            if url.path == "/api/run":
-                return self.send(200, public(start_run(body)))
-            if url.path == "/api/term/open":
-                term = terminal.start(project_dir(body.get("path")), body.get("cols"), body.get("rows"))
-                return self.send(200, {"id": term["id"], "name": term["name"]})
-            if url.path == "/api/term/input":
-                terminal.type_in(body.get("id"), str(body.get("text") or ""))
-                return self.send(200, {"ok": True})
-            if url.path == "/api/term/resize":
-                terminal.resize(body.get("id"), body.get("cols"), body.get("rows"))
-                return self.send(200, {"ok": True})
-            if url.path == "/api/term/end":
-                terminal.end(terminal.find(body.get("id")))
-                return self.send(200, {"ok": True})
-            if url.path == "/api/answer":
-                answer(body)
-                return self.send(200, {"ok": True})
-            if url.path == "/api/stop":
-                run = RUNS.get(body.get("id"))
-                if run and run["status"] == "running":
-                    run["status"] = "stopped"
-                    run["proc"].terminate()
-                return self.send(200, {"ok": True})
-            if url.path in ("/api/map/save", "/api/map/approve"):
-                (save_map if url.path.endswith("save") else approve_map)(body)
-                return self.send(200, read_map(body.get("path")))
-            if url.path == "/api/architecture/approve":
-                approve_architecture(body)
-                return self.send(200, work(body.get("path")))
-            if url.path == "/api/agent":
-                save_agent(body.get("path"), body.get("name"), body.get("text"))
-                return self.send(200, {"ok": True})
-        except (ValueError, OSError, product_map.Problem, subprocess.TimeoutExpired) as e:
-            return self.send(400, {"error": str(e)})
+        port = self.server.server_address[1]
+        if self.headers.get("Origin") not in (None, "http://127.0.0.1:%d" % port, "http://localhost:%d" % port):
+            return self.send(403, {"error": "origin"})
+        if url.path == "/api/mermaid":  # the user's click: the only download of it
+            self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            if not product_map.diagram.fetch():
+                raise ValueError("the diagram library could not be downloaded")
+            return self.send(200, {"ok": True})
+        if url.path == "/api/attach":  # the file itself, not JSON
+            return self.send(200, attach(self.query.get("path", [""])[0], self.query.get("name", [""])[0],
+                                         int(self.headers.get("Content-Length") or 0), self.rfile))
+        body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+        if url.path == "/api/run":
+            return self.send(200, public(start_run(body)))
+        if url.path == "/api/term/open":
+            term = terminal.start(project_dir(body.get("path")), body.get("cols"), body.get("rows"))
+            return self.send(200, {"id": term["id"], "name": term["name"]})
+        if url.path == "/api/term/input":
+            terminal.type_in(body.get("id"), str(body.get("text") or ""))
+            return self.send(200, {"ok": True})
+        if url.path == "/api/term/resize":
+            terminal.resize(body.get("id"), body.get("cols"), body.get("rows"))
+            return self.send(200, {"ok": True})
+        if url.path == "/api/term/end":
+            terminal.end(terminal.find(body.get("id")))
+            return self.send(200, {"ok": True})
+        if url.path == "/api/answer":
+            answer(body)
+            return self.send(200, {"ok": True})
+        if url.path == "/api/stop":
+            run = RUNS.get(body.get("id"))
+            if run and run["status"] == "running":
+                stop([run])
+            return self.send(200, {"ok": True})
+        if url.path in ("/api/map/save", "/api/map/approve"):
+            (save_map if url.path.endswith("save") else approve_map)(body)
+            return self.send(200, read_map(body.get("path")))
+        if url.path == "/api/architecture/approve":
+            approve_architecture(body)
+            return self.send(200, work(body.get("path")))
+        if url.path == "/api/agent":
+            save_agent(body.get("path"), body.get("name"), body.get("text"), body.get("delete") is True)
+            return self.send(200, {"ok": True})
         self.send(404, {"error": "not found"})
 
     def term_stream(self, term, at):
@@ -930,7 +1122,9 @@ LAUNCHER = """#!/usr/bin/env python3
 import os, re, sys
 versions = {versions!r}
 script = os.path.join({inside!r})
-found = [d for d in (os.listdir(versions) if os.path.isdir(versions) else []) if os.path.isfile(os.path.join(versions, d, script))]
+# Claude Code marks a version that was updated or uninstalled with .orphaned_at.
+found = [d for d in (os.listdir(versions) if os.path.isdir(versions) else []) if os.path.isfile(os.path.join(versions, d, script))
+         and not os.path.exists(os.path.join(versions, d, ".orphaned_at"))]
 if not found:
     sys.exit("The AQUA plugin is not installed any more. Install it in Claude Code, or delete " + os.path.abspath(__file__))
 newest = max(found, key=lambda d: ([int(n) for n in re.findall("[0-9]+", d)][:3], os.path.getmtime(os.path.join(versions, d))))
@@ -940,17 +1134,42 @@ os.execv(sys.executable, [sys.executable, os.path.join(versions, newest, script)
 
 def is_ours(path):
     if os.path.islink(path):
-        return os.path.basename(os.path.realpath(path)) == "dashboard.py"
+        return os.path.realpath(path).endswith(os.path.join(os.sep, "aqua-dashboard", "scripts", "dashboard.py"))
     return "AQUA dashboard launcher" in (read(path) or "")[:200]
+
+
+def command_folders():
+    """The folders `aqua` can live in: those the shell already looks in first."""
+    home = os.path.expanduser("~")
+    return [os.path.join(home, ".local", "bin"), os.path.join(home, "bin"), "/opt/homebrew/bin", "/usr/local/bin"]
+
+
+def uninstall():
+    """Remove the `aqua` command, when it is this dashboard's."""
+    if os.name == "nt":
+        print("--uninstall is not supported on Windows, where --install makes no command.", file=sys.stderr)
+        return 1
+    found = [shutil.which("aqua")] + [os.path.join(d, "aqua") for d in command_folders()]
+    ours = [p for p in dict.fromkeys(found) if p and os.path.lexists(p) and is_ours(p)]
+    for path in ours:
+        os.unlink(path)
+        print("Removed: {}".format(path))
+    if not ours:
+        print("There is no `aqua` command of this dashboard. Nothing was changed.")
+    return 0
 
 
 def install():
     """Make the command `aqua` in a folder the shell already looks in: a link
     to this file in a clone, a launcher for an installed plugin. Never
     replaces a command of that name that is not this dashboard."""
-    me, home = os.path.realpath(__file__), os.path.expanduser("~")
+    if os.name == "nt":
+        print("--install is not supported on Windows. Start the dashboard with: python \"{}\" <project folder>"
+              .format(os.path.realpath(__file__)), file=sys.stderr)
+        return 1
+    me = os.path.realpath(__file__)
     on_path = [os.path.normpath(p) for p in os.environ.get("PATH", "").split(os.pathsep) if p]
-    known = [os.path.join(home, ".local", "bin"), os.path.join(home, "bin"), "/opt/homebrew/bin", "/usr/local/bin"]
+    known = command_folders()
     folder = next((d for d in known if d in on_path and os.path.isdir(d) and os.access(d, os.W_OK)), known[0])
     link, other = os.path.join(folder, "aqua"), shutil.which("aqua")
     for path in (other, link):
@@ -971,6 +1190,7 @@ def install():
         print("Your shell does not look in {} yet. Run this once, then open a new terminal:\n"
               "  echo 'export PATH=\"$HOME/.local/bin:$PATH\"' >> ~/.zshrc".format(folder))
     print("Start it in a project's folder with: aqua .")
+    print("Remove it with: aqua --uninstall (or delete {})".format(link))
     return 0
 
 
@@ -984,32 +1204,81 @@ def listen(port):
     sys.exit("AQUA dashboard: port {} cannot be used ({}). Choose another with --port.".format(n, error.strerror))
 
 
+def forget_sign_in():
+    if SIGN_IN["file"]:
+        try:
+            os.remove(SIGN_IN["file"])
+        except OSError:
+            pass
+        SIGN_IN["file"] = None
+
+
+def sign_in_file(port):
+    """A page only this user can read that sends the browser to sign in, so the
+    code is in no program's arguments and in no output."""
+    folder = os.path.dirname(product_map.diagram.cache_path())
+    os.makedirs(folder, mode=0o700, exist_ok=True)
+    fd, path = tempfile.mkstemp(prefix="open-", suffix=".html", dir=folder)  # mode 0600
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write('<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" '
+                'content="0;url=http://127.0.0.1:%d/login?code=%s">' % (port, CODE))
+    SIGN_IN.update(file=path, until=time.time() + CODE_LIFE)
+    timer = threading.Timer(CODE_LIFE, forget_sign_in)
+    timer.daemon = True
+    timer.start()
+    return path
+
+
+def interrupt(*_):
+    raise KeyboardInterrupt
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("project", nargs="?", default=os.getcwd())
     ap.add_argument("--port", type=int, help="default: the first free one from 4317")
-    ap.add_argument("--no-open", action="store_true", help="only print the URL")
+    ap.add_argument("--no-open", action="store_true", help="print the sign-in file to open, instead of opening the browser")
     ap.add_argument("--install", action="store_true", help="make the command `aqua`, then stop")
+    ap.add_argument("--uninstall", action="store_true", help="remove the command `aqua`, then stop")
     a = ap.parse_args()
     if a.install:
         sys.exit(install())
+    if a.uninstall:
+        sys.exit(uninstall())
+    agent = bool(os.environ.get("CLAUDECODE"))  # Claude Code started this, and reads what it prints
+    if agent and a.no_open:
+        sys.exit("AQUA dashboard: with --no-open the user starts it, in their own terminal: aqua . "
+                 "(its output would give the sign-in to the agent)")
     if not os.path.isdir(a.project):
         sys.exit("AQUA dashboard: no such folder: " + a.project)
     server = listen(a.port)
     server.daemon_threads = True
     server.start = os.path.realpath(a.project)
-    url = "http://127.0.0.1:%d/?t=%s" % (server.server_address[1], TOKEN)
-    print("AQUA dashboard: " + url, flush=True)
-    if not a.no_open:
-        webbrowser.open(url)
+    for name in ("SIGTERM", "SIGHUP"):  # end what it started, like Ctrl+C does
+        number = getattr(signal, name, None)
+        if number is not None and signal.getsignal(number) != signal.SIG_IGN:
+            signal.signal(number, interrupt)
     try:
+        port = server.server_address[1]
+        file = sign_in_file(port)
+        print("AQUA dashboard: http://127.0.0.1:%d/" % port, flush=True)
+        if agent:
+            os.environ.pop("BROWSER", None)  # it could be told to print the file
+        opened = not a.no_open and webbrowser.open(pathlib.Path(file).as_uri())
+        if not opened and not agent:
+            print("Open this file in your browser to sign in (it works once, for %d minutes): %s"
+                  % (CODE_LIFE // 60, file), flush=True)
+        elif not opened:
+            print("No browser could be opened. Start it yourself in a terminal: aqua .", flush=True)
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
-        for run in RUNS.values():
-            if run["status"] == "running":
-                run["proc"].terminate()
+        for name in ("SIGINT", "SIGTERM", "SIGHUP"):  # a second signal must not cut the cleanup short
+            if hasattr(signal, name):
+                signal.signal(getattr(signal, name), signal.SIG_IGN)
+        forget_sign_in()
+        stop([run for run in list(RUNS.values()) if run["status"] == "running"])
         for term in list(terminal.TERMS.values()):
             terminal.end(term)
 

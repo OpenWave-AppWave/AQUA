@@ -1,12 +1,15 @@
-"""Tests for plugins/aqua/skills/aqua-dashboard/scripts/dashboard.py: the token
+"""Tests for plugins/aqua/skills/aqua-dashboard/scripts/dashboard.py: the sign-in
 and Host guard, reading a project, agent files, and a run streamed from a stub
 `claude`."""
 
 import base64
+import importlib.util
+import io
 import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -14,10 +17,12 @@ import threading
 import time
 import unittest
 import urllib.error
+import urllib.parse
 import urllib.request
 
 sys.dont_write_bytecode = True
 os.environ["AQUA_MERMAID"] = "off"  # no download; test_diagram_check.py covers Mermaid itself
+os.environ.pop("CLAUDECODE", None)  # these tests stand for the user, not for an agent
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SCRIPT = os.path.join(ROOT, "plugins", "aqua", "skills", "aqua-dashboard", "scripts", "dashboard.py")
@@ -63,6 +68,19 @@ None.
 """
 
 
+def sign_in(proc):
+    """What the browser does with a server started with --no-open: (the
+    address, the sign-in file, the headers of a signed-in page)."""
+    base = proc.stdout.readline().split(": ", 1)[1].strip().rstrip("/")
+    file = proc.stdout.readline().rsplit(": ", 1)[1].strip()
+    with open(file, encoding="utf-8") as f:
+        url = re.search(r'url=([^"]+)', f.read()).group(1)
+    with urllib.request.urlopen(url, timeout=10) as r:
+        cookie = r.headers["Set-Cookie"].split(";")[0]
+        key = re.search(r'aquaKey="([^"]+)"', r.read().decode()).group(1)
+    return base, file, url, {"Cookie": cookie, "X-Aqua-Key": key}
+
+
 def product_script(name):
     return os.path.join(ROOT, "plugins", "aqua", "skills", "aqua", "scripts", name)
 
@@ -93,6 +111,8 @@ class Dashboard(unittest.TestCase):
             subprocess.run(["git", "-C", cls.dir] + args, check=True)
         chats = cls.chats = os.path.join(cls.dir, "home", "projects", re.sub(r"[^A-Za-z0-9]", "-", cls.dir))
         os.makedirs(chats)
+        with open(os.path.join(cls.dir, "home", ".claude.json"), "w") as f:
+            json.dump({"projects": {cls.dir: {"hasTrustDialogAccepted": True}}}, f)
         with open(os.path.join(chats, SID + ".jsonl"), "w") as f:
             f.write("\n".join(json.dumps(e) for e in [
                 {"type": "user", "message": {"role": "user", "content": "add login"}},
@@ -101,11 +121,11 @@ class Dashboard(unittest.TestCase):
                 {"type": "ai-title", "aiTitle": "Login feature", "sessionId": SID},
             ]) + "\nnot json\n")
         env = dict(os.environ, PATH=os.path.join(cls.dir, "bin") + os.pathsep + os.environ["PATH"],
-                   CLAUDECODE="1", SHELL="/bin/sh", CLAUDE_CONFIG_DIR=os.path.join(cls.dir, "home"), XDG_CACHE_HOME=cls.cache.name)
+                   CLAUDE_CODE_SESSION_ID="1", SHELL="/bin/sh", CLAUDE_CONFIG_DIR=os.path.join(cls.dir, "home"), XDG_CACHE_HOME=cls.cache.name)
         cls.proc = subprocess.Popen([sys.executable, "-B", SCRIPT, cls.dir, "--port", "0", "--no-open"],
                                     stdout=subprocess.PIPE, text=True, env=env)
-        url = cls.proc.stdout.readline().split(": ", 1)[1].strip()
-        cls.base, cls.token = re.match(r"(http://[^/]+)/\?t=(.+)", url).groups()
+        cls.env = env
+        cls.base, cls.file, cls.login, cls.signed = sign_in(cls.proc)
 
     @classmethod
     def tearDownClass(cls):
@@ -117,15 +137,16 @@ class Dashboard(unittest.TestCase):
 
     def call(self, path, body=None, token=True, host=None):
         req = urllib.request.Request(self.base + path, data=json.dumps(body).encode() if body is not None else None)
-        if token:
-            req.add_header("X-Aqua-Token", self.token)
+        for name, value in self.signed.items() if token else ():
+            req.add_header(name, value)
         if host:
             req.add_header("Host", host)
         try:
             with urllib.request.urlopen(req, timeout=10) as r:
                 return r.status, r.read().decode()
         except urllib.error.HTTPError as e:
-            return e.code, e.read().decode()
+            with e:
+                return e.code, e.read().decode()
 
     def test_guard(self):
         self.assertEqual(self.call("/api/project", token=False)[0], 403)
@@ -148,7 +169,10 @@ class Dashboard(unittest.TestCase):
         tasks = os.path.join(self.dir, "specs", "001-login", "tasks.md")
         with open(tasks) as f:
             text = f.read()
-        self.addCleanup(lambda: open(tasks, "w").write(text))
+        def restore():
+            with open(tasks, "w") as f:
+                f.write(text)
+        self.addCleanup(restore)
         with open(tasks, "a") as f:
             f.write("\n- [x] T099 new\n")
         now = json.loads(self.call(again)[1])
@@ -170,7 +194,8 @@ class Dashboard(unittest.TestCase):
         self.assertEqual(self.call("/api/agent", {"path": self.dir, "name": "../x", "text": "x"})[0], 400)
         self.assertEqual(self.call("/api/agent", {"path": self.dir, "name": "tester", "text": "hi"})[0], 200)
         self.assertTrue(os.path.exists(os.path.join(self.dir, ".claude/agents/tester.md")))
-        self.call("/api/agent", {"path": self.dir, "name": "tester", "text": ""})
+        self.assertEqual(self.call("/api/agent", {"path": self.dir, "name": "tester", "text": "  "})[0], 400)  # no delete
+        self.assertEqual(self.call("/api/agent", {"path": self.dir, "name": "tester", "delete": True})[0], 200)
         self.assertFalse(os.path.exists(os.path.join(self.dir, ".claude/agents/tester.md")))
 
     def test_chats(self):
@@ -230,7 +255,7 @@ class Dashboard(unittest.TestCase):
 
         def follow():
             url = self.base + "/api/term/stream?from=0&id=" + tid
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"X-Aqua-Token": self.token}), timeout=20) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"Cookie": self.signed["Cookie"]}), timeout=20) as r:
                 got.append(r.read().decode())
         reader = threading.Thread(target=follow)
         reader.start()
@@ -238,7 +263,7 @@ class Dashboard(unittest.TestCase):
         def type_in(text):
             self.assertEqual(self.call("/api/term/input", {"id": tid, "text": text})[0], 200)
         self.assertEqual(self.call("/api/term/resize", {"id": tid, "cols": 77, "rows": 33})[0], 200)
-        type_in("echo at=$(pwd -P) żółć nested=[$CLAUDECODE]; stty size; test -t 0 && echo real\n")
+        type_in("echo at=$(pwd -P) żółć nested=[$CLAUDE_CODE_SESSION_ID]; stty size; test -t 0 && echo real\n")
         type_in("sleep 60\n")
         time.sleep(1)
         type_in("\x03")  # Ctrl+C reaches the program, not the dashboard
@@ -256,7 +281,7 @@ class Dashboard(unittest.TestCase):
     def test_attached_files(self):
         def attach(name, data=b"\x89PNG\x00", token=True):
             url = self.base + "/api/attach?path=" + urllib.parse.quote(self.dir) + "&name=" + urllib.parse.quote(name)
-            req = urllib.request.Request(url, data=data, headers={"X-Aqua-Token": self.token if token else "no"})
+            req = urllib.request.Request(url, data=data, headers=self.signed if token else {})
             try:
                 with urllib.request.urlopen(req, timeout=10) as r:
                     return r.status, json.loads(r.read())
@@ -386,27 +411,35 @@ class Dashboard(unittest.TestCase):
             def install(path=folder):
                 return subprocess.run([sys.executable, SCRIPT, "--install"], capture_output=True, text=True,
                                       env=dict(os.environ, HOME=home, PATH=path + ":/usr/bin:/bin"))
+
+            def uninstall():
+                return subprocess.run([sys.executable, SCRIPT, "--uninstall"], capture_output=True, text=True,
+                                      env=dict(os.environ, HOME=home, PATH=folder + ":/usr/bin:/bin"))
             first = install("/nowhere")
             self.assertEqual(first.returncode, 0, first.stderr)
             self.assertIn("export PATH", first.stdout)
+            self.assertIn("--uninstall (or delete " + link, first.stdout)
             self.assertEqual(os.path.realpath(link), os.path.realpath(SCRIPT))
             again = install()
             self.assertEqual(again.returncode, 0, again.stderr)
             self.assertNotIn("export PATH", again.stdout)
             # Started through the link it still finds its page and the map's scripts.
             proc = subprocess.Popen([sys.executable, "-B", link, home, "--port", "0", "--no-open"], stdout=subprocess.PIPE,
-                                    text=True)
+                                    text=True, env=dict(os.environ, XDG_CACHE_HOME=self.cache.name))
             url = proc.stdout.readline().split(": ", 1)[1].strip()
             with urllib.request.urlopen(url, timeout=10) as r:
                 self.assertIn(b"AQUA", r.read())
             proc.terminate()
             proc.wait()
             proc.stdout.close()
-            os.unlink(link)
+            self.assertIn("Removed", uninstall().stdout)
+            self.assertFalse(os.path.lexists(link))
             with open(link, "w") as f:
                 f.write("#!/bin/sh\n")
             os.chmod(link, 0o755)
             self.assertEqual(install().returncode, 1)  # someone else's aqua stays
+            self.assertIn("Nothing was changed", uninstall().stdout)
+            self.assertTrue(os.path.exists(link))
             self.assertFalse(os.path.islink(link))
 
     def test_install_from_an_installed_plugin_follows_updates(self):
@@ -432,11 +465,14 @@ class Dashboard(unittest.TestCase):
             with open(newer, "w") as f:
                 f.write("print('the new version')\n")
             self.assertIn("the new version", start().stdout)
+            open(os.path.join(versions, "0.10.0", ".orphaned_at"), "w").close()  # updated away or uninstalled
+            self.assertIn("--install", start().stdout)
             shutil.rmtree(versions)
             self.assertIn("not installed any more", start().stderr)
 
     def test_a_taken_port_is_no_problem(self):
-        procs = [subprocess.Popen([sys.executable, "-B", SCRIPT, self.dir, "--no-open"], stdout=subprocess.PIPE, text=True)
+        procs = [subprocess.Popen([sys.executable, "-B", SCRIPT, self.dir, "--no-open"], stdout=subprocess.PIPE, text=True,
+                                  env=self.env)
                  for _ in range(2)]
         urls = [p.stdout.readline() for p in procs]
         for p in procs:
@@ -571,6 +607,196 @@ sys.stdin.read()  # until the page lets go
             time.sleep(0.1)
         self.call("/api/answer", {"id": rid, "request_id": "r1", "behavior": "deny"})
         self.assertIn("--plugin-dir " + os.path.join(ROOT, "plugins", "aqua"), self.call("/api/stream?id=" + rid)[1])
+
+    def test_the_sign_in_works_once_and_prints_no_secret(self):
+        self.assertFalse(os.path.exists(self.file))  # gone as soon as it is used
+        self.assertEqual(urllib.parse.urlparse(self.base).query, "")
+        with self.assertRaises(urllib.error.HTTPError) as e:
+            urllib.request.urlopen(self.login, timeout=10)
+        self.assertEqual(e.exception.code, 403)
+
+        def status(path, headers, data=None):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(self.base + path, data=data, headers=headers), timeout=10) as r:
+                    return r.status
+            except urllib.error.HTTPError as err:
+                return err.code
+        only_cookie = {"Cookie": self.signed["Cookie"]}
+        self.assertEqual(status("/api/runs", only_cookie), 403)  # the cookie alone reaches every local port
+        self.assertEqual(status("/api/runs", {"X-Aqua-Key": self.signed["X-Aqua-Key"]}), 403)
+        self.assertEqual(status("/api/stream?id=x", only_cookie), 404)  # EventSource sends no header
+        self.assertEqual(status("/api/stop", dict(self.signed, Origin="http://127.0.0.1:1"), b"{}"), 403)
+        self.assertEqual(status("/api/runs", self.signed), 200)
+
+    def test_an_agent_cannot_take_the_sign_in(self):
+        r = subprocess.run([sys.executable, "-B", SCRIPT, self.dir, "--no-open"], capture_output=True, text=True,
+                           env=dict(self.env, CLAUDECODE="1"), timeout=10)
+        self.assertEqual(r.returncode, 1)
+        self.assertNotIn("sign-in file", r.stdout)
+        self.assertIn("own terminal", r.stderr)
+
+    def test_no_mode_turns_the_checks_off(self):
+        for mode in ("bypassPermissions", "dontAsk"):
+            code, body = self.call("/api/run", {"path": self.dir, "prompt": "x", "mode": mode})
+            self.assertEqual(code, 400)
+            self.assertIn("permission mode", body)
+
+    def test_a_run_needs_a_trusted_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code, body = self.call("/api/run", {"path": tmp, "prompt": "x"})
+            self.assertEqual(code, 400)
+            self.assertIn("does not trust", body)
+            # A .git file that names a trusted repository buys nothing.
+            with open(os.path.join(tmp, ".git"), "w") as f:
+                f.write("gitdir: " + os.path.join(self.dir, ".git"))
+            self.assertIn("does not trust", self.call("/api/run", {"path": tmp, "prompt": "x"})[1])
+        with tempfile.TemporaryDirectory() as tmp:  # a real worktree of it does
+            tree = os.path.join(os.path.realpath(tmp), "wt")
+            subprocess.run(["git", "-C", self.dir, "worktree", "add", "-q", "--detach", tree], check=True)
+            self.addCleanup(subprocess.run, ["git", "-C", self.dir, "worktree", "prune"])
+            code, body = self.call("/api/run", {"path": tree, "prompt": "x"})
+            self.assertEqual(code, 200, body)
+            self.call("/api/stop", {"id": json.loads(body)["id"]})
+
+    def test_one_turn_at_a_time(self):
+        first = json.loads(self.call("/api/run", {"path": self.dir, "prompt": "x", "resume": SID})[1])
+        self.addCleanup(self.call, "/api/stop", {"id": first["id"]})
+        for more in ({"resume": SID}, {"after": first["id"]}):  # also before the page knows the session
+            code, body = self.call("/api/run", dict({"path": self.dir, "prompt": "y"}, **more))
+            self.assertEqual(code, 400, body)
+            self.assertIn("still working", body)
+
+    def test_agent_files(self):
+        folder = os.path.join(self.dir, ".claude", "agents")
+        with tempfile.TemporaryDirectory() as tmp:
+            victim = os.path.join(tmp, "victim")
+            with open(victim, "w") as f:
+                f.write("keep")
+            os.symlink(victim, os.path.join(folder, "linked.md"))
+            body = {"path": self.dir, "name": "linked", "text": "over"}
+            self.assertEqual(self.call("/api/agent", body)[0], 400)
+            self.assertEqual(self.call("/api/agent", {"path": self.dir, "name": "linked", "delete": True})[0], 200)
+            with open(victim) as f:
+                self.assertEqual(f.read(), "keep")
+            project = os.path.join(tmp, "p")
+            os.makedirs(os.path.join(project, ".claude"))
+            os.symlink(tmp, os.path.join(project, ".claude", "agents"))
+            self.assertEqual(self.call("/api/agent", {"path": project, "name": "x", "text": "x"})[0], 400)
+        # A file made elsewhere keeps its name; a new one needs a plain name.
+        with open(os.path.join(folder, "My_Agent.md"), "w") as f:
+            f.write("old")
+        self.assertEqual(self.call("/api/agent", {"path": self.dir, "name": "My_Agent", "text": "new"})[0], 200)
+        self.assertEqual(self.call("/api/agent", {"path": self.dir, "name": "My_Agent", "delete": True})[0], 200)
+        self.assertFalse(os.path.exists(os.path.join(folder, "My_Agent.md")))
+        self.assertEqual(self.call("/api/agent", {"path": self.dir, "name": "New_One", "text": "x"})[0], 400)
+
+    def test_a_state_of_the_wrong_shape(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.makedirs(os.path.join(tmp, ".aqua"))
+            subprocess.run(["git", "init", "-q", tmp], check=True)
+            for state in ({"git": "main", "tracker": "jira", "design": [1], "features": []}, [1], "x",
+                          {"features": {"queue": [1]}, "tracker": {"map": "x"}}):
+                with open(os.path.join(tmp, ".aqua", "state.json"), "w") as f:
+                    json.dump(state, f)
+                for name in ("project", "work", "links", "map"):
+                    code, body = self.call("/api/{}?path={}".format(name, urllib.parse.quote(tmp)))
+                    self.assertIn(code, (200, 400, 500), body)  # an answer, never a dropped connection
+                    if name in ("work", "links") and isinstance(state, dict):
+                        self.assertEqual(code, 200, (state, body))
+
+    def test_many_untracked_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run(["git", "init", "-q", "-b", "main", tmp], check=True)
+            subprocess.run(["git", "-C", tmp, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q",
+                            "--allow-empty", "-m", "x"], check=True)
+            for n in range(520):
+                open(os.path.join(tmp, "f%03d" % n), "w").close()
+            shown = json.loads(self.call("/api/work?path=" + urllib.parse.quote(tmp))[1])
+            self.assertEqual((len(shown["files"]), shown["untracked"], shown["hidden"]), (500, 520, 20))
+
+    def run_with(self, stub, body):
+        """A run with another stub `claude`, streamed to its end."""
+        path = os.path.join(self.dir, "bin/claude")
+        with open(path, "w") as f:
+            f.write(stub)
+        try:
+            code, data = self.call("/api/run", dict({"path": self.dir, "prompt": "x"}, **body))
+            self.assertEqual(code, 200, data)
+            rid = json.loads(data)["id"]
+            stream = self.call("/api/stream?id=" + rid)[1]
+        finally:
+            with open(path, "w") as f:
+                f.write(STUB)
+        return [r for r in json.loads(self.call("/api/runs")[1]) if r["id"] == rid][0], stream
+
+    def test_a_claude_that_reads_nothing_ends_its_run(self):
+        stub = "#!/bin/sh\nexec 0<&-\nsleep 0.2\nexit 3\n"
+        run, stream = self.run_with(stub, {"prompt": "x" * 1_000_000})
+        self.assertEqual(run["status"], "failed (3)")
+        self.assertIn("event: end", stream)
+
+    def test_nothing_waits_after_the_end(self):
+        ask = '{"type":"control_request","request_id":"%s","request":{"subtype":"can_use_tool","tool_name":"Bash","input":{}}}'
+        stub = "#!/bin/sh\nread -r x\necho '%s'\necho '%s'\necho '{\"type\":\"control_cancel_request\",\"request_id\":\"a\"}'\necho 7\n" % (
+            ask % "a", ask % "b")
+        run, _ = self.run_with(stub, {})
+        self.assertEqual((run["status"], run["waiting"]), ("done", 0))
+
+    def test_a_signal_stops_what_the_runs_started(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pid_file = os.path.join(tmp, "pid")
+            claude = os.path.join(tmp, "claude")
+            with open(claude, "w") as f:
+                f.write("#!/bin/sh\nsleep 60 &\necho $! > '%s'\nwait\n" % pid_file)
+            os.chmod(claude, 0o755)
+            for number in (signal.SIGTERM, signal.SIGHUP):
+                proc = subprocess.Popen([sys.executable, "-B", SCRIPT, self.dir, "--port", "0", "--no-open"],
+                                        stdout=subprocess.PIPE, text=True,
+                                        env=dict(self.env, PATH=tmp + os.pathsep + self.env["PATH"]))
+                base, file, _, signed = sign_in(proc)
+                req = urllib.request.Request(base + "/api/run", data=json.dumps({"path": self.dir, "prompt": "x"}).encode(),
+                                             headers=signed)
+                urllib.request.urlopen(req, timeout=10).read()
+                for _ in range(100):
+                    if os.path.exists(pid_file) and os.path.getsize(pid_file):
+                        break
+                    time.sleep(0.05)
+                with open(pid_file) as f:
+                    child = int(f.read())
+                os.remove(pid_file)
+                proc.send_signal(number)
+                proc.wait(10)
+                proc.stdout.close()
+                for _ in range(100):
+                    try:
+                        os.kill(child, 0)
+                    except ProcessLookupError:
+                        break
+                    time.sleep(0.05)
+                else:
+                    os.kill(child, signal.SIGKILL)
+                    self.fail("what claude started outlived the dashboard")
+
+    def test_the_diagram_library_is_downloaded_only_when_asked(self):
+        self.assertEqual(self.call("/mermaid.js", token=False)[0], 404)  # no copy, and no redirect to the CDN
+        self.assertEqual(self.call("/api/mermaid", {}, token=False)[0], 403)
+        spec = importlib.util.spec_from_file_location("dashboard_under_test", SCRIPT)
+        dashboard = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(dashboard)
+        asked = []
+        dashboard.product_map.diagram.fetch = lambda: asked.append(1) or "/x"
+
+        class Request(dashboard.Handler):
+            def __init__(self):
+                self.path, self.rfile, self.sent = "/api/mermaid", io.BytesIO(b"{}"), []
+                self.headers = {"Content-Length": "2"}
+
+            guard = lambda self, api=True: True
+            send = lambda self, code, data, *a: self.sent.append(code)
+            server = type("S", (), {"server_address": ("127.0.0.1", 1)})
+        request = Request()
+        request.do_POST()
+        self.assertEqual((asked, request.sent), ([1], [200]))
 
 
 if __name__ == "__main__":

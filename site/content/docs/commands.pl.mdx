@@ -21,6 +21,8 @@ AQUA obsługujesz jedną komendą slash, `/aqua`, z opcjonalnym argumentem. AQUA
 | `/aqua finalize` | Zapisuje CLAUDE.md, AGENTS.md, README i rejestr decyzji. W przejętym projekcie aktualizuje tylko `.aqua/AQUA.md`, chyba że poprosisz o więcej. Samo `/aqua` bez argumentu nigdy nie wybiera tego etapu. Rusza on wtedy, gdy wywołasz go po nazwie albo gdy wymaga tego funkcja. |
 | `/aqua adapt` | W przejętym projekcie: ponownie ustala polecenia projektu i uruchamia jego kontrole na nowej gałęzi do przeglądu. |
 | `/aqua figma` albo `/aqua <link do Figmy>` | Uruchamia [rozszerzenie Figma](/pl/docs/stages/figma) z tym plikiem, w dowolnym momencie. |
+| `/aqua map <notatki>` | Rysuje procesy na [mapie produktu](/pl/docs/concepts/map). `from code` rysuje je z istniejącego projektu, a `check` porównuje mapę z kodem. |
+| `/aqua dashboard` albo `/aqua-dashboard` | Otwiera [dashboard](/pl/docs/concepts/dashboard). `/aqua-dashboard install` dodaje w terminalu polecenie `aqua`. |
 | `/aqua discard` | Usuwa gałąź `aqua/adapt` z konfiguracją, która nie została scalona. |
 
 Nazwy etapów to `adapt`, `discover`, `deploy`, `init`, `toolkit`, `agents` i `finalize`. Każdy z nich opisuje [przegląd etapów](/pl/docs/stages).

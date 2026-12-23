@@ -264,11 +264,62 @@ class Map(unittest.TestCase):
         for command in ("curl -X POST http://127.0.0.1:4317/api/map/approve?t=x -d '{}'",
                         "curl -d x http://localhost:4317/api/architecture/approve",
                         "curl -d x http://localhost:4317/api/term/input?t=x",
-                        "python3 - <<'E'\nopen_url('/api/map/approve')\nE", "python3 {} approve remind".format(MAP), "{} --root /p drop remind".format(MAP),
+                        "python3 - <<'E'\nopen_url('http://127.0.0.1:4317/api/map/approve')\nE", "python3 {} approve remind".format(MAP), "{} --root /p drop remind".format(MAP),
                         "{} local set mapApprovals.remind.approved '\"x\"'".format(STATE)):
             self.assertEqual(self.bash(command)[0], 2, command)
         for command in ("{} view remind".format(MAP), "python3 roadmap.py approve x", "git commit -m 'fix: api/map/approve'", "grep -r api/map/approve src", "{} check".format(MAP)):
             self.assertEqual(self.bash(command)[0], 0, command)
+
+    def test_a_renamed_design_can_be_dropped(self):
+        self.planned()
+        self.state([self.item()])
+        self.run_map("open", "sms", "remind")
+        os.rename(os.path.join(self.dir, "docs/architecture/flows/remind.md"),
+                  os.path.join(self.dir, "docs/architecture/flows/remind-client.md"))
+        code, err = self.guard("Write", {"file_path": os.path.join(self.dir, "src/x.js")})
+        self.assertEqual(code, 2)
+        self.assertIn("drop remind", err)
+        self.assertEqual(self.run_map("approve", "remind")[0], 1)
+        self.assertEqual(self.run_map("drop", "nothing")[0], 1)
+        self.assertEqual(self.run_map("drop", "remind")[0], 0)
+        self.assertEqual(self.edit("src/x.js"), 0)
+
+    def test_a_small_change_does_not_wait_for_approval(self):
+        self.planned()
+        self.state([self.item(size="small")])
+        code, out = self.run_map("open", "sms", "remind")
+        self.assertEqual(code, 1)
+        self.assertIn("not a large feature", out)
+
+    def test_an_approval_without_mermaid_says_it_was_partial(self):
+        self.planned()
+        self.assertIn("partial check", self.run_map("approve", "remind")[1])
+
+    def test_a_merge_does_not_reopen_what_closed_elsewhere(self):
+        self.git("checkout", "-q", "-b", "other")
+        self.state(history=[{"id": "t9", "title": "no map"}, {"id": "t10", "map": {"base": "HEAD~1"}}])
+        self.commit("closed on another branch")
+        self.git("checkout", "-q", "main")
+        self.write("src/booking/create.js", "function createBooking() { return 1 }\n")
+        self.commit("work here")
+        self.git("merge", "-q", "--no-commit", "--no-ff", "other")
+        self.assertEqual(self.bash("git commit -m 'chore: merge'")[0], 0)
+        self.state(history=[{"id": "t9"}, {"id": "t10"}, {"id": "mine"}])
+        self.git("add", "-A")
+        code, err = self.bash("git commit -m 'chore: merge'")
+        self.assertEqual(code, 2)
+        self.assertIn("mine closes", err)
+        self.assertNotIn("t9", err)
+
+    def test_a_bad_map_record_does_not_hide_the_plan_gate(self):
+        self.state([self.item(steps={})], history=[{"id": "x", "map": {"base": "deadbeef"}},
+                                                   {"id": "y", "title": "no record"}])
+        self.write("src/booking/create.js", "function createBooking() { return 1 }\n")
+        self.git("add", "-A")
+        code, err = self.bash("git commit -m 'feat: x'")
+        self.assertEqual(code, 2)
+        self.assertIn("planShown", err)
+        self.assertIn("y closes", err)
 
     def test_a_design_that_nothing_builds_is_named(self):
         def preflight():

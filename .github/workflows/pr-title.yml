@@ -37,7 +37,7 @@ jobs:
           TITLE: ${{ github.event.pull_request.title || inputs.title }}
         run: |
           types='feat|fix|docs|test|ci|chore|refactor'
-          scopes='router|adapt|discover|deploy|init|toolkit|agents|feature|finalize|tracker|figma|protocol|plugin|evals|readme|site|deps|deps-dev'
+          scopes='router|adapt|discover|deploy|init|toolkit|agents|feature|finalize|tracker|map|dashboard|figma|protocol|plugin|evals|readme|site|deps|deps-dev'
           pattern="^(${types})(\((${scopes})\))?!?: [^[:space:]]"
           if [[ "$TITLE" =~ $pattern ]]; then
             echo "Title OK: $TITLE"

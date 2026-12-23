@@ -110,6 +110,9 @@ The local store is `<git folder>/aqua/local.json`, usually `.git/aqua/local.json
 | `trackerPrivate` | Whether you confirmed that the tracker is private. |
 | `publicValues` | Values that are public although the store mentions them, such as your own site's domain. The commit guard lets them into a commit. AQUA adds one only with your yes. File names such as `tokens.css` never need to be listed. |
 | `technical` | Whether you write code. When you don't, AQUA asks only what you can answer and makes developer choices itself. Absent until AQUA has asked. |
+| `architectureReview` | Whether large features get an architecture review: `ask`, `always` or `never`. |
+| `mermaidFetch` | `false` when you declined the download of the diagram library, so AQUA does not ask again. |
+| `architecture`, `mapApprovals` | The designs you approved, each with a fingerprint of the exact text. |
 | `decisions` | The answers that stay on this machine. |
 | `trusted`, `visibility` | Written by AQUA itself: what this clone trusted, and the repository's visibility at the last check. |
 

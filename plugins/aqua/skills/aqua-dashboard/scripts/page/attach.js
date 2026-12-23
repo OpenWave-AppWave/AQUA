@@ -13,7 +13,7 @@ function drawFiles(to) {
 async function upload(f, file) {
   try {
     if (file.size > MAX) throw new Error('Larger than 50 MB');
-    const r = await fetch('/api/attach?t=' + encodeURIComponent(T) + '&path=' + encodeURIComponent(P.path) + '&name=' + encodeURIComponent(file.name), {method: 'POST', body: file});
+    const r = await fetch('/api/attach?path=' + encodeURIComponent(P.path) + '&name=' + encodeURIComponent(file.name), {method: 'POST', headers: signed(), body: file});
     const said = await r.json();
     if (!r.ok) throw new Error(said.error);
     f.path = said.path;

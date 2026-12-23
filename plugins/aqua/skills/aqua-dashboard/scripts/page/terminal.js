@@ -57,7 +57,7 @@ async function termType(t) {
 function termFollow(t) {
   terms.forEach(o => { if (o !== t && o.source) { o.source.close(); o.source = null; } });
   if (!t || t.source) return;
-  const s = t.source = new EventSource(`/api/term/stream?id=${t.id}&from=${t.at}&t=` + encodeURIComponent(T));
+  const s = t.source = new EventSource(`/api/term/stream?id=${t.id}&from=${t.at}`);
   s.onmessage = e => { t.at = +e.lastEventId; t.x.write(Uint8Array.from(atob(e.data), c => c.charCodeAt(0))); };
   s.addEventListener('ready', () => t.x.write('', () => { t.quiet = false; }));
   s.addEventListener('end', () => termGone(t));
