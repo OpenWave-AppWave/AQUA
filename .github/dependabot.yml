@@ -12,6 +12,10 @@ updates:
     # see fumadocs-ui (an npm: alias of @fumadocs/base-ui). Bump the three by hand.
     ignore:
       - dependency-name: "fumadocs-*"
+      # Release 6 has only woff2 files. lib/og.tsx draws the share images from woff,
+      # because next/og does not read woff2.
+      - dependency-name: "@fontsource/inter"
+        update-types: ["version-update:semver-major"]
     groups:
       site-minor-and-patch:
         update-types: [minor, patch]

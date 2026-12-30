@@ -123,7 +123,9 @@ class Dashboard(unittest.TestCase):
         env = dict(os.environ, PATH=os.path.join(cls.dir, "bin") + os.pathsep + os.environ["PATH"],
                    CLAUDE_CODE_SESSION_ID="1", SHELL="/bin/sh", CLAUDE_CONFIG_DIR=os.path.join(cls.dir, "home"), XDG_CACHE_HOME=cls.cache.name)
         cls.proc = subprocess.Popen([sys.executable, "-B", SCRIPT, cls.dir, "--port", "0", "--no-open"],
-                                    stdout=subprocess.PIPE, text=True, env=env)
+                                    stdout=subprocess.PIPE, text=True, env=env,
+                                    # As after `aqua . &`: a shell starts background programs with Ctrl+C ignored.
+                                    preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_IGN))
         cls.env = env
         cls.base, cls.file, cls.login, cls.signed = sign_in(cls.proc)
 
@@ -257,25 +259,38 @@ class Dashboard(unittest.TestCase):
         def follow():
             url = self.base + "/api/term/stream?from=0&id=" + tid
             with urllib.request.urlopen(urllib.request.Request(url, headers={"Cookie": self.signed["Cookie"]}), timeout=20) as r:
-                got.append(r.read().decode())
-        reader = threading.Thread(target=follow)
+                for line in r:
+                    got.append(line.decode())
+
+        def shown():
+            data = re.findall(r"^id: \d+\ndata: (.*)$", "".join(got), re.M)
+            return b"".join(base64.b64decode(x) for x in data).decode(errors="replace").replace("\r", "")
+
+        def output(line):  # a line the program printed, not the echo of what was typed; a prompt may stand before it
+            return r"(?m)^(.*[$#%] )?" + line + "$"
+        reader = threading.Thread(target=follow, daemon=True)
         reader.start()
 
         def type_in(text):
             self.assertEqual(self.call("/api/term/input", {"id": tid, "text": text})[0], 200)
         self.assertEqual(self.call("/api/term/resize", {"id": tid, "cols": 77, "rows": 33})[0], 200)
         type_in("echo at=$(pwd -P) żółć nested=[$CLAUDE_CODE_SESSION_ID]; stty size; test -t 0 && echo real\n")
-        type_in("sleep 60\n")
-        time.sleep(1)
+        type_in("echo asleep; sleep 60\n")
+        until = time.time() + 15
+        while not re.search(output("asleep"), shown()) and time.time() < until:  # a busy machine starts a shell slowly
+            time.sleep(0.05)
+        time.sleep(0.5)
         type_in("\x03")  # Ctrl+C reaches the program, not the dashboard
         type_in("echo went on\nexit\n")
         reader.join(15)
         self.assertFalse(reader.is_alive())
-        text = b"".join(base64.b64decode(x) for x in re.findall(r"^id: \d+\ndata: (.*)$", got[0], re.M)).decode()
-        for part in ("at=" + os.path.realpath(self.dir) + " żółć nested=[]", "33 77", "\nreal", "\nwent on"):
-            self.assertIn(part, text.replace("\r", ""))
-        self.assertIn("event: ready", got[0])
-        self.assertTrue(got[0].endswith("event: end\ndata: 1\n\n"))
+        text = shown()
+        for part in ("at=" + os.path.realpath(self.dir) + " żółć nested=[]", "33 77"):
+            self.assertIn(part, text)
+        for line in ("real", "went on"):
+            self.assertRegex(text, output(line))
+        self.assertIn("event: ready", "".join(got))
+        self.assertTrue("".join(got).endswith("event: end\ndata: 1\n\n"))
         self.assertEqual(json.loads(self.call(listed)[1]), [])
         self.assertEqual(self.call("/api/term/input", {"id": tid, "text": "x"})[0], 400)
 
