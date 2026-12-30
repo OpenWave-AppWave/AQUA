@@ -512,6 +512,8 @@ class Files(unittest.TestCase):
     def test_every_script_the_skills_call_can_be_executed(self):
         for name in sorted(os.listdir(SCRIPTS)):
             path = os.path.join(SCRIPTS, name)
+            if not os.path.isfile(path):
+                continue
             with open(path, "rb") as f:
                 if f.read(2) == b"#!":
                     self.assertTrue(os.access(path, os.X_OK), name)
