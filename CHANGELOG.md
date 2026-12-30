@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.7.0](https://github.com/OpenWave-AppWave/AQUA/compare/v0.6.1...v0.7.0) (2026-12-30)
+
+
+### Features
+
+* **feature:** choose the tests from the diff and run each check once ([#172](https://github.com/OpenWave-AppWave/AQUA/issues/172)) ([35c5e58](https://github.com/OpenWave-AppWave/AQUA/commit/35c5e586f7c22c578162b6ea5906b2066a4ac3b4))
+* **router:** say where you are and what comes next, from the first run on ([#177](https://github.com/OpenWave-AppWave/AQUA/issues/177)) ([5b243b8](https://github.com/OpenWave-AppWave/AQUA/commit/5b243b861ae225efb1d71562ee18b8cca26042e6))
+
+
+### Bug Fixes
+
+* **dashboard:** let Ctrl+C work in a dashboard started in the background ([#175](https://github.com/OpenWave-AppWave/AQUA/issues/175)) ([b5fcf88](https://github.com/OpenWave-AppWave/AQUA/commit/b5fcf880582b52c5ec20e06660cf243c81a5a63f))
+
 ## [0.6.1](https://github.com/OpenWave-AppWave/AQUA/compare/v0.6.0...v0.6.1) (2026-12-23)
 
 
