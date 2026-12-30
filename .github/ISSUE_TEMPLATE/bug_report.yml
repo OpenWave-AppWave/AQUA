@@ -31,6 +31,9 @@ body:
         - aqua-feature
         - aqua-finalize
         - aqua-tracker
+        - aqua-map
+        - aqua-figma
+        - aqua-dashboard
     validations:
       required: true
   - type: textarea

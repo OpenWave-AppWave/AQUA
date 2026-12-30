@@ -5,7 +5,7 @@ description: AQUA's own security gate for large features, how every finding is c
 icon: ShieldCheck
 ---
 
-Security is part of every feature in AQUA, not a phase at the end. A large feature closes only after a security gate on its diff, and a small change gets at least a review of its diff.
+Security is part of every feature in AQUA, not a phase at the end. A large feature closes only after a security gate on its diff, and a small change gets a review of its diff, unless it only touches text, images, plain stylesheets or translations.
 
 ## The security gate
 
@@ -36,7 +36,7 @@ On the full diff of a large feature, AQUA runs:
 
 The dependency audit (`npm audit`, `pip-audit`, `cargo audit`, `osv-scanner` or the project's own) runs too if any package was added. Optional tools such as `differential-review`, Semgrep and `/security-review` add depth: their findings go into the same file and are checked like the rest. A tool that is not installed is skipped and noted, never a gap.
 
-A small change runs the full gate only when it touches untrusted input, authentication, authorization, secrets, file or network access, or dependencies. Otherwise `/security-review` on the diff is enough.
+A small change runs the full gate only when it touches untrusted input, authentication, authorization, secrets, file or network access, or dependencies. Otherwise `/security-review` on the diff is enough. A change to nothing but text, images, plain stylesheets or translations gets no review; the commit guard still looks for secrets.
 
 ### The findings file
 
@@ -44,7 +44,7 @@ Each run is one JSON file, so a run can be checked, compared with the previous o
 
 ### What blocks a feature
 
-The gate is blocked while a confirmed critical or high finding is not fixed. After the fix AQUA runs the gate again on the changed code, and the last run decides. An unclear high finding is fixed too, or you accept it with a reason. For each confirmed medium and low finding you decide: fix now, defer, or accept with a reason. The gate is incomplete while a finding is unchecked or no review is recorded. The summary lists every finding, its status and where it is recorded.
+The gate is blocked while a confirmed critical or high finding is not fixed. After the fix AQUA runs the gate again on the changed code, and the last run decides. An unclear critical or high finding also blocks, until it is fixed or you accept it with a reason. For each confirmed or unclear medium and low finding you decide: fix now, defer, or accept with a reason. The gate is incomplete while a finding is unchecked or no review is recorded. The summary lists every finding, its status and where it is recorded.
 
 ### Where findings are recorded
 
@@ -135,7 +135,7 @@ AQUA offers three ways, in this order:
 
 ### The commit guard
 
-The plugin ships one hook. Before each shell command, it checks whether the command is a `git commit` in an AQUA project. It reads the command the way a shell does, so the words "git commit" inside a quoted message, an issue body or a heredoc are not a commit. If so, it blocks a commit that would take in a known token, an env or key file, AQUA's local store, a state file with permissions in it, or a value kept in the local store, such as a deploy host. It does not mistake a file name such as `tokens.css` for a host, and a public value you list in `publicValues` passes. It also blocks Semgrep without `--metrics=off`, gitleaks without `--redact` (only when the command runs them, not when a commit message names them), and pushes or uploads by the security reviewer and test runner agents. The same hook also runs before file edits: on the branch of a large feature, it holds back code until the [plan has been shown](/docs/stages/feature#36-implement) and, when a design of the [product map](/docs/concepts/map) or an architecture review is open for it, until you have approved it. It blocks the agent from giving that approval itself. In a project with a product map, it also blocks the commit that closes a change until the map is settled.
+The plugin ships two hooks. One runs when a session starts: in an AQUA project it says where the project stands and what comes next. The other is the commit guard. Before each shell command, it checks whether the command is a `git commit` in an AQUA project. It reads the command the way a shell does, so the words "git commit" inside a quoted message, an issue body or a heredoc are not a commit. If so, it blocks a commit that would take in a known token, an env or key file, AQUA's local store, a state file with permissions in it, or a value kept in the local store, such as a deploy host. It does not mistake a file name such as `tokens.css` for a host, and a public value you list in `publicValues` passes. It also blocks Semgrep without `--metrics=off`, gitleaks without `--redact` (only when the command runs them, not when a commit message names them), and pushes or uploads by the security reviewer and test runner agents. The commit guard also runs before file edits: on the branch of a large feature, it holds back code until the [plan has been shown](/docs/stages/feature#36-implement) and, when a design of the [product map](/docs/concepts/map) or an architecture review is open for it, until you have approved it. It blocks the agent from giving that approval itself. In a project with a product map, it also blocks the commit that closes a change until the map is settled.
 
 The message names the file, the line and the kind of problem, never the value. You can always run a blocked command yourself: in Claude Code, start it with `!`. Outside AQUA projects the hook does nothing, and if it fails for any reason, the command runs. If you copied the skills by hand instead of installing the plugin, there is no hook, and AQUA runs the same check as a script before each commit.
 

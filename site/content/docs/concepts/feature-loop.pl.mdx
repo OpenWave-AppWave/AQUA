@@ -7,7 +7,7 @@ icon: Repeat
 
 W AQUA spec-driven development oznacza, że duża funkcja dostaje spisaną specyfikację, plan i listę zadań, sprawdzone względem siebie, zanim powstanie jakikolwiek kod. Kod powstaje potem z tych zadań, przechodzi bramkę bezpieczeństwa i testy, a przed zamknięciem funkcji AQUA porównuje go z kryteriami akceptacji ze specyfikacji.
 
-AQUA przechodzi tę pętlę przy każdej zmianie, o którą prosisz w [etapie Feature](/pl/docs/stages/feature). Korzysta z trzech istniejących narzędzi: [GitHub Spec Kit](https://github.com/github/spec-kit) daje specyfikację, plan i zadania, [Ponytail](https://github.com/DietrichGebert/ponytail) pilnuje, żeby kodu było mało, a własna metoda bezpieczeństwa AQUA, którą mogą pogłębić opcjonalne narzędzia, takie jak [skille Trail of Bits](https://github.com/trailofbits/skills), Semgrep i `/security-review` z Claude Code, sprawdza, czy można to wypuścić.
+AQUA przechodzi tę pętlę przy każdej zmianie, o którą prosisz w [etapie Feature](/pl/docs/stages/feature). Korzysta z dwóch istniejących narzędzi i własnej metody bezpieczeństwa: [GitHub Spec Kit](https://github.com/github/spec-kit) daje specyfikację, plan i zadania, [Ponytail](https://github.com/DietrichGebert/ponytail) pilnuje, żeby kodu było mało, a własna metoda bezpieczeństwa AQUA, którą mogą pogłębić opcjonalne narzędzia, takie jak [skille Trail of Bits](https://github.com/trailofbits/skills), Semgrep i `/security-review` z Claude Code, sprawdza, czy można to wypuścić.
 
 ## Mała zmiana czy duża funkcja
 
@@ -24,7 +24,7 @@ Zmiana jest **duża**, jeśli spełnia choć jeden warunek:
 
 Wszystko inne to **mała zmiana**: poprawka błędu, zmiana tekstu albo stylu, zmiana konfiguracji, ograniczony refaktor, drobny dodatek w istniejącym wzorcu. Jeśli po jednym pytaniu rozmiar dalej jest niejasny, AQUA traktuje zmianę jako dużą.
 
-Mała zmiana idzie krótką ścieżką: Ponytail, kontrola bezpieczeństwa diffa, pasujące do niej testy i commit. Bez Spec Kit, bez researchu i bez minimalnej liczby pytań.
+Mała zmiana idzie krótką ścieżką: Ponytail, kontrola bezpieczeństwa diffa (chyba że zmienił się tylko tekst, obrazy albo zwykłe style), pasujące do niej testy i commit. Bez Spec Kit, bez researchu i bez minimalnej liczby pytań.
 
 ## Jak przebiega duża funkcja
 

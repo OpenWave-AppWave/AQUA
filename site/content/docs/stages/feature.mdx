@@ -19,13 +19,13 @@ Describe the change after `/aqua`. Several requests can go in as a queue, and `n
 /aqua next
 ```
 
-If any stage from Discover through Agents is still pending, AQUA puts your request first in the queue, tells you which stage runs first, and runs that stage. Stages marked done or skipped do not block the loop.
+If a required stage (Discover, Deploy, Init, or Adapt for existing code) is still pending, AQUA puts your request first in the queue, tells you which stage runs first, and runs that stage. Pending Toolkit and Agents do not hold it back. Stages marked done or skipped do not block the loop.
 
 ## Queue and next
 
 With one request, AQUA works on it. With several requests, or `queue …`, it sizes each one, writes them to `features.queue` in [the state file](/docs/concepts/state) in order, shows you the queue, and works through it from the top. The queue is what lets AQUA batch the slow full e2e suite.
 
-`next` takes the first item in the queue. When changes land through pull requests, it skips items that already have a branch: they are in review or were started earlier, and AQUA names them. When the item it takes points at an existing Spec Kit spec, AQUA continues it: it skips research (3.1), questions (3.2) and the specify flow (3.4), still opens the tracker issue (3.3), runs `speckit-analyze` on the spec, and implements the tasks that are not checked off yet.
+`next` takes the first item in the queue. When changes land through pull requests, it skips items that already have a branch: they are in review or were started earlier, and AQUA names them. When the item it takes points at an existing Spec Kit spec, AQUA continues it: it skips research (3.1), questions (3.2) and the specify flow (3.4), still opens the tracker issue (3.3), runs `speckit-analyze` on the spec, shows you the plan and the tasks, and implements the tasks that are not checked off yet.
 
 After a feature closes, AQUA switches back to the default branch and continues with the next queued item. If that item builds on a feature still in review, AQUA asks whether to wait for the merge or to start from that feature's branch.
 
@@ -46,7 +46,7 @@ AQUA records the branch and its `base`, the commit the work starts from, in the 
 
 ## 1. Sizing
 
-AQUA classifies the work before any other work on the request and tells you the result with a one-line reason. You can overrule it.
+AQUA classifies the work before any other work on the request and tells you the size and the [test weight](/docs/concepts/testing), with a one-line reason. You can overrule both.
 
 A change is **large** if any of these is true:
 
@@ -78,12 +78,12 @@ A small change gets no Spec Kit, no research phase and no minimum question count
 </Step>
 <Step>
 
-**Security.** If the change touches untrusted input, auth, secrets, file or network access, or dependencies, the full [security gate](#38-security-gate) runs. A change to text, images or plain stylesheets needs no review. Everything else gets `/security-review` on the feature's diff.
+**UI check.** A UI change is checked in the browser against `DESIGN.md`.
 
 </Step>
 <Step>
 
-**UI check.** A UI change is checked in the browser against `DESIGN.md`.
+**Security.** If the change touches untrusted input, auth, secrets, file or network access, or dependencies, the full [security gate](#38-security-gate) runs. A change to text, images or plain stylesheets needs no review. Everything else gets `/security-review` on the feature's diff.
 
 </Step>
 <Step>
@@ -128,7 +128,7 @@ AQUA asks at least 3 questions grounded in the research. They cover topics such 
 - each proposed package or skill: take it, or build without it
 - acceptance: how you will judge that it works
 - rollout: feature flag, migration order, backward compatibility
-- whether you want an [architecture review](#architecture-review) for this feature
+- whether you want an [architecture review](#architecture-review) for this feature (it does not count towards the 3)
 
 ### 3.3 Tracker: open
 
@@ -139,7 +139,7 @@ If Jira or Trello is on, AQUA creates the feature's parent issue and moves it to
 AQUA runs the full Spec Kit flow and does not skip its gates on a large feature:
 
 1. `speckit-specify` with the feature description and your answers. The spec says what and why, not how.
-2. `security-requirement-extraction` adds security requirements to the spec. Abuse cases are written as requirements the feature meets, never as a recipe for the attack, because the spec is committed.
+2. AQUA adds security requirements to the spec, with the `security-requirement-extraction` skill too when it is installed. Abuse cases are written as requirements the feature meets, never as a recipe for the attack, because the spec is committed.
 3. `speckit-clarify` closes the remaining ambiguity. Its questions go to you.
 4. `speckit-checklist` validates the requirements.
 5. `speckit-plan` writes the plan with the stack and the chosen packages. Where the `architect` agent exists, it drafts the design first. Every new dependency, abstraction, service or table in the plan needs a reason tied to a requirement, or it is removed. `sharp-edges` checks new API or config surface. When the API between parts changes, the plan changes the contract first.
@@ -188,7 +188,7 @@ AQUA's own security method runs on the feature's full diff, from its `base`. It 
 
 Tools you have installed add depth: `differential-review`, a `semgrep` scan with metrics off and named rulesets, `/security-review`, and the dependency audit if any package was added. Their findings go into the same file and are checked like the rest. A tool that is missing is skipped and noted, never a gap. The `semgrep` scan and `/security-review` run in the main session: the Trail of Bits `semgrep` skill asks you to approve its scan plan, which a subagent cannot do, and `/security-review` is meant as an independent second pass.
 
-Every confirmed high and critical finding is fixed, and the gate runs again on the fixed code: the last run decides. For each lower finding you decide: fix now, defer, or accept. A deferred or accepted finding goes to the local store, never into the spec, a commit, a pull request or a public issue. When the gate passes, the state file records only the date, the scope and the result. Details are in [Security](/docs/concepts/security).
+Every confirmed high and critical finding is fixed, and the gate runs again on the fixed code: the last run decides. For each lower finding you decide: fix now, defer, or accept. A deferred or accepted finding goes to the local store, never into the spec, a commit, a pull request or a public issue. When the gate passes, the state file records the date, the method, the scope and the result, and no findings. Details are in [Security](/docs/concepts/security).
 
 ### 3.9 Tests
 

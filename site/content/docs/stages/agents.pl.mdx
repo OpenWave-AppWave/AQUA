@@ -7,7 +7,7 @@ icon: Bot
 
 Etap Agents zamienia toolkit wybrany w [etapie Toolkit](/pl/docs/stages/toolkit) w subagentów zapisanych w `.claude/agents/`. Każdy agent ma jedno zadanie, stałą listę narzędzi, model, skille, z których korzysta, i ustalony format odpowiedzi dla głównej sesji. Potem [pętla funkcji](/pl/docs/stages/feature) przekazuje im research, planowanie, kod, przegląd i testy.
 
-Ten etap wymaga uzupełnionego toolkitu. Jeśli chcesz uruchomić go ponownie, na przykład żeby dodać albo usunąć agenta, wpisz:
+W nowym projekcie ten etap wymaga uzupełnionego toolkitu. Jeśli chcesz uruchomić go ponownie, na przykład żeby dodać albo usunąć agenta, wpisz:
 
 ```text
 /aqua agents
@@ -107,7 +107,7 @@ Tak wygląda na przykład frontmatter test runnera w projekcie Bookshelf, w któ
 ```md title=".claude/agents/test-runner.md"
 ---
 name: test-runner
-description: Runs the Bookshelf test suites and diagnoses failures. Use at the end of every feature (unit and smoke) and for full e2e runs. Does not change application code.
+description: Runs the Bookshelf tests a change needs and diagnoses failures. Use before a change closes, and for full e2e runs. Does not change application code.
 tools: Read, Glob, Grep, Bash
 model: haiku
 ---

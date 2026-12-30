@@ -5,7 +5,7 @@ description: "Frontend and backend with no shared contract: join the repositorie
 icon: Braces
 ---
 
-When a frontend calls a backend and nothing describes the API between them, a change on one side can break the other without anyone noticing. AQUA fixes this with one committed contract file that the backend owns, a client generated from it, and a check that runs after every feature.
+When a frontend calls a backend and nothing describes the API between them, a change on one side can break the other without anyone noticing. AQUA fixes this with one committed contract file that the backend owns, a client generated from it, and a check that runs after every feature that changes more than text.
 
 The rules come from [`plugins/aqua/skills/aqua/references/contract.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/contract.md) and, for separate repositories, [`plugins/aqua/skills/aqua-adapt/references/join-repositories.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-adapt/references/join-repositories.md).
 
@@ -150,5 +150,5 @@ flowchart TD
 ```
 
 - The plan changes the contract first, then regenerates the client, then the code on both sides.
-- `commands.contract` runs with lint and typecheck after every feature. See [Testing](/docs/concepts/testing).
+- `commands.contract` runs with lint and typecheck after every feature that changes more than text. See [Testing](/docs/concepts/testing).
 - A change to an internal contract is sized by the normal rules. A change to a public API, or to parts released separately, is always a large feature.

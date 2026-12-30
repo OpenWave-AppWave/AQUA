@@ -62,7 +62,7 @@ Each flow names its files, so a script knows which flows a change touches:
 | No flow is touched | Nothing |
 | The code changed, the process did not | Records that in one sentence |
 | The process, data or screens changed | Updates the flow and shows before and after |
-| New files belong to no flow | Adds them to one, or draws a new flow |
+| New files belong to no flow | Adds them to one, draws a new flow, or records why they belong to none |
 | The code differs from the design | Stops and asks you which one gives way |
 
 The plugin blocks the commit that closes a change until the map is settled. When code changes outside AQUA, `/aqua` names the flows that may be out of date the next time it runs.

@@ -7,7 +7,7 @@ icon: Flag
 
 Etap Finalize zapisuje instrukcje i dokumentację, które zostają w repo po konfiguracji. Z nich korzystają kolejne sesje Claude Code, inni agenci kodujący i ludzie. AQUA pisze na podstawie tego, co jest w repo, a nie tego, co było w planie, i każde polecenie uruchamia, zanim je zapisze.
 
-Finalize przydaje się na końcu konfiguracji albo po partii funkcji, a potem za każdym razem, gdy zmieniają się konwencje, polecenia, agenci albo architektura. Duża funkcja, która wprowadza konwencję, polecenie albo nowy element architektury, wywołuje go przy zamknięciu. Możesz też uruchomić go wprost:
+Finalize przydaje się na końcu konfiguracji albo po partii funkcji, a potem za każdym razem, gdy zmieniają się konwencje, polecenia, agenci albo architektura. Zmiana, która wprowadza konwencję, polecenie albo nowy element architektury, wywołuje go przy zamknięciu. Możesz też uruchomić go wprost:
 
 ```text
 /aqua finalize
@@ -36,7 +36,7 @@ Zanim zacznie pisać, AQUA czyta [plik stanu](/pl/docs/concepts/state) i samo re
 - stack z wersjami,
 - polecenia (install, dev, build, lint, typecheck, unit, smoke, e2e) dokładnie tak, jak są zapisane w stanie,
 - układ repo: przy regułach struktury do czego służy każda strefa i same reguły w kilku linijkach, z odesłaniem do `.aqua/structure.json` jako źródła prawdy; w przeciwnym razie gdzie leży kod, testy, specyfikacje i migracje,
-- przebieg pracy: funkcje idą przez [pętlę funkcji](/pl/docs/stages/feature), małe zmiany krótką ścieżką, duże funkcje przez pełny Spec Kit, Ponytail zawsze włączony, bramka bezpieczeństwa przed zamknięciem (własna metoda AQUA, z ostatnim udanym przebiegiem w pliku stanu), testy unit i smoke po każdej funkcji, pełne e2e co trzecią dużą funkcję albo gdy kolejka się kończy,
+- przebieg pracy: funkcje idą przez [pętlę funkcji](/pl/docs/stages/feature), małe zmiany krótką ścieżką, duże funkcje przez pełny Spec Kit, Ponytail zawsze włączony, bramka bezpieczeństwa przed zamknięciem (własna metoda AQUA, z ostatnim udanym przebiegiem w pliku stanu), testy dobrane do tego, co zmiana może zepsuć, a pełne e2e co trzecią dużą funkcję, przy wrażliwych zmianach i przed wydaniem,
 - konwencje, które naprawdę przyjęto i których nie widać od razu w kodzie,
 - jacy agenci istnieją i kiedy używać którego, oraz które skille do czego służą,
 - twarde zasady: gdzie są sekrety, czego nigdy nie commitować i co wymaga twojej zgody (push, wdrożenie, zapisy w trackerze oraz nowe zależności, jeśli tak zdecydujesz),
@@ -76,12 +76,12 @@ AQUA uruchamia każde polecenie zapisane w dokumentach i sprawdza, czy działa, 
 </Step>
 <Step>
 
-Sprawdza, czy w żadnym pliku nie ma sekretu, tokena ani prywatnego adresu URL.
+Sprawdza, czy w żadnym pliku nie ma sekretu, tokena, prywatnego adresu URL ani otwartego znaleziska bezpieczeństwa.
 
 </Step>
 <Step>
 
-Sprawdza, czy pliki zgadzają się ze sobą i z plikiem stanu.
+Sprawdza, czy pliki zgadzają się ze sobą i z plikiem stanu oraz czy każde odwołanie do sekcji w `docs/aqua.md` prowadzi do istniejącej sekcji.
 
 </Step>
 <Step>

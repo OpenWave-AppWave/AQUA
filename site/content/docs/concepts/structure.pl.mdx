@@ -50,7 +50,7 @@ Skrypt nigdy nie uruchamia polecenia z manifestu, bo plik w repozytorium nie mo�
 
 ## Jak to jest egzekwowane
 
-AQUA dodaje trzy hooki do `.claude/settings.json` projektu, więc działają też u współpracowników bez wtyczki, a gdy czegoś brakuje albo coś jest zepsute, praca toczy się dalej.
+AQUA dodaje trzy hooki do `.claude/settings.json` projektu, więc działają też u współpracowników bez wtyczki. Jeśli ustawiasz AQUA tylko dla siebie, trafiają do twojego `.claude/settings.local.json`. Gdy czegoś brakuje albo coś jest zepsute, praca toczy się dalej.
 
 - **Przed edycją** hook odmawia zmian w manifeście, jego stanie wyjściowym, skryptach hooków i plikach konfiguracji narzędzi do granic (na przykład `eslint.config.mjs` albo `.importlinter`). Agenci luzują konfigurację lintera zamiast poprawić kod, więc te pliki zmieniają się tylko za twoją zgodą. W trybie `block` hook odmawia też nowego pliku poza zadeklarowanymi folderami.
 - **Po edycji** sprawdza plik i mówi agentowi, co jest nie tak, żeby poprawił to w tej samej turze.

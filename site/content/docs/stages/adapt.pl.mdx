@@ -172,7 +172,9 @@ Wszystkie pliki AQUA trafiają na gałąź `aqua/adapt`, tworzoną w drugim work
 - `.aqua/` (plik stanu i `.aqua/AQUA.md`),
 - `.specify/` i `.claude/skills/speckit-*`,
 - jedną linię importu w CLAUDE.md,
-- klucze wtyczki w `.claude/settings.json`.
+- klucze wtyczki w `.claude/settings.json`,
+- przy włączonej kontroli struktury: `.aqua/structure.json`, stan wyjściowy, `.aqua/hooks/`, hooki w pliku ustawień i, gdy projekt ma CI, jeden krok w CI,
+- to, co zatwierdzisz w planie sprzątania, w osobnym commicie.
 
 Każda zmiana pliku stanu jest commitowana przed kolejnym pytaniem, więc przerwane uruchomienie wznawia się z czystej gałęzi. Jeśli hook commita padnie na plikach AQUA, AQUA pokazuje jego wynik i pyta, czy poprawić to, co wskazuje, czy commitować z `--no-verify`. Jeśli git ignoruje którąś ze ścieżek AQUA, plan zmian nazywa regułę i zmianę w `.gitignore`, która pozwoli zacommitować plik. AQUA nigdy nie używa `git add -f`.
 
@@ -183,7 +185,7 @@ Pierwszy commit, po planie uruchomienia, zapisuje to, co ustaliło uruchomienie.
 | Pole | Co zawiera |
 |------|------------|
 | `project`, `stack` | Czym jest projekt i jego stack, z przeglądu i twoich poprawek |
-| `commands` | Po jednym poleceniu na nazwę (install, dev, build, lint, typecheck, unit, smoke, e2e, audit), puste, gdy projekt go nie ma |
+| `commands` | Po jednym poleceniu na nazwę (install, dev, build, lint, typecheck, unit, integration, smoke, e2e, audit), puste, gdy projekt go nie ma |
 | `checks` | Status każdego polecenia przy pierwszym uruchomieniu przez AQUA |
 | `checkEnv` | `CI: "true"` i pusta wartość dla każdego czyszczonego klucza |
 | `parts` | Ścieżka i rola każdej części, tylko gdy jest ich kilka |
@@ -222,11 +224,12 @@ Po obecności bloku `adapt` każdy kolejny etap poznaje, że projekt został prz
 
 ### `.aqua/AQUA.md`
 
-AQUA tworzy ten plik z [`templates/AQUA.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-adapt/templates/AQUA.md) i wypełnia go danymi z pliku stanu. Plik mówi Claude Code, jak pracować w tym projekcie, w czterech sekcjach:
+AQUA tworzy ten plik z [`templates/AQUA.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-adapt/templates/AQUA.md) i wypełnia go danymi z pliku stanu. Plik mówi Claude Code, jak pracować w tym projekcie:
 
 - **Workflow**: każda zmiana idzie przez `/aqua <zmiana>`, Ponytail działa zawsze, bramka bezpieczeństwa rusza przed zamknięciem zmiany, a do tego sposób, w jaki zmiany trafiają do głównej gałęzi.
 - **Commands**: po jednej linii na polecenie.
 - **Checks**: kontrole ze statusami i reguła, że każde polecenie projektu działa jako `env CI=true KEY= <command>`, z tym samym prefiksem w regułach allow.
+- **Structure**: gdzie trafia nowy kod, gdy kontrola struktury jest włączona.
 - **Hard rules**: gdzie zostają sekrety oraz to, że push, wdrożenie, zapisy w trackerze i nowe zależności czekają na twoją zgodę, chyba że dałeś stałą zgodę. Liczy się tylko zgoda w magazynie lokalnym AQUA, a nie zapis w commitowanym pliku, nawet w tym.
 
 Plik mówi też wprost, że gdy jego reguły różnią się od reguł projektu, wygrywają reguły projektu.
@@ -292,7 +295,7 @@ Etap kończy się w pięciu krokach:
 Podsumowanie kończą dwie linie i jest ono ostatnią wiadomością etapu. Etapy Toolkit i Agents nigdy nie ruszają w tej samej turze.
 
 - **Undo**: dokładne polecenia dla tego uruchomienia. Gałąź niescalona: `git branch -D aqua/adapt`. Gałąź scalona: `git revert --no-edit <default branch tip before>..<aqua/adapt tip>`, nigdy `git reset --hard`. Do tego, jeśli dotyczy: usunięcie linii w `CLAUDE.local.md` i wpisu exclude, kroki importu z `adapt.import` albo wskazanie `<folder>-before-aqua` po połączeniu repozytoriów.
-- **Next**: po scaleniu gałęzi `/aqua` uruchamia etapy Toolkit i Agents, jeśli czekają, a potem kolejkę. `/aqua <twoja zmiana>` stawia twoją zmianę na początku.
+- **Next**: po scaleniu gałęzi `/aqua` uruchamia etapy Toolkit i Agents, jeśli czekają, a potem kolejkę. `/aqua <twoja zmiana>` od razu buduje tę zmianę, a Toolkit i Agents mogą poczekać.
 
 Szczegóły są w [`references/hand-over.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-adapt/references/hand-over.md).
 

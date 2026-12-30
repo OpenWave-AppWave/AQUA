@@ -14,7 +14,7 @@ Short answers to the questions people ask before and during their first AQUA pro
 
 Yes. Run `/aqua` in a folder that already has code and AQUA starts Adapt in place of Discover, Deploy and Init. It reads the project, runs your own install, lint, build and tests in a temporary copy of your default branch, and puts its setup on a separate branch, `aqua/adapt`.
 
-Your code, CI, deploy and instruction files stay as they are. Fixes and missing tooling become queued features instead of changes made during setup. See [Existing project](/docs/existing-project).
+Your code and deploy stay as they are. CLAUDE.md gets one import line; other instruction files and CI change only if you approve it in the Change plan. Fixes and missing tooling become queued features instead of changes made during setup. See [Existing project](/docs/existing-project).
 
 </Accordion>
 <Accordion title="Is AQUA free?">
@@ -68,14 +68,14 @@ No. AQUA works out once whether you write code and remembers it on your machine.
 </Accordion>
 <Accordion title="Can I skip a stage?">
 
-AQUA does not skip a stage silently. A stage that does not apply, such as Deploy for a library, is marked skipped with a one-line reason. In an adapted project you can put off the Toolkit and Agents stages and run them later with `/aqua toolkit` or `/aqua agents`.
+AQUA does not skip a stage silently. A stage that does not apply, such as Deploy for a library, is marked skipped with a one-line reason. Toolkit and Agents can wait in any project; run them later with `/aqua toolkit` or `/aqua agents`.
 
-You cannot skip the checks that close a feature. A large feature does not skip the Spec Kit gates, and nothing is closed on a red test run. You can overrule how AQUA sizes a request, and you can run any stage again by name to revise its decisions. See [Commands](/docs/commands).
+AQUA never skips a step of a large feature on its own. If you tell it to skip one, it records the reason and names it in the summary. Nothing is closed on a red test run. You can overrule how AQUA sizes a request, and you can run any stage again by name to revise its decisions. See [Commands](/docs/commands).
 
 </Accordion>
 <Accordion title="Can I stop and come back later?">
 
-Yes. Each stage saves its decisions and progress in `.aqua/state.json`. Run `/aqua` in the project again, even in a new session, and AQUA picks up at the first stage still pending, or at the feature queue once setup is done. An interrupted Adapt run resumes from the last step it saved on the `aqua/adapt` branch. See [State file](/docs/concepts/state).
+Yes. Each stage saves its decisions and progress in `.aqua/state.json`. Run `/aqua` in the project again, even in a new session, and AQUA picks up where you stopped: a pending required stage, then the change in progress, then Toolkit and Agents, then the queue. An interrupted Adapt run resumes from the last step it saved on the `aqua/adapt` branch. See [State file](/docs/concepts/state).
 
 </Accordion>
 <Accordion title="Does it work with Jira or Trello?">

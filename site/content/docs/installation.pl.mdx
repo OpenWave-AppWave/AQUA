@@ -48,6 +48,8 @@ Jeśli nie chcesz korzystać z systemu wtyczek, skopiuj katalogi z `plugins/aqua
 
 <Callout type="warn">
 Skopiuj wszystkie. Skille etapów czytają wspólne pliki z sąsiedniego `aqua/references/`, więc niepełna kopia nie zadziała.
+
+Skopiowane skille nie mają hooków wtyczki, więc nic nie zablokuje automatycznie commita z sekretem ani nie pokaże na początku sesji, na czym stoi projekt. AQUA sama uruchamia wtedy kontrolę przed commitem.
 </Callout>
 
 ```bash
@@ -63,7 +65,7 @@ Potrzebujesz poniższych narzędzi. Gdy brakuje uv albo Ponytaila, AQUA pyta, za
 
 - Git i środowisko uruchomieniowe wybranego stacku,
 - [`uv`](https://docs.astral.sh/uv/) dla CLI Spec Kit (`specify`) i do łączenia osobnych repozytoriów,
-- Python 3 i bash, do przejęcia istniejącego projektu,
+- Python 3 (`python3`) dla skryptów i zabezpieczeń AQUA w każdym projekcie oraz bash do łączenia osobnych repozytoriów,
 - [Ponytail](https://github.com/DietrichGebert/ponytail), instalowany z `DietrichGebert/ponytail`,
 - Docker, jeśli wybierzesz konteneryzację,
 - dla rozszerzenia o tracker: serwer MCP Atlassiana (Jira) albo serwer MCP Trello.

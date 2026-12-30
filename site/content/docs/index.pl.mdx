@@ -36,7 +36,7 @@ flowchart TD
     s5 --> s6["Feature<br/>pętla dla każdej zmiany"]
     s6 --> size{"Mała czy duża?"}
     size -- mała --> small["Mała zmiana<br/>Ponytail, kontrola bezpieczeństwa,<br/>testy, commit"]
-    size -- duża --> large["Duża funkcja<br/>research, pytania, Spec Kit,<br/>bramka bezpieczeństwa, przegląd, testy"]
+    size -- duża --> large["Duża funkcja<br/>research, pytania, Spec Kit,<br/>przegląd, bramka bezpieczeństwa, testy"]
     small --> more{"Coś jeszcze w kolejce?"}
     large --> more
     more -- "tak, następna pozycja" --> s6
@@ -50,7 +50,7 @@ Etapy od Discover do Agents idą raz, po kolei. Etap Feature, czyli [pętla funk
 
 ## Na czym opiera się AQUA
 
-AQUA nie wymyśla wszystkiego od nowa. Korzysta z trzech gotowych narzędzi:
+AQUA nie wymyśla wszystkiego od nowa. Korzysta z dwóch gotowych narzędzi i własnej metody bezpieczeństwa:
 
 - [GitHub Spec Kit](https://github.com/github/spec-kit) daje dużej funkcji specyfikację, plan i listę zadań, zanim powstanie kod. Zobacz [Spec Kit w AQUA](/pl/docs/concepts/spec-kit).
 - [Ponytail](https://github.com/DietrichGebert/ponytail) pilnuje, żeby kodu było mało: najmniejsza zmiana, która w pełni rozwiązuje zadanie.

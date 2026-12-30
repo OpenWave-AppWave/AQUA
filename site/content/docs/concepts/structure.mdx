@@ -50,7 +50,7 @@ The script never runs a command from the manifest, since a committed file must n
 
 ## How it is enforced
 
-AQUA adds three hooks to the project's own `.claude/settings.json`, so they work for teammates who do not have the plugin, and they let work go on if anything is missing or broken.
+AQUA adds three hooks to the project's own `.claude/settings.json`, so they work for teammates who do not have the plugin, or to your own `.claude/settings.local.json` when you set AQUA up just for yourself. They let work go on if anything is missing or broken.
 
 - **Before an edit,** the hook refuses changes to the manifest, its baseline, the hook scripts and the boundary tools' config files (such as `eslint.config.mjs` or `.importlinter`). Agents loosen lint configs instead of fixing the code, so these files change only when you allow it. In `block` mode it also refuses a new file outside the declared folders.
 - **After an edit,** it checks the file and tells the agent what is wrong, so the agent fixes it in the same turn.

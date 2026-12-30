@@ -5,7 +5,7 @@ description: Własna bramka bezpieczeństwa AQUA dla dużych funkcji, sprawdzani
 icon: ShieldCheck
 ---
 
-W AQUA bezpieczeństwo jest częścią każdej funkcji, a nie osobną fazą na końcu. Duża funkcja zamyka się dopiero po bramce bezpieczeństwa na jej diffie. Mała zmiana dostaje co najmniej przegląd swojego diffa.
+W AQUA bezpieczeństwo jest częścią każdej funkcji, a nie osobną fazą na końcu. Duża funkcja zamyka się dopiero po bramce bezpieczeństwa na jej diffie. Mała zmiana dostaje przegląd swojego diffa, chyba że dotyczy tylko tekstu, obrazów, zwykłych arkuszy stylów albo tłumaczeń.
 
 ## Bramka bezpieczeństwa
 
@@ -36,7 +36,7 @@ Na pełnym diffie dużej funkcji AQUA robi po kolei:
 
 Gdy doszła jakaś paczka, rusza też audyt zależności (`npm audit`, `pip-audit`, `cargo audit`, `osv-scanner` albo polecenie projektu). Narzędzia opcjonalne, takie jak `differential-review`, Semgrep i `/security-review`, dodają głębi. Ich znaleziska trafiają do tego samego pliku i są sprawdzane jak reszta. Niezainstalowane narzędzie jest pomijane i odnotowane, nie jest luką.
 
-Mała zmiana przechodzi pełną bramkę tylko wtedy, gdy dotyka danych z niezaufanego źródła, uwierzytelniania, autoryzacji, sekretów, dostępu do plików albo sieci lub zależności. W pozostałych przypadkach wystarczy `/security-review` na diffie.
+Mała zmiana przechodzi pełną bramkę tylko wtedy, gdy dotyka danych z niezaufanego źródła, uwierzytelniania, autoryzacji, sekretów, dostępu do plików albo sieci lub zależności. W pozostałych przypadkach wystarczy `/security-review` na diffie. Zmiana samych tekstów, obrazów, zwykłych arkuszy stylów albo tłumaczeń nie dostaje przeglądu, ale strażnik commitów nadal szuka sekretów.
 
 ### Plik znalezisk
 
@@ -44,7 +44,7 @@ Każdy przebieg to jeden plik JSON, więc można go sprawdzić, porównać z pop
 
 ### Co blokuje funkcję
 
-Bramka jest zablokowana, dopóki potwierdzone znalezisko critical albo high nie zostanie naprawione. Po poprawce AQUA uruchamia bramkę jeszcze raz na zmienionym kodzie i liczy się ostatni przebieg. Niejasne znalezisko high też się naprawia albo je akceptujesz z podanym powodem. O każdym potwierdzonym znalezisku medium i low decydujesz ty: naprawić teraz, odłożyć albo zaakceptować z powodem. Bramka jest niekompletna, dopóki jakieś znalezisko czeka na sprawdzenie albo nie zapisano przeglądu. Podsumowanie wymienia każde znalezisko, jego status i miejsce, w którym je zapisano.
+Bramka jest zablokowana, dopóki potwierdzone znalezisko critical albo high nie zostanie naprawione. Po poprawce AQUA uruchamia bramkę jeszcze raz na zmienionym kodzie i liczy się ostatni przebieg. Niejasne znalezisko critical albo high też blokuje, dopóki go nie naprawisz albo nie zaakceptujesz z podanym powodem. O każdym potwierdzonym lub niejasnym znalezisku medium i low decydujesz ty: naprawić teraz, odłożyć albo zaakceptować z powodem. Bramka jest niekompletna, dopóki jakieś znalezisko czeka na sprawdzenie albo nie zapisano przeglądu. Podsumowanie wymienia każde znalezisko, jego status i miejsce, w którym je zapisano.
 
 ### Gdzie trafiają znaleziska
 
@@ -135,7 +135,7 @@ AQUA proponuje trzy sposoby, w tej kolejności:
 
 ### Strażnik commitów
 
-Wtyczka ma jeden hook. Przed każdym poleceniem w powłoce sprawdza, czy to `git commit` w projekcie AQUA. Czyta polecenie tak jak powłoka, więc słowa „git commit” w cytowanej wiadomości, treści zgłoszenia albo heredoc nie są commitem. Jeśli tak, blokuje commit, który zabrałby znany token, plik env albo klucz, magazyn lokalny AQUA, plik stanu z zapisanymi zgodami albo wartość z magazynu lokalnego, na przykład host wdrożenia. Nazwy pliku, takiej jak `tokens.css`, nie bierze za host, a publiczną wartość z listy `publicValues` przepuszcza. Blokuje też Semgrep bez `--metrics=off`, gitleaks bez `--redact` (tylko gdy polecenie je uruchamia, a nie gdy wspomina o nich wiadomość commita) oraz pushe i wysyłanie danych przez agentów security reviewer i test runner. Ten sam hook działa też przed zmianą pliku: na gałęzi dużej funkcji wstrzymuje kod, dopóki [plan nie zostanie pokazany](/pl/docs/stages/feature#36-implementacja), a gdy otwarty jest dla niej projekt z [mapy produktu](/pl/docs/concepts/map) albo przegląd architektury, także dopóki go nie zatwierdzisz. Agentowi blokuje zatwierdzanie za ciebie. W projekcie z mapą produktu blokuje też commit zamykający zmianę, dopóki mapa nie jest aktualna.
+Wtyczka ma dwa hooki. Jeden działa na początku sesji: w projekcie AQUA mówi, na czym stoi projekt i co dalej. Drugi to strażnik commitów. Przed każdym poleceniem w powłoce sprawdza, czy to `git commit` w projekcie AQUA. Czyta polecenie tak jak powłoka, więc słowa „git commit” w cytowanej wiadomości, treści zgłoszenia albo heredoc nie są commitem. Jeśli tak, blokuje commit, który zabrałby znany token, plik env albo klucz, magazyn lokalny AQUA, plik stanu z zapisanymi zgodami albo wartość z magazynu lokalnego, na przykład host wdrożenia. Nazwy pliku, takiej jak `tokens.css`, nie bierze za host, a publiczną wartość z listy `publicValues` przepuszcza. Blokuje też Semgrep bez `--metrics=off`, gitleaks bez `--redact` (tylko gdy polecenie je uruchamia, a nie gdy wspomina o nich wiadomość commita) oraz pushe i wysyłanie danych przez agentów security reviewer i test runner. Strażnik działa też przed zmianą pliku: na gałęzi dużej funkcji wstrzymuje kod, dopóki [plan nie zostanie pokazany](/pl/docs/stages/feature#36-implementacja), a gdy otwarty jest dla niej projekt z [mapy produktu](/pl/docs/concepts/map) albo przegląd architektury, także dopóki go nie zatwierdzisz. Agentowi blokuje zatwierdzanie za ciebie. W projekcie z mapą produktu blokuje też commit zamykający zmianę, dopóki mapa nie jest aktualna.
 
 Komunikat podaje plik, linię i rodzaj problemu. Wartości nie pokazuje nigdy. Zablokowane polecenie zawsze możesz uruchomić sam: w Claude Code zacznij je od `!`. Poza projektami AQUA hook nic nie robi, a jeśli sam z jakiegoś powodu zawiedzie, polecenie się wykona. Jeśli skopiowałeś skille ręcznie zamiast instalować wtyczkę, hooka nie ma i AQUA uruchamia tę samą kontrolę jako skrypt przed każdym commitem.
 

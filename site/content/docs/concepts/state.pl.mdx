@@ -25,6 +25,8 @@ Podział wynika z jednej zasady. Plik stanu przeczyta każdy, kto ma dostęp do 
 - `state.json` jest w każdym projekcie AQUA.
 - `AQUA.md` jest tylko w [przejętym projekcie](/pl/docs/existing-project). To instrukcje AQUA dla tego projektu, wypełnione z pliku stanu. Importuje je jedna linia w CLAUDE.md (cały zespół) albo w twoim CLAUDE.local.md (tylko ty). Gdy AQUA.md i zasady zespołu mówią co innego, wygrywają zasady zespołu.
 - `ponytail.md` jest tylko w przejętym projekcie, w którym Ponytail nie jest zainstalowany jako skill. To kopia `AGENTS.md` z Ponytaila, importowana z `AQUA.md`.
+- `areas`, jeśli istnieje, ustala, ile testów dostają wybrane pliki.
+- `structure.json`, `structure-baseline.json` i `hooks/` są wtedy, gdy działa [kontrola struktury](/pl/docs/concepts/structure).
 
 Magazynu lokalnego nie ma w `.aqua/`. Leży w folderze gita, więc git go nie widzi (zobacz [Magazyn lokalny](#magazyn-lokalny)).
 
@@ -49,6 +51,7 @@ Plik stanu ma wersję 2.
 | `agents` | Subagentów projektu: nazwę, plik, rolę i skille. |
 | `tracker` | `none`, `jira` albo `trello`, projekt w trackerze i mapę identyfikatorów funkcji i zadań na klucze zgłoszeń. |
 | `security` | Ostatnia bramka bezpieczeństwa, która przeszła: data, wersja metody, zakres, wynik i to, które narzędzia opcjonalne ruszyły. Dowodzi, że bramka się odbyła, i nie zawiera żadnego znaleziska. Nie ma go, dopóki żadna bramka nie przejdzie. |
+| `structure` | Tylko gdy kontrola struktury jest wyłączona: `mode: off` i powód. |
 | `design` | Tylko przy [projekcie z Figmy](/pl/docs/stages/figma): gdzie leżą model i odstępstwa oraz jak AQUA czyta Figmę (serwer MCP, token albo oba). Klucze plików zostają w magazynie lokalnym. |
 | `stages` | Status każdego etapu. |
 | `decisions` | Odpowiedzi, które dzieli zespół, z etapem, pytaniem i datą. |
@@ -76,9 +79,9 @@ Odpowiedzi z [etapu Deploy](/pl/docs/stages/deploy) i każda odpowiedź, która 
 
 ### Funkcje
 
-`features.queue` to praca do zrobienia, po kolei. Każda pozycja ma identyfikator, tytuł, rozmiar (`small` albo `large`) i pole `spec`, gdy kontynuuje istniejący folder specyfikacji Spec Kit. Identyfikator to krótki slug tytułu, małymi literami i z myślnikami, a nazwa gałęzi pozycji kończy się nim. Gdy praca się zaczyna, pozycja dostaje też `branch`, czyli swoją gałąź, i `base`, czyli commit, od którego wystartowała. Każdy diff i każdy przegląd funkcji liczy się od `base`. Zobacz [gałąź funkcji](/pl/docs/stages/feature#gałąź-funkcji). Duża pozycja ma też `steps`: które kroki pętli się odbyły, każdy jako `true` albo jako pominięty z powodem. Wtyczka wstrzymuje kod i commity, dopóki plan nie zostanie pokazany. Pozycje bez `steps` nie wymagają migracji.
+`features.queue` to praca do zrobienia, po kolei. Każda pozycja ma identyfikator, tytuł, rozmiar (`small` albo `large`) i pole `spec`, gdy kontynuuje istniejący folder specyfikacji Spec Kit. Identyfikator to krótki slug tytułu, małymi literami i z myślnikami, a nazwa gałęzi pozycji kończy się nim. Gdy praca się zaczyna, pozycja dostaje też `branch`, czyli swoją gałąź, i `base`, czyli commit, od którego wystartowała. Każdy diff i każdy przegląd funkcji liczy się od `base`. Zobacz [gałąź funkcji](/pl/docs/stages/feature#gałąź-funkcji). Duża pozycja ma też `steps`: które kroki pętli się odbyły, każdy jako `true` albo jako pominięty z powodem. Wtyczka wstrzymuje kod i commity, dopóki plan nie zostanie pokazany. Pozycje bez `steps` nie wymagają migracji. Pozycja może mieć też wagę testów `weight` (od `T0` do `T3`), `screens`, gdy buduje ekrany z Figmy, i `map` w projekcie z mapą produktu.
 
-`features.history` ma jeden wpis na każdą skończoną funkcję: ścieżkę specyfikacji, gałąź, link do pull requesta, jeśli powstał, klucz w trackerze, wyniki testów i datę. Gdy duża funkcja zamknęła się z lukami w śladzie Spec Kit (zobacz [etap Feature](/docs/stages/feature)), wpis wymienia je też w `traceGaps`. Wpisy bez tego pola nie wymagają migracji.
+`features.history` ma jeden wpis na każdą skończoną funkcję: ścieżkę specyfikacji, gałąź, link do pull requesta, jeśli powstał, klucz w trackerze, wyniki testów i datę. Zachowuje też rozmiar i `steps` pozycji. Gdy duża funkcja zamknęła się z lukami w śladzie Spec Kit (zobacz [etap Feature](/pl/docs/stages/feature)), wpis wymienia je też w `traceGaps`. Wpisy bez tego pola nie wymagają migracji.
 
 `features.largeSinceE2E` i `features.lastE2E` sterują rytmem pełnych testów e2e, opisanym w [Testach](/pl/docs/concepts/testing).
 
@@ -114,6 +117,8 @@ Magazyn lokalny to `<folder gita>/aqua/local.json`, zwykle `.git/aqua/local.json
 | `architectureReview` | Czy duże funkcje dostają przegląd architektury: `ask`, `always` albo `never`. |
 | `architecture`, `mapApprovals` | Zatwierdzone przez ciebie projekty, każdy z odciskiem dokładnej treści. |
 | `decisions` | Odpowiedzi, które zostają na tym komputerze. |
+| `design.files` | Klucze plików Figmy. |
+| `plugin`, `unmapped` | Zapisuje je sama AQUA: najnowsza wersja wtyczki uruchomiona w tej kopii i klucze przeniesione z pliku stanu, bo nie zna ich schemat. |
 | `trusted`, `visibility` | Zapisuje je sama AQUA: co ta kopia uznała za zaufane i jaką widoczność miało repozytorium przy ostatnim sprawdzeniu. |
 
 AQUA czyta i zapisuje magazyn jednym skryptem, `aqua-state.py`. Żadnej wartości z niego nie przepisuje do śledzonego pliku, commita, pull requesta, zgłoszenia, trackera ani `docs/aqua.md`. Jego zawartość widzisz na czacie, np. w `/aqua status`.
@@ -155,11 +160,16 @@ Gdy potrzebna jest twoja odpowiedź, linia zaczyna się od `ASK` albo `ALERT`. A
 | `ASK trust commands changed` | Polecenie w `commands` to nie to, które ta kopia uznała za zaufane. | Pokazuje stare i nowe polecenie i nie uruchamia żadnego przed twoim „tak”. |
 | `ASK trust checkEnv dropped` | Z `checkEnv` zniknęły klucze. | Zostawia je puste, dopóki się nie zgodzisz. |
 | `ASK trust .aqua/AQUA.md changed` | Instrukcje AQUA zmieniły się od ostatniego zaufania. | Pokazuje ci diff, zanim zacznie się nimi kierować. |
+| `ASK trust .aqua/areas changed` | Zmienił się plik, który ustala, ile testów dostaje dany plik. | Pokazuje ci diff, zanim z niego skorzysta. |
 | `ASK permission` | W starym pliku stanu była zgoda. | Pyta, czy włączyć ją znowu. |
 | `ALERT state` | Commitowany plik stanu zawiera zgody albo dane lokalne. | Wymienia pola, pomija je i proponuje ich usunięcie. |
 | `ALERT visibility` | Repozytorium było prywatne, a teraz jest publiczne albo nieznane. | Wymienia commity z danymi sprzed wersji 2. |
+| `ALERT copies` | W `.claude/skills/` są ręcznie zrobione kopie skilli AQUA. | Proponuje etap Adapt, który usuwa tylko te kopie. |
 | `ALERT schema` | W pliku stanu są klucze spoza schematu albo sekcja złego typu. | Wymienia je i proponuje `aqua-state.py tidy`, który przenosi nieznane klucze do magazynu lokalnego. Strażnik commitów blokuje plik, dopóki nie zostanie naprawiony. |
 | `ALERT legacy` | Wcześniejszy setup zostawił ślady: odwołania do nieistniejących plików, własnego klienta Figmy, surowe pliki Figmy, scalone gałęzie. | Podaje tylko liczby i proponuje plan sprzątania z [etapu Adapt](/pl/docs/stages/adapt). Niczego nie usuwa, zanim go nie zobaczysz. |
+| `ALERT map` | Kod procesu zmienił się bez aktualizacji mapy produktu. | Wymienia procesy i proponuje aktualizację. Nigdy nie blokuje pracy. |
+| `ALERT queue` | Żadna pozycja kolejki nie buduje części projektów z mapy produktu. | Proponuje funkcje i dodaje je do kolejki po twoim „tak”. |
+| `ALERT stage` | Etap nadal czeka, choć powstały już późniejsze rzeczy. | Kończy to, czego brakuje, i oznacza etap jako gotowy. |
 | `ALERT forUser` | Czeka krok, który możesz wykonać tylko ty, np. wymiana klucza. | Przypomina o nim przy każdym preflight. Adapt nie jest skończony, dopóki któryś został. |
 | `ALERT version` | Działa starsza wtyczka niż ta, którą ta kopia uruchomiła ostatnio. | Mówi, żeby zaktualizować wtyczkę i zrestartować Claude Code. |
 
@@ -167,7 +177,7 @@ Przy `/aqua status` AQUA tylko wypisuje te linie.
 
 ### Zaufanie
 
-Twoja kopia repozytorium zapamiętuje polecenia, klucze `checkEnv` i `.aqua/AQUA.md`, które widziałeś. Gdy AQUA sama je zapisuje z twoich odpowiedzi, w etapie Init, Adapt albo Finalize, od razu je zapamiętuje, bo przed chwilą je widziałeś. Gdy przychodzą skądinąd, np. z commita kolegi, ze scalonej gałęzi albo ze świeżego klona, AQUA najpierw ci je pokazuje.
+Twoja kopia repozytorium zapamiętuje polecenia, klucze `checkEnv`, `.aqua/areas` i `.aqua/AQUA.md`, które widziałeś. Gdy AQUA sama je zapisuje z twoich odpowiedzi, w etapie Init, Adapt albo Finalize, od razu je zapamiętuje, bo przed chwilą je widziałeś. Gdy przychodzą skądinąd, np. z commita kolegi, ze scalonej gałęzi albo ze świeżego klona, AQUA najpierw ci je pokazuje.
 
 ## Przejście z AQUA 0.1.0
 
@@ -193,10 +203,11 @@ Po [sprawdzeniu na starcie](#sprawdzenie-na-starcie) `/aqua` szuka `.aqua/state.
 
 - **Brak pliku stanu.** Jeśli istnieje gałąź `aqua/adapt`, czeka na niej konfiguracja istniejącego projektu. AQUA ją wznawia albo daje ci ją do przeglądu. Jeśli w folderze jest kod, AQUA uruchamia [etap Adapt](/pl/docs/stages/adapt). W przeciwnym razie zaczyna od [etapu Discover](/pl/docs/stages/discover).
 - **Niedokończony etap Adapt.** Gdy `stages.adapt` jest ustawione, ale nie na `done`, AQUA kontynuuje etap Adapt. Każdą zmianę stanu na `aqua/adapt` commituje przed kolejnym pytaniem, więc przerwany przebieg rusza dalej z czystej gałęzi.
-- **Bez argumentu albo `next`.** AQUA uruchamia pierwszy etap od Discover do Agents, który ma jeszcze status `pending`. Gdy żaden nie czeka, przechodzi do [pętli funkcji](/pl/docs/concepts/feature-loop).
+- **Bez argumentu albo `next`.** AQUA uruchamia najpierw zaległy etap wymagany, potem zmianę w toku, potem zaległy Toolkit albo Agents, a na końcu pierwszą pozycję z kolejki ([pętla funkcji](/pl/docs/concepts/feature-loop)). Gdy kolejka jest pusta, pokazuje, na czym stoi projekt, i zostawia wybór tobie.
 - **Nazwa etapu.** AQUA uruchamia ten etap ponownie. Powtórka zmienia jego decyzje, ale nie kasuje późniejszych etapów.
-- **`status`.** AQUA wypisuje każdy etap z jego statusem, kolejkę funkcji, liczbę dużych funkcji od ostatnich pełnych testów e2e, stan trackera, a przy projekcie z Figmy jego wersję i różnice względem produktu. Gdy zmiany trafiają przez pull requesty, pozycję kolejki, która ma już gałąź, oznacza jako czekającą na review. Dodaje czynności, które możesz wykonać tylko ty, otwarte znaleziska bezpieczeństwa z identyfikatorem, wagą i miejscem oraz włączone stałe zgody. W przejętym projekcie dodaje też każdą kontrolę o statusie innym niż `pass`. Na końcu podaje, co uruchomiłoby `next`.
-- **Cokolwiek innego.** AQUA traktuje to jako zgłoszenie funkcji. Jeśli któryś etap od Discover do Agents jeszcze czeka, zgłoszenie trafia na początek kolejki, a najpierw rusza ten etap.
+- **`status`.** AQUA wypisuje każdy etap z jego statusem, kolejkę funkcji, odłożone pozycje z tym, czego od ciebie potrzebują, liczbę dużych funkcji od ostatnich pełnych testów e2e, stan trackera, a przy projekcie z Figmy jego wersję i różnice względem produktu. Gdy zmiany trafiają przez pull requesty, pozycję kolejki, która ma już gałąź, oznacza jako czekającą na review. Dodaje czynności, które możesz wykonać tylko ty, otwarte znaleziska bezpieczeństwa z identyfikatorem, wagą i miejscem oraz włączone stałe zgody. W przejętym projekcie dodaje też każdą kontrolę o statusie innym niż `pass`. Mówi, gdy kontrola struktury jest wyłączona, i kończy krótką kartą: gdzie jesteś i co dalej.
+- **`map`, `figma`, `dashboard` albo link do figma.com.** AQUA uruchamia tę opcjonalną część.
+- **Cokolwiek innego.** AQUA traktuje to jako zgłoszenie funkcji. Jeśli czeka jeszcze Adapt, Discover, Deploy albo Init, zgłoszenie trafia na początek kolejki, a najpierw rusza ten etap. Toolkit i Agents nigdy nie wstrzymują zgłoszenia.
 
 ```text
 /aqua status

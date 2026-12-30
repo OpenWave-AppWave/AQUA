@@ -48,6 +48,8 @@ If you prefer not to use the plugin system, copy the directories under `plugins/
 
 <Callout type="warn">
 Copy all of them. The stage skills read shared files from `aqua/references/` next to them, so a partial copy breaks them.
+
+Copied skills come without the plugin's hooks, so nothing blocks a commit with a secret automatically or says where the project stands when a session starts. AQUA runs the commit check itself instead.
 </Callout>
 
 ```bash
@@ -63,7 +65,7 @@ You need the tools below. If uv or Ponytail is missing, AQUA asks before install
 
 - Git, and the runtime for the stack you choose
 - [`uv`](https://docs.astral.sh/uv/) for the Spec Kit CLI (`specify`), and for joining separate repositories
-- Python 3 and bash, for adapting an existing project
+- Python 3 (`python3`), for AQUA's scripts and safety hooks in every project, and bash, for joining separate repositories
 - [Ponytail](https://github.com/DietrichGebert/ponytail), installed from `DietrichGebert/ponytail`
 - Docker, if you choose to containerize
 - For the Tracker extension: the Atlassian MCP server (Jira) or a Trello MCP server

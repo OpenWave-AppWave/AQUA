@@ -7,7 +7,7 @@ icon: Hammer
 
 Do etapu Feature wracasz przy każdej nowej funkcji, poprawce błędu czy innej zmianie. Ta strona opisuje go krok po kroku. Jeśli chcesz zrozumieć, skąd ten układ, albo ocenić, czy pasuje do twojego zespołu, przeczytaj o [pętli funkcji](/pl/docs/concepts/feature-loop).
 
-Każda funkcja opiera się na trzech rzeczach: [GitHub Spec Kit](https://github.com/github/spec-kit) nadaje pracy kształt, [Ponytail](https://github.com/DietrichGebert/ponytail) pilnuje, żeby kodu było jak najmniej, a [zestaw skilli bezpieczeństwa](/pl/docs/concepts/security) decyduje, czy można to wypuścić. Gałęzie, commity i pull requesty idą według [zasad gita w projekcie](/pl/docs/concepts/git).
+Każda funkcja opiera się na trzech rzeczach: [GitHub Spec Kit](https://github.com/github/spec-kit) nadaje pracy kształt, [Ponytail](https://github.com/DietrichGebert/ponytail) pilnuje, żeby kodu było jak najmniej, a [zestaw bezpieczeństwa](/pl/docs/concepts/security) decyduje, czy można to wypuścić. Gałęzie, commity i pull requesty idą według [zasad gita w projekcie](/pl/docs/concepts/git).
 
 ## Jak zacząć
 
@@ -19,13 +19,13 @@ Opisz zmianę po `/aqua`. Kilka zgłoszeń możesz wrzucić naraz jako kolejkę,
 /aqua next
 ```
 
-Jeśli któryś z etapów od Discover do Agents wciąż czeka, AQUA wstawia twoje zgłoszenie na początek kolejki, mówi, który etap idzie najpierw, i go uruchamia. Etapy zakończone albo pominięte nie blokują pętli.
+Jeśli czeka jeszcze wymagany etap (Discover, Deploy, Init albo Adapt przy istniejącym kodzie), AQUA wstawia twoje zgłoszenie na początek kolejki, mówi, który etap idzie najpierw, i go uruchamia. Czekające Toolkit i Agents nie wstrzymują zgłoszenia. Etapy zakończone albo pominięte nie blokują pętli.
 
 ## Kolejka i next
 
 Przy jednym zgłoszeniu AQUA po prostu nad nim pracuje. Przy kilku, albo po `queue …`, ocenia rozmiar każdego, zapisuje je po kolei w `features.queue` w [pliku stanu](/pl/docs/concepts/state), pokazuje ci kolejkę i przerabia ją od góry. Dzięki kolejce AQUA może puszczać wolny pełny zestaw e2e partiami.
 
-`next` bierze pierwszą pozycję z kolejki. Gdy zmiany trafiają przez pull requesty, pomija pozycje, które mają już gałąź: czekają na review albo praca nad nimi już się zaczęła. AQUA mówi, które pominęła. Jeśli wzięta pozycja wskazuje na istniejącą specyfikację Spec Kit, AQUA ją kontynuuje. Pomija research (3.1), pytania (3.2) i specyfikowanie (3.4), ale nadal zakłada zgłoszenie w trackerze (3.3). Uruchamia `speckit-analyze` na tej specyfikacji i implementuje zadania, które nie są jeszcze odhaczone.
+`next` bierze pierwszą pozycję z kolejki. Gdy zmiany trafiają przez pull requesty, pomija pozycje, które mają już gałąź: czekają na review albo praca nad nimi już się zaczęła. AQUA mówi, które pominęła. Jeśli wzięta pozycja wskazuje na istniejącą specyfikację Spec Kit, AQUA ją kontynuuje. Pomija research (3.1), pytania (3.2) i specyfikowanie (3.4), ale nadal zakłada zgłoszenie w trackerze (3.3). Uruchamia `speckit-analyze` na tej specyfikacji, pokazuje ci plan i zadania, a potem implementuje zadania, które nie są jeszcze odhaczone.
 
 Po zamknięciu funkcji AQUA wraca na gałąź główną i bierze następną pozycję z kolejki. Jeśli ta pozycja opiera się na funkcji, która wciąż czeka na review, AQUA pyta, czy poczekać na merge, czy zacząć od gałęzi tamtej funkcji.
 
@@ -46,7 +46,7 @@ AQUA zapisuje w pozycji kolejki gałąź i jej `base`, czyli commit, od którego
 
 ## 1. Ocena rozmiaru
 
-Zanim AQUA zacznie cokolwiek robić ze zgłoszeniem, klasyfikuje pracę i podaje ci wynik z jednozdaniowym uzasadnieniem. Możesz go zmienić.
+Zanim AQUA zacznie cokolwiek robić ze zgłoszeniem, klasyfikuje pracę i podaje ci rozmiar i [wagę testów](/pl/docs/concepts/testing) z jednozdaniowym uzasadnieniem. Możesz zmienić jedno i drugie.
 
 Zmiana jest **duża**, jeśli spełnia choć jeden warunek:
 
@@ -63,7 +63,7 @@ Gdy rozmiar jest niejasny, AQUA zadaje jedno pytanie, które to rozstrzyga. Jeś
 
 ## 2. Mała zmiana: krótka ścieżka
 
-Mała zmiana nie przechodzi przez Spec Kit ani research i nie ma minimalnej liczby pytań.
+Mała zmiana nie przechodzi przez Spec Kit ani research i nie ma minimalnej liczby pytań. W projekcie z [regułami struktury](/pl/docs/concepts/structure) nowy kod trafia tam, gdzie one wskazują: do folderu istniejącej funkcji albo do nowego `features/<name>/` nazwanego zwykłymi słowami, nigdy do worka w rodzaju `utils/`.
 
 <Steps>
 <Step>
@@ -78,12 +78,12 @@ Mała zmiana nie przechodzi przez Spec Kit ani research i nie ma minimalnej licz
 </Step>
 <Step>
 
-**Bezpieczeństwo.** Gdy zmiana dotyczy danych z zewnątrz, uwierzytelniania, sekretów, dostępu do plików lub sieci albo zależności, rusza pełna [bramka bezpieczeństwa](#38-bramka-bezpieczeństwa). Zmiana samego tekstu, obrazów albo zwykłych stylów nie wymaga przeglądu. W pozostałych przypadkach na diffie funkcji idzie `/security-review`.
+**Sprawdzenie UI.** Zmianę w interfejsie AQUA sprawdza w przeglądarce według `DESIGN.md`.
 
 </Step>
 <Step>
 
-**Sprawdzenie UI.** Zmianę w interfejsie AQUA sprawdza w przeglądarce według `DESIGN.md`.
+**Bezpieczeństwo.** Gdy zmiana dotyczy danych z zewnątrz, uwierzytelniania, sekretów, dostępu do plików lub sieci albo zależności, rusza pełna [bramka bezpieczeństwa](#38-bramka-bezpieczeństwa). Zmiana samego tekstu, obrazów albo zwykłych stylów nie wymaga przeglądu. W pozostałych przypadkach na diffie funkcji idzie `/security-review`.
 
 </Step>
 <Step>
@@ -128,7 +128,7 @@ AQUA zadaje co najmniej 3 pytania oparte na researchu. Dotyczą na przykład:
 - każdej proponowanej paczki albo skilla: bierzesz ją, czy obywasz się bez niej,
 - akceptacji: po czym poznasz, że działa,
 - wdrożenia: feature flag, kolejność migracji, zgodność wsteczna,
-- tego, czy chcesz [przeglądu architektury](#przegląd-architektury) dla tej funkcji.
+- tego, czy chcesz [przeglądu architektury](#przegląd-architektury) dla tej funkcji (nie liczy się do tych 3).
 
 ### 3.3 Tracker: otwarcie
 
@@ -139,7 +139,7 @@ Jeśli Jira albo Trello są włączone, AQUA zakłada zgłoszenie nadrzędne fun
 AQUA przechodzi pełny przepływ Spec Kit i przy dużej funkcji nie pomija żadnej bramki:
 
 1. `speckit-specify` z opisem funkcji i twoimi odpowiedziami. Specyfikacja mówi co i po co, a nie jak.
-2. `security-requirement-extraction` dopisuje do specyfikacji wymagania bezpieczeństwa. Scenariusze nadużyć mają postać wymagań, które funkcja spełnia, a nie instrukcji ataku, bo specyfikacja trafia do commita.
+2. AQUA dopisuje do specyfikacji wymagania bezpieczeństwa, także skillem `security-requirement-extraction`, jeśli jest zainstalowany. Scenariusze nadużyć mają postać wymagań, które funkcja spełnia, a nie instrukcji ataku, bo specyfikacja trafia do commita.
 3. `speckit-clarify` usuwa resztę niejasności. Jego pytania trafiają do ciebie.
 4. `speckit-checklist` sprawdza wymagania.
 5. `speckit-plan` pisze plan ze stackiem i wybranymi paczkami. Jeśli jest agent `architect`, najpierw on szkicuje projekt. Każda nowa zależność, abstrakcja, usługa czy tabela w planie musi mieć powód powiązany z wymaganiem, inaczej wypada. `sharp-edges` sprawdza nowe API i nowe opcje konfiguracji. Gdy zmienia się API między częściami, plan najpierw zmienia kontrakt.
@@ -188,7 +188,7 @@ Na pełnym diffie funkcji, liczonym od `base`, rusza własna metoda bezpieczeńs
 
 Zainstalowane narzędzia dodają głębi: `differential-review`, skan `semgrep` z wyłączonymi metrykami i nazwanymi zestawami reguł, `/security-review` i audyt zależności, jeśli doszła paczka. Ich znaleziska trafiają do tego samego pliku i są sprawdzane jak reszta. Brakujące narzędzie jest pomijane i odnotowane, nie jest luką. Skan `semgrep` i `/security-review` idą w głównej sesji. Skill `semgrep` od Trail of Bits prosi cię o zatwierdzenie planu skanu, a subagent nie może o nic pytać. `/security-review` z założenia jest niezależnym drugim przejściem.
 
-Każde potwierdzone znalezisko wysokie i krytyczne zostaje naprawione, a bramka rusza ponownie na poprawionym kodzie. Liczy się ostatni przebieg. O każdym niższym znalezisku decydujesz ty: naprawić teraz, odłożyć albo zaakceptować. Odłożone albo zaakceptowane trafia do lokalnego magazynu, nigdy do specyfikacji, commita, pull requesta ani publicznego zgłoszenia. Gdy bramka przejdzie, plik stanu zapisuje tylko datę, zakres i wynik. Więcej na stronie [Bezpieczeństwo](/pl/docs/concepts/security).
+Każde potwierdzone znalezisko wysokie i krytyczne zostaje naprawione, a bramka rusza ponownie na poprawionym kodzie. Liczy się ostatni przebieg. O każdym niższym znalezisku decydujesz ty: naprawić teraz, odłożyć albo zaakceptować. Odłożone albo zaakceptowane trafia do lokalnego magazynu, nigdy do specyfikacji, commita, pull requesta ani publicznego zgłoszenia. Gdy bramka przejdzie, plik stanu zapisuje datę, metodę, zakres i wynik, bez znalezisk. Więcej na stronie [Bezpieczeństwo](/pl/docs/concepts/security).
 
 ### 3.9 Testy
 

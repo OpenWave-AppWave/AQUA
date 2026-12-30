@@ -25,6 +25,8 @@ The split follows one rule. Anyone who can read the repository can read the stat
 - `state.json` exists in every AQUA project.
 - `AQUA.md` exists only in an [adapted project](/docs/existing-project). It holds AQUA's instructions for that project, filled in from the state file, and is imported by one line in CLAUDE.md (whole team) or in your own CLAUDE.local.md (just you). Where it and the team's own rules disagree, the team's rules win.
 - `ponytail.md` exists only in an adapted project where Ponytail is not installed as a skill. It is a copy of Ponytail's `AGENTS.md`, imported from `AQUA.md`.
+- `areas`, when it exists, sets how much testing chosen files get.
+- `structure.json`, `structure-baseline.json` and `hooks/` exist when the [structure check](/docs/concepts/structure) is on.
 
 The local store is not in `.aqua/`. It lives in git's folder, so git never sees it (see [The local store](#the-local-store)).
 
@@ -77,9 +79,9 @@ Answers of the [Deploy stage](/docs/stages/deploy), and any answer that names a 
 
 ### Features
 
-`features.queue` lists the work still to do, in order: an id, a title, a size (`small` or `large`), and `spec` when the item continues an existing Spec Kit spec folder. The id is a short kebab-case slug of the title, and the item's branch name ends with it. When the work starts, the item also gets its `branch` and its `base`, the commit it started from. Every diff and review of the feature starts from `base`. See [the feature's branch](/docs/stages/feature#the-features-branch). A large item also carries `steps`: which steps of the loop ran, each as `true` or as skipped with a reason. The plugin holds back code and commits until the plan is shown. Items without `steps` need no migration.
+`features.queue` lists the work still to do, in order: an id, a title, a size (`small` or `large`), and `spec` when the item continues an existing Spec Kit spec folder. The id is a short kebab-case slug of the title, and the item's branch name ends with it. When the work starts, the item also gets its `branch` and its `base`, the commit it started from. Every diff and review of the feature starts from `base`. See [the feature's branch](/docs/stages/feature#the-features-branch). A large item also carries `steps`: which steps of the loop ran, each as `true` or as skipped with a reason. The plugin holds back code and commits until the plan is shown. Items without `steps` need no migration. An item can also have a test `weight` (`T0` to `T3`), `screens` when it builds Figma screens, and `map` in a project with a product map.
 
-`features.history` keeps one entry per finished feature with its spec path, branch, pull request link when there is one, tracker key, test results and date. When a large feature closed with gaps in its Spec Kit trace (see [the Feature stage](/docs/stages/feature)), the entry also lists them as `traceGaps`. Entries without it need no migration.
+`features.history` keeps one entry per finished feature with its spec path, branch, pull request link when there is one, tracker key, test results and date, and it keeps the item's size and `steps`. When a large feature closed with gaps in its Spec Kit trace (see [the Feature stage](/docs/stages/feature)), the entry also lists them as `traceGaps`. Entries without it need no migration.
 
 `features.largeSinceE2E` and `features.lastE2E` drive the full e2e suite cadence described in [Testing](/docs/concepts/testing).
 
@@ -115,6 +117,8 @@ The local store is `<git folder>/aqua/local.json`, usually `.git/aqua/local.json
 | `architectureReview` | Whether large features get an architecture review: `ask`, `always` or `never`. |
 | `architecture`, `mapApprovals` | The designs you approved, each with a fingerprint of the exact text. |
 | `decisions` | The answers that stay on this machine. |
+| `design.files` | The Figma file keys. |
+| `plugin`, `unmapped` | Written by AQUA itself: the newest plugin version this clone ran, and keys moved out of the state file because the schema does not know them. |
 | `trusted`, `visibility` | Written by AQUA itself: what this clone trusted, and the repository's visibility at the last check. |
 
 AQUA reads and writes the store through one script, `aqua-state.py`, and never copies a value from it into a tracked file, a commit, a pull request, an issue, a tracker or `docs/aqua.md`. You see its contents in the chat, for example in `/aqua status`.
@@ -156,11 +160,16 @@ When something needs your answer, a line starts with `ASK` or `ALERT`, and AQUA 
 | `ASK trust commands changed` | A command in `commands` is not the one this clone trusted. | Shows the old and the new command and runs none of them before your yes. |
 | `ASK trust checkEnv dropped` | Keys were removed from `checkEnv`. | Keeps them blank until you agree. |
 | `ASK trust .aqua/AQUA.md changed` | AQUA's instructions changed since this clone trusted them. | Shows you the diff before following them. |
+| `ASK trust .aqua/areas changed` | The file that sets how much testing each file gets changed. | Shows you the diff before using it. |
 | `ASK permission` | A permission was found in an old state file. | Asks whether to turn it on. |
 | `ALERT state` | The committed state file holds permissions or local data. | Names the fields, ignores them and offers to remove them. |
 | `ALERT visibility` | The repository was private and is now public or unknown. | Lists the commits that hold data from before version 2. |
+| `ALERT copies` | `.claude/skills/` holds hand-made copies of AQUA's skills. | Offers Adapt, which removes only those copies. |
 | `ALERT schema` | The state file has keys the schema does not, or a section of the wrong type. | Names them, offers `aqua-state.py tidy` to move unknown keys to the local store, and the commit guard blocks the file until it is fixed. |
 | `ALERT legacy` | An earlier setup left traces: references to files that are gone, your own Figma client, raw Figma files, merged branches. | Gives counts only and offers the cleanup plan of [Adapt](/docs/stages/adapt). Deletes nothing before you have seen it. |
+| `ALERT map` | A flow's code changed without an update of the product map. | Names the flows and offers the update. Never blocks work. |
+| `ALERT queue` | No queue item builds some designs of the product map. | Proposes the features and queues them after your yes. |
+| `ALERT stage` | A stage is still pending although later work exists. | Finishes what it needs and marks it done. |
 | `ALERT forUser` | A step only you can take is still open, such as rotating a key. | Reminds you on every preflight. Adapt is not done while one is open. |
 | `ALERT version` | The running plugin is older than the one this clone last ran. | Tells you to update the plugin and restart Claude Code. |
 
@@ -168,7 +177,7 @@ With `/aqua status`, AQUA only reports these lines.
 
 ### Trust
 
-Your clone keeps a record of the commands, the `checkEnv` keys and the `.aqua/AQUA.md` you have seen. When AQUA writes them itself from your answers, in Init, Adapt or Finalize, it records them right away, because you have just seen them. When they come from somewhere else, such as a teammate's commit, a merged branch or a fresh clone, AQUA shows them to you first.
+Your clone keeps a record of the commands, the `checkEnv` keys, `.aqua/areas` and the `.aqua/AQUA.md` you have seen. When AQUA writes them itself from your answers, in Init, Adapt or Finalize, it records them right away, because you have just seen them. When they come from somewhere else, such as a teammate's commit, a merged branch or a fresh clone, AQUA shows them to you first.
 
 ## Moving from AQUA 0.1.0
 
@@ -194,10 +203,11 @@ After [preflight](#preflight), `/aqua` looks for `.aqua/state.json` in the curre
 
 - **No state file.** If the branch `aqua/adapt` exists, AQUA's setup of an existing project is waiting there, and AQUA resumes it or offers it for review. If the folder holds code, AQUA runs [Adapt](/docs/stages/adapt). Otherwise it starts [Discover](/docs/stages/discover).
 - **Adapt not finished.** If `stages.adapt` is set and not `done`, AQUA continues Adapt. It commits every state change on `aqua/adapt` before the next question, so a stopped run resumes from a clean branch.
-- **No argument, or `next`.** AQUA runs the first stage from Discover through Agents that is still `pending`. When none is pending, it goes to the [feature loop](/docs/concepts/feature-loop).
+- **No argument, or `next`.** AQUA runs a pending required stage first, then the change in progress, then a pending Toolkit or Agents stage, then the first item in the queue (the [feature loop](/docs/concepts/feature-loop)). With an empty queue it shows where the project stands and lets you choose.
 - **A stage name.** AQUA runs that stage again. A re-run revises its decisions and does not wipe later stages.
-- **`status`.** AQUA prints each stage with its status, the feature queue, the count of large features since the last full e2e run, the tracker status, and with a Figma design its version and the differences from it. When changes land through pull requests, a queue item that already has a branch is shown as in review. It also prints the actions only you can take, the open security findings by id, severity and place, the standing permissions that are on, and in an adapted project every check that is not `pass`. It ends with what `next` would run.
-- **Anything else.** AQUA treats it as a feature request. If a stage from Discover through Agents is still pending, the request goes first in the queue and that stage runs first.
+- **`status`.** AQUA prints each stage with its status, the feature queue, parked items with what they need from you, the count of large features since the last full e2e run, the tracker status, and with a Figma design its version and the differences from it. When changes land through pull requests, a queue item that already has a branch is shown as in review. It also prints the actions only you can take, the open security findings by id, severity and place, the standing permissions that are on, and in an adapted project every check that is not `pass`. It says when the structure check is off, and ends with a short card: where you are and what comes next.
+- **`map`, `figma`, `dashboard`, or a figma.com link.** AQUA runs that optional part.
+- **Anything else.** AQUA treats it as a feature request. If Adapt, Discover, Deploy or Init is still pending, the request goes first in the queue and that stage runs first. Toolkit and Agents never hold a request back.
 
 ```text
 /aqua status
