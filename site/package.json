@@ -12,7 +12,7 @@
     "mermaid:sizes": "node scripts/mermaid-sizes.mjs"
   },
   "dependencies": {
-    "@fontsource/inter": "^5.3.2",
+    "@fontsource/inter": "^6.0.1",
     "cn": "^0.5.2",
     "fumadocs-core": "17.0.6",
     "fumadocs-mdx": "16.1.6",
