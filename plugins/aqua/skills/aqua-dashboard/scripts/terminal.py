@@ -15,7 +15,9 @@ TERMS = {}
 MOST = 12
 KEEP = 400_000  # bytes of output a page that opens the terminal later still gets
 # Runs in the child: makes the pseudo-terminal the shell's own, so Ctrl+C and jobs work.
-CLAIM = "import fcntl,os,sys,termios; fcntl.ioctl(0, termios.TIOCSCTTY, 0); os.execvp(sys.argv[1], sys.argv[1:])"
+# A dashboard started with `&` ignores Ctrl+C, and what it starts would inherit that.
+CLAIM = ("import fcntl,os,signal,sys,termios; fcntl.ioctl(0, termios.TIOCSCTTY, 0); "
+         "[signal.signal(s, signal.SIG_DFL) for s in (signal.SIGINT, signal.SIGQUIT)]; os.execvp(sys.argv[1], sys.argv[1:])")
 
 
 def size(cols, rows):
