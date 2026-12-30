@@ -22,6 +22,9 @@ export const gitConfig = {
 };
 
 export const repoUrl = `https://github.com/${gitConfig.user}/${gitConfig.repo}`;
+/** AQUA in Claude's own plugin directory: one click for people who don't use a terminal. */
+export const directoryUrl =
+  'https://claude.ai/customize/plugins/id/8059726a-be58-42f6-b524-c8455bc7d0d6%40anthropic-plugin-directory?via=directory';
 export const appwaveUrl = 'https://appwave.dev';
 
 export const installCommands = [

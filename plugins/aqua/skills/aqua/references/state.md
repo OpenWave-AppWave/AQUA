@@ -243,6 +243,7 @@ an issue, a tracker or `docs/aqua.md`.
   "deploy": { "details": {} },
   "constraints": [],
   "forUser": [],
+  "parked": { "<item id>": "what only the user can decide" },
   "publicValues": [],
   "plugin": { "version": "", "checked": "" },
   "unmapped": {},
@@ -273,6 +274,9 @@ an issue, a tracker or `docs/aqua.md`.
   (budget, hosting, compliance). `forUser` lists actions only the user can
   take, such as rotating a committed key. `securityDebt` holds security
   findings that are not fixed yet (see `security-stack.md`).
+- `parked` holds queue items that wait for the user's decision, with the
+  reason (`protocol.md`, "Working without the user"). It is absent until used,
+  so a store written before it existed needs no migration.
 - `publicValues` lists values that are public although the store's texts
   mention them, such as the domain of the project's own site. The commit
   guard lets them into a commit. Add one only with the user's yes, and never

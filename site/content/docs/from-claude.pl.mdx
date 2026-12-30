@@ -1,0 +1,62 @@
+---
+title: AQUA dodana w Claude
+seoTitle: "AQUA dodana w Claude? Zacznij w trzech krokach"
+description: Wtyczka AQUA jest już dodana na claude.ai albo w aplikacji Claude. Zobacz, gdzie działa, jak otworzyć folder projektu i co wpisać na początek.
+icon: MessageCircle
+---
+
+AQUA jest już dodana z [katalogu wtyczek w Claude](https://claude.ai/customize/plugins/id/8059726a-be58-42f6-b524-c8455bc7d0d6%40anthropic-plugin-directory?via=directory) i niczego więcej nie trzeba instalować. Buduje prawdziwe projekty w folderze na twoim komputerze, dlatego używasz jej w **Claude Code**, a nie w czacie.
+
+<Steps>
+<Step>
+
+### Otwórz Claude Code
+
+W aplikacji Claude na komputer kliknij kartę **Code**. Jeśli wolisz terminal, uruchom w nim `claude`. Zaloguj się na to samo konto, na którym dodana jest AQUA. Pojawi się w następnej sesji.
+
+</Step>
+<Step>
+
+### Wybierz folder
+
+Wybierz **Local** i otwórz folder: pusty dla nowego pomysłu albo folder projektu, który już masz.
+
+</Step>
+<Step>
+
+### Wpisz jedną komendę
+
+```text
+/aqua:aqua
+```
+
+AQUA się przywita, powie, co się teraz stanie, i zada pierwsze pytanie. Każde pytanie ma polecaną odpowiedź. Nie masz pewności? Wybierz ją.
+
+</Step>
+</Steps>
+
+## Dobra pierwsza próba
+
+Weź coś małego, żeby zobaczyć całą drogę za jednym razem. W pustym folderze:
+
+```text
+/aqua:aqua strona, na której znajomi zapiszą się na grilla
+```
+
+W projekcie, który już masz, podaj jedną drobną rzecz, która ci przeszkadza. AQUA najpierw pozna projekt, a potem zbuduje tę zmianę:
+
+```text
+/aqua:aqua popraw format daty na stronie faktury
+```
+
+Nie musisz programować. Powiedz o tym AQUA, a decyzje techniczne podejmie sama i każdą wyjaśni jednym zdaniem. Bez twojej zgody nic nie zostanie zainstalowane, wypchnięte, wdrożone ani opłacone.
+
+## Gdy nie widzisz `/aqua:aqua`
+
+- Sprawdź, czy Claude Code działa na tym samym koncie, na którym dodana jest AQUA, i zacznij nową sesję.
+- W planie Team albo Enterprise o dostępnych wtyczkach decyduje właściciel organizacji.
+- Zawsze możesz zainstalować ją ręcznie [dwiema komendami](/pl/docs/installation).
+
+## Dlaczego nie w czacie
+
+W czacie Claude nie ma stałego dostępu do twojego folderu, a zabezpieczenia wtyczki tam nie działają. Możesz omówić pomysł z AQUA w czacie. Na koniec dostaniesz jedną linię do wklejenia w Claude Code.

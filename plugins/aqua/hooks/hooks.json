@@ -1,6 +1,19 @@
 {
-  "description": "AQUA's guard: blocks a commit that would take in a secret or data kept in AQUA's local store, scanners run without their privacy flags, pushes or uploads by AQUA's review and test agents, and code or commits of a large feature before its plan is shown. Acts only in AQUA projects.",
+  "description": "AQUA's guard: blocks a commit that would take in a secret or data kept in AQUA's local store, scanners run without their privacy flags, pushes or uploads by AQUA's review and test agents, and code or commits of a large feature before its plan is shown. Acts only in AQUA projects. At the start of a session in an AQUA project, it says where the project stands.",
   "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/skills/aqua/scripts/guide.py", "hook"],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit",

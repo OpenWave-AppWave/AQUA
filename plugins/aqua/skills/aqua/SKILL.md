@@ -1,16 +1,17 @@
 ---
 name: aqua
 description: >
-  AQUA (AI-powered Quality & Unified Application Engineering): the entry point
-  and router for a staged project workflow. Use when the user says "aqua",
-  wants to start a new project from an idea, wants to bring an existing
-  project into AQUA, asks "what's next" in an AQUA project, or wants to
-  resume AQUA. Reads .aqua/state.json and runs the next stage: adapt for
+  Start here. Builds an app with the user step by step, from an idea or from
+  code they already have, and always says what comes next. Use when the user
+  says "aqua", wants to start a new project from an idea, wants to bring an
+  existing project into AQUA, asks "what's next" in an AQUA project, or wants
+  to resume AQUA. Reads .aqua/state.json and runs the next stage: adapt for
   existing code, or discover, deploy, init, then toolkit, agents, feature
   loop, finalize.
 argument-hint: "[status | next | <stage> | <project idea or change>]"
 allowed-tools:
   - Bash("${CLAUDE_SKILL_DIR}/scripts/aqua-state.py" *)
+  - Bash("${CLAUDE_SKILL_DIR}/scripts/guide.py" *)
 ---
 
 # AQUA
@@ -34,6 +35,18 @@ the project was set up by hand from copies of AQUA's skills: route to
 user in a line or two what each means and what you suggest, as `state.md`
 describes, then carry on with their request.
 
+## Where it runs
+
+AQUA works on a folder of the user, in Claude Code. If you have no way to run
+commands at all, or this is a chat whose only files are its own temporary
+sandbox, do not set up a project there: it would be lost. Say in a sentence that
+AQUA builds in Claude Code, then give the way on: open the Code tab of the Claude
+desktop app (or `claude` in a terminal) on the same account, choose a folder, type
+`/aqua:aqua`. The page is https://aqua.appwave.dev/docs/from-claude. Offer to
+settle the idea here with the questions of `aqua-discover`, and end with one line
+to paste there, `/aqua:aqua <everything agreed, in a sentence or two>`. In any
+doubt, take it for a normal session and go on.
+
 ## Stages
 
 | # | Skill | What it does | Minimum questions |
@@ -51,12 +64,15 @@ describes, then carry on with their request.
 | + | `aqua-figma` | Optional: read a Figma design, never write to it, and build and check screens against it. Can be switched on at any point. | as needed |
 | + | `aqua-dashboard` | Optional: a local page with the specs, stack, stages and agents, and Claude Code runs from the browser. | none |
 
-Stages 1 to 5 run once, in order. Stage 6 repeats for every feature. Stage 7
+Stages 1 to 5 run once, in order. Toolkit and agents are recommended, not
+required: they make the features after them better, and can be done later.
+Rows with `+` are optional parts beside the path. Stage 6 repeats for every feature. Stage 7
 runs after the first features land and again whenever conventions change.
 An existing project runs `aqua-adapt` in place of stages 1 to 3, so its path
-is 1 Adapt, 2 Toolkit, 3 Agents, 4 Feature, 5 Finalize (`*` above). Its
-toolkit and agents stages ask only as many questions as needed. When talking
-to the user, number stages along their own path; state keys are stage names.
+is 1 Adapt, 2 Toolkit, 3 Agents, 4 Feature (`*` above). Its toolkit and
+agents stages ask only as many questions as needed. To the user, number steps
+along their own path as `guide.py` does: "of 6" for a new project, "of 4" for
+an existing one, with finalize beside it. State keys are stage names.
 
 ## Routing
 
@@ -70,7 +86,11 @@ to the user, number stages along their own path; state keys are stage names.
    ask), then `git branch -D aqua/adapt`. `discard` is never work.
    The argument `dashboard` needs no state: run `aqua-dashboard` with the rest
    of the argument and nothing else, here and in the steps below.
-2. **No state file.**
+2. **No state file.** Greet first: run
+   `"${CLAUDE_SKILL_DIR}/scripts/guide.py" next`, and when it prints `INTRO`
+   lines, the message with your first question opens with them, as
+   `protocol.md` ("Where the user is") describes, whichever stage writes it.
+   Text between tool calls does not count: the user may never see it.
    - If the branch `aqua/adapt` exists, AQUA's setup is waiting there. If
      its state says `stages.adapt` is `done`, it waits for review: with
      `status`, print that state as below, then offer to merge it (or point
@@ -95,28 +115,30 @@ to the user, number stages along their own path; state keys are stage names.
      in review), the count of large features since the last full e2e run,
      tracker status, and with `design` set, the design's version and date and
      deviations by status (from `aqua-figma`'s status), and with
-     `structure.mode` off, the line "structure: off (your choice)". Also print `local.forUser`, every open item of
+     `structure.mode` off, the line "structure: off (your choice)". Also print `local.forUser`, every
+     item of `local.parked` with what it needs from the user, every open item of
      `local.securityDebt` by id, severity and where (never in a file), the
-     standing permissions that are on, and in an adapted project every check in `checks` that is not `pass`. End with what `next`
-     would run, by the rule below: never `finalize`, which runs only when
-     named or when a feature calls for it.
+     standing permissions that are on, and in an adapted project every check in `checks` that is not `pass`. End with the card.
    - a stage name: run that stage skill, even if it was done before (re-running
      a stage revises its decisions, it does not wipe later stages).
-   - `next` or no argument: run the first of stages 1 to 5 whose status is
-     `pending`. Stages that are `done` or `skipped` are passed over. When none
-     is pending, go to `aqua-feature`. When the queue is empty and preflight
-     printed `ALERT queue`, settle that with the user first: the designs are the
-     next work.
+   - `next` or no argument: run `guide.py next` and do what its **Next** line
+     names: a pending stage, the change in progress, or the first item in the
+     queue. When the line is only recommended and no stage is pending, or the
+     queue is empty, show the card and let the user choose. With an empty queue
+     and `ALERT queue` from preflight, settle that with the user first: the
+     designs are the next work.
    - a figma.com link, or `figma`: run `aqua-figma` with it.
    - `map`, or a request to map a process or draw the architecture: run
      `aqua-map` with the rest of the argument.
-   - anything else: a feature request. If one of stages 1 to 5 is
+   - anything else: a feature request. If adapt, discover, deploy or init is
      `pending`, put the request first in `features.queue`, say which stage
-     runs first, and run it. Otherwise hand it to `aqua-feature`.
+     runs first, and run it. Otherwise hand it to `aqua-feature`. Toolkit and
+     agents never hold a request back: say in one line that they can wait.
 4. After a stage finishes, update the state file, give a two or three line
    summary of what was decided, and continue into the next stage in the same
    turn unless that stage needs input the user has not given yet. The
-   exception is `aqua-adapt`: its own summary ends the turn.
+   exception is `aqua-adapt`: its own summary ends the turn. Whatever ends the
+   turn, the card is its last part.
 
 Do not skip a stage silently. A stage that does not apply (for example stage 2
 for a library) is marked `skipped` with a one-line reason.

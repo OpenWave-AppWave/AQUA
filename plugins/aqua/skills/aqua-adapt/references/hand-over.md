@@ -67,10 +67,10 @@ It ends with:
   Undo covers only the refresh: delete the branch if it is not merged, or
   revert its commits if it is; leave out the import, join and
   CLAUDE.local.md lines.
-- **Next**, once the branch is merged: `/aqua` runs the toolkit and
-  agents stages first when they are pending, then the queue.
-  `/aqua <your change>` works the same way and puts the change first.
-  Give both commands. When the survey found a Figma link or the user gave one, add
+- **Next**, once the branch is merged: `/aqua` goes on with the toolkit
+  and agents stages when they are pending, then the queue. They are
+  recommended and can wait: `/aqua <your change>` builds that change right away.
+  Give both commands, and the link of `guide.py next`. When the survey found a Figma link or the user gave one, add
   `/aqua <that link>` to read the design. For a user who writes code, add
   `/aqua map from code` to draw the architecture and the main processes
   from the code. Nothing follows the Next line.

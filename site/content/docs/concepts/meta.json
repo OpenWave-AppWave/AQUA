@@ -4,8 +4,6 @@
   "defaultOpen": true,
   "pages": [
     "feature-loop",
-    "map",
-    "dashboard",
     "state",
     "testing",
     "security",

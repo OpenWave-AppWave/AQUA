@@ -7,14 +7,29 @@ the tests or the security review.
 
 ## Install
 
+Added it in Claude? Open Claude Code (the Code tab of the desktop app, or
+`claude` in a terminal) on the same account and start a new session. See
+https://aqua.appwave.dev/docs/from-claude.
+
+Otherwise, in Claude Code, one after the other:
+
 ```
 /plugin marketplace add OpenWave-AppWave/AQUA
+```
+
+```
 /plugin install aqua@aqua
 ```
 
-Then run `/aqua` in your project.
+Then open a folder and type `/aqua:aqua`: an empty folder for a new idea, or a
+project you already have. AQUA says what happens next and asks its first
+question.
 
 ## Stages
+
+Adapt, Discover, Deploy and Init are required once, toolkit and agents are
+recommended and can wait, the feature loop is the core, and every extension is
+optional.
 
 - `aqua-adapt` (stage 1 for existing code, replaces 1 to 3): take over a project that already has code
 - `aqua-discover` (stage 1): goal, problem, stack

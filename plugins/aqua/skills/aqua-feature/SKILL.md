@@ -218,4 +218,5 @@ Both paths. Steps marked *large* are for a large feature only.
    are listed in every large feature's summary until they are fixed or
    accepted, and so are `proposed` rows of `design/deviations.md`.
 
-Then continue with the next queued item.
+Then continue with the next queued item, or end with the card
+(`protocol.md`, "Where the user is").

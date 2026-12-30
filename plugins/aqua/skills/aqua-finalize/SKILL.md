@@ -111,4 +111,5 @@ its section; fix those in the same commit.
 5. Set `stages.finalize` to `done` and commit.
 
 Tell the user what was written and what they should read through themselves:
-the hard rules and the go-ahead list in CLAUDE.md.
+the hard rules and the go-ahead list in CLAUDE.md. End with the card
+(`../aqua/references/protocol.md`, "Where the user is").

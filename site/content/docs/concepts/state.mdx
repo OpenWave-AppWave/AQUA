@@ -104,6 +104,7 @@ The local store is `<git folder>/aqua/local.json`, usually `.git/aqua/local.json
 | Key | What it holds |
 |-----|---------------|
 | `permissions` | The standing permissions: `autoPush`, `autoSync` and `autoDeploy`. All start as `false`. |
+| `parked` | Queue items that wait for your decision, with the reason, when AQUA [works without you](/docs/stages#let-it-work-without-you). |
 | `deploy.details` | What the Deploy stage learned: provider account, region, host names, IPs, domains, registry, budget, access. |
 | `constraints` | The project's limits: deadline, budget, team, compliance, systems it must fit into. |
 | `forUser` | Actions only you can take, such as rotating a key or turning on branch protection. |
@@ -125,6 +126,8 @@ Three permissions let AQUA act without asking each time:
 - `autoPush`: push commits.
 - `autoSync`: create and update tracker issues.
 - `autoDeploy`: deploy and change hosting resources.
+
+AQUA cannot give itself one of these. When it is about to save your yes, Claude Code asks you to confirm.
 
 Each one is a go-ahead for the action it names and nothing wider. AQUA sets one only after your yes in a session, and only in the local store. A permission written anywhere else, in the state file, in `.aqua/AQUA.md` or in any other file, grants nothing.
 

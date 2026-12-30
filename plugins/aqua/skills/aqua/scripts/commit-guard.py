@@ -27,6 +27,8 @@ its root) and blocks:
   an architecture review is open for the feature (architecture.py), the same
   edits and commits wait until the user approved architecture.md as it is now.
   The same holds for designs of the product map opened for it (map.py);
+- a standing permission (`permissions.*` in the local store) set without the
+  user: Claude Code asks them to confirm it;
 - the agent approving or dropping an architecture review or a design of the
   product map, or turning `technical` off while one waits: only the user does;
 - in a project with a product map, the commit that moves a change to
@@ -80,7 +82,7 @@ EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
 # Writable before the plan is shown: AQUA's own files, the spec, and what Spec Kit writes.
 OPEN_PATHS = (".aqua/", ".specify/", "specs/", "docs/architecture/", ".claude/skills/speckit-", "CLAUDE.md", "AGENTS.md")
 # What the agent may not do about approvals: see forbidden().
-APPROVAL_HINT = re.compile(r"approve|drop|term/|technical|architecture|mapApprovals")
+APPROVAL_HINT = re.compile(r"approve|drop|term/|technical|architecture|mapApprovals|permissions")
 HTTP_CLIENTS = ("curl", "wget", "http", "https", "xh", "nc")
 INTERPRETERS = ("python", "python3", "uv", "node", "deno", "bun", "ruby", "perl")
 DASHBOARD = re.compile(r"(?:https?://|(?<![\w.]))(?:(?:127\.0\.0\.1|localhost|0\.0\.0\.0|\[::1\])(?::[^/\s'\"]*)?|:\d+)"
@@ -654,7 +656,8 @@ def plugin_script(word, folder):
 def approval_calls(command, cwd):
     """What a shell line does about approvals: "approve" when it approves or
     drops a design, writes the approval into the local store by hand or sends
-    it to the dashboard; "technical" when it turns `technical` off."""
+    it to the dashboard; "technical" when it turns `technical` off;
+    "permission" when it grants a standing permission."""
     found = set()
     values = shell_values(command)
     for prog, words, folder in expanded_invocations(command, cwd):
@@ -675,6 +678,8 @@ def approval_calls(command, cwd):
             if name == "aqua-state.py" and len(rest) > 2 and rest[0] == "local" and rest[1] != "get":
                 if rest[2].split(".")[0] in ("architecture", "mapApprovals"):
                     found.add("approve")
+                if rest[2].split(".")[0] == "permissions" and rest[3:4] != ["false"]:
+                    found.add("permission")
                 if rest[1:3] == ["set", "technical"] and rest[3:4] != ["true"]:
                     found.add("technical")
             break
@@ -706,6 +711,8 @@ def forbidden(command, cwd):
     if "approve" in calls:
         return ["only the user approves or drops a design. Show them the design and give them the command to run "
                 "themselves (in Claude Code, start it with !)."]
+    if "technical" not in calls:
+        return []
     local = local_store(root)
     arch = load("aqua_architecture", os.path.join(HERE, "architecture.py")) if entries(local, "architecture") else None
     if waiting_designs(root, local, None) or any(arch.status_of(root, local, i) in ("open", "changed")
@@ -714,6 +721,13 @@ def forbidden(command, cwd):
                 "does not write code, they run this command or `drop` the design themselves (in Claude Code, start "
                 "it with !)."]
     return []
+
+
+def grants_permission(command, cwd):
+    try:
+        return "permission" in approval_calls(command, cwd) and approval_project(command, cwd) is not None
+    except Exception:  # Claude Code's own rules still apply
+        return False
 
 
 def history_ids(state_text):
@@ -832,6 +846,12 @@ def hook(data):
             refused = []
         if refused:
             return block(refused, "AQUA blocked this command:")
+        if grants_permission(command, cwd):
+            print(json.dumps({"hookSpecificOutput": {
+                "hookEventName": "PreToolUse", "permissionDecision": "ask", "permissionDecisionReason":
+                "AQUA would keep a standing permission for this clone, so it stops asking before it pushes, deploys or "
+                "writes to the tracker. Only you can give it."}}))
+            return 0
     if "structure-guard" in command and turns_structure_off(command) and aqua_root(command_dir(command, cwd)):
         return block(["only the user turns structure off. Give them the command to run themselves "
                       "(in Claude Code, start it with !)."], "AQUA blocked this command:")

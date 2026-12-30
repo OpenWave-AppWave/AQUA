@@ -2,5 +2,20 @@
   "title": "Stages",
   "icon": "ListOrdered",
   "defaultOpen": true,
-  "pages": ["index", "adapt", "discover", "deploy", "init", "toolkit", "agents", "feature", "finalize", "tracker", "figma"]
+  "pages": [
+    "index",
+    "adapt",
+    "discover",
+    "deploy",
+    "init",
+    "toolkit",
+    "agents",
+    "feature",
+    "finalize",
+    "---Optional, any time---",
+    "../concepts/map",
+    "tracker",
+    "figma",
+    "../concepts/dashboard"
+  ]
 }

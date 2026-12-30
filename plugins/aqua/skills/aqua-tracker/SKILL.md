@@ -76,3 +76,6 @@ one.
   issues unless the user asked for it.
 - If a sync call fails, finish the feature work, report which tracker updates
   are missing, and retry them with `sync <feature id>`.
+
+When a run ends here and not inside a feature, end with the card
+(`../aqua/references/protocol.md`, "Where the user is").

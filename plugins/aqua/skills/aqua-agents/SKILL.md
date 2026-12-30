@@ -142,5 +142,5 @@ edited, so check each edited agent in a fresh session instead:
 if a new agent is not found, ask the user to restart Claude Code.
 
 Write `agents` to the state file, add the answers to `decisions`, set
-`stages.agents` to `done`, commit, and tell the user the setup is complete
-and `aqua-feature` is next.
+`stages.agents` to `done`, commit, and tell the user the setup is complete.
+End with the card (`../aqua/references/protocol.md`, "Where the user is").

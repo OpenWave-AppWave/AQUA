@@ -31,7 +31,12 @@ export interface HomeContent {
     copy: string;
     copied: string;
     copyFailed: string;
-    commandsLabel: string;
+    /** One label per install command, so each command copies on its own. */
+    commandLabels: [string, string];
+    /** Opens AQUA in the plugin directory of Claude. */
+    add: string;
+    /** Leads to the three steps after adding it there. */
+    added: string;
     docs: string;
     github: string;
     start: string;
@@ -140,7 +145,9 @@ const en: HomeContent = {
     copy: 'Copy',
     copied: 'Copied',
     copyFailed: 'Copy failed. Select the commands and copy them by hand.',
-    commandsLabel: 'Install in Claude Code',
+    commandLabels: ['Or in Claude Code: add the source', 'Install AQUA'],
+    add: 'Add AQUA in Claude',
+    added: 'Added it? See the three steps to start',
     docs: 'Read the docs',
     github: 'Source on GitHub',
     start: 'Then, in your project',
@@ -154,7 +161,7 @@ const en: HomeContent = {
   },
   stages: {
     title: 'One command, one stage at a time',
-    lead: '/aqua reads .aqua/state.json and runs whatever comes next. Stop whenever you like. It picks up where you left off.',
+    lead: '/aqua always runs the next step, and says where you are, what comes next and whether you need it. Stop whenever you like. It picks up where you left off.',
     asksLabel: 'AQUA asks',
     givesLabel: 'You get',
     more: 'Read about this stage',
@@ -550,7 +557,9 @@ const pl: HomeContent = {
     copy: 'Kopiuj',
     copied: 'Skopiowano',
     copyFailed: 'Nie udało się skopiować. Zaznacz komendy i skopiuj je ręcznie.',
-    commandsLabel: 'Instalacja w Claude Code',
+    commandLabels: ['Albo w Claude Code: dodaj źródło', 'Zainstaluj AQUA'],
+    add: 'Dodaj AQUA w Claude',
+    added: 'Już dodana? Zobacz trzy kroki na start',
     docs: 'Przeczytaj dokumentację',
     github: 'Kod na GitHubie',
     start: 'Potem w swoim projekcie',
@@ -564,7 +573,7 @@ const pl: HomeContent = {
   },
   stages: {
     title: 'Jedna komenda, etap po etapie',
-    lead: '/aqua czyta plik .aqua/state.json i uruchamia to, co jest następne. Możesz przerwać w dowolnym momencie, a AQUA wróci tam, gdzie skończyła.',
+    lead: '/aqua zawsze robi następny krok i mówi, gdzie jesteś, co dalej i czy to konieczne. Możesz przerwać w dowolnym momencie, a AQUA wróci tam, gdzie skończyła.',
     asksLabel: 'AQUA pyta',
     givesLabel: 'Dostajesz',
     more: 'Więcej o tym etapie',
