@@ -30,16 +30,19 @@ on this machine.
     "target": "",
     "environments": ["local", "production"],
     "secretsFile": ".env",
-    "secretNames": []
+    "secretNames": [],
+    "fullE2eEvery": 3
   },
   "git": {
     "remote": "", "defaultBranch": "main",
     "landing": "direct | pr",
+    "ci": [],
     "conventions": ""
   },
   "commands": {
     "install": "", "dev": "", "build": "", "lint": "", "typecheck": "",
     "unit": "", "smoke": "", "e2e": "", "audit": "", "contract": "",
+    "integration": "", "unitRelated": "", "integrationRelated": "",
     "e2eScoped": "", "visual": "", "boundaries": ""
   },
   "parts": [ { "path": "", "role": "web | api | worker | shared | infra" } ],
@@ -117,12 +120,15 @@ Notes:
   that ends by itself, except `dev`. For several parts it uses the
   project's own runner (a workspace tool, a Makefile target), never a list
   joined with `&`. A command left empty does not exist in the project.
-  `e2eScoped` and `visual` are optional. `e2eScoped` runs only the e2e
-  tests whose names carry the given tags, with `{tags}` where the tags go
-  (for example `npm run e2e -- --grep "{tags}"`). `visual` compares
+  `integration`, `unitRelated`, `integrationRelated`, `e2eScoped` and `visual`
+  are optional; `testing.md` ("Commands that make it fast") describes them.
+  `visual` compares
   screens with their reference images, with `{screens}` where the screen
-  names go. `testing.md` says when each runs. A project without them
-  needs no migration: both are simply empty.
+  names go. A project without them needs no migration: they are simply empty.
+- `git.ci` names the commands that a required check on every pull request runs
+  too, after the user agreed to leave slow ones to it (`testing.md`).
+  `deploy.fullE2eEvery` is after how many large features the full e2e suite
+  runs, 3 when absent. A state file without them needs no migration.
 - `adapt` exists only in a project brought in by `aqua-adapt`. Its presence
   is how every stage knows the project was adapted. `forUser` lists actions
   only the user can take, such as rotating a committed key. `import` says
@@ -132,7 +138,8 @@ Notes:
   removed. `stages.adapt` records the last finished step, so an
   interrupted adapt can resume.
 - `weight` is the test weight from `testing.md`, set when the feature is
-  sized. Entries written before it existed have none.
+  sized and settled by `checks.py run`. Entries written before it existed have
+  none.
 - `screens` lists the ids of the Figma screens a UI item builds
   (`aqua-figma`), empty without a design. Entries written before it existed
   have none.
@@ -148,11 +155,16 @@ Notes:
   `research`, `questions`, `trackerOpen`, `architectureApproved` (only with
   an architecture review; the user's own command writes it), `specify`, `planShown`,
   `tasksSynced`, `securityGate`, `excessReview`, `tests`.
-  `aqua-state.py step <id> <name> [--skip <reason>]` writes them. The plugin's
+  `aqua-state.py step <id> <name> [--skip <reason>]` writes them. `tests` needs
+  a green `checks.py run` of the item, which records it itself, and
+  `securityGate` a passed gate with the item's id as its label. The plugin's
   guard holds back edits and commits of the item's branch until `planShown`
   (and, when `tracker.type` is not `none`, `tasksSynced`) are recorded. The
   history entry keeps the item's `steps`. An item or entry without them
   needs no migration: every step then counts as not recorded.
+- `aqua-state.py start <id>` puts an item first in the queue with its `branch`
+  and `base`; `aqua-state.py close <id>` moves it to `history` with the results
+  of `checks.py`. Never write either by hand.
 - `traceGaps` on a history entry lists the gaps `aqua-state.py trace` found
   when a large feature closed (a file missing, requirements or tasks without
   Spec Kit's numbers, tasks left open), one short sentence each. An entry
@@ -246,7 +258,7 @@ an issue, a tracker or `docs/aqua.md`.
   "architecture": { "<item id>": { "spec": "specs/<folder>", "approved": "<sha256>", "date": "" } },
   "mapApprovals": { "<flow | system>": { "features": [], "approved": "<sha256>", "date": "" } },
   "decisions": [],
-  "trusted": { "commands": {}, "checkEnv": [], "aquaMd": "<sha256>", "date": "" },
+  "trusted": { "commands": {}, "checkEnv": [], "aquaMd": "<sha256>", "areas": "<sha256>", "date": "" },
   "visibility": { "value": "public | private | internal | unknown | no remote", "checked": "" }
 }
 ```
@@ -283,6 +295,10 @@ an issue, a tracker or `docs/aqua.md`.
 - `trusted` and `visibility` are written by `aqua-state.py`; skills do not
   set them.
 
+Next to it, `checks.json` holds the results and times of `checks.py`, `logs/`
+the output of each check, and `gated.json` what the code was when an item's
+security gate passed. All three are caches: deleting them costs one more run.
+
 ## Preflight, trust and migration
 
 Every run of `/aqua` starts with `aqua-state.py preflight`, before any
@@ -314,6 +330,8 @@ Lines that start with `ASK` or `ALERT` come before everything else:
 - `ASK trust checkEnv dropped`: keys were removed from `checkEnv`. They stay
   blank until the user agrees.
 - `ASK trust .aqua/AQUA.md changed`.
+- `ASK trust .aqua/areas changed`: the file that sets how much testing a file
+  gets (`testing.md`).
 - `ALERT visibility`: the repository was private and is now public or
   unknown. Run `aqua-state.py history` and tell the user what it lists.
 - `ALERT state`: the committed state file holds permissions or local data
@@ -348,9 +366,9 @@ Lines that start with `ASK` or `ALERT` come before everything else:
   the plugin and restart Claude Code.
 
 For each `ASK trust` line, show the user the commands (old and new), the
-dropped keys or `git diff .aqua/AQUA.md`, and run no project command before
+dropped keys or `git diff` of the changed file, and run no project command before
 a yes. Then run `aqua-state.py trust`. When AQUA itself writes `commands`,
-`checkEnv` or `.aqua/AQUA.md` from the user's answers, it runs
+`checkEnv`, `.aqua/areas` or `.aqua/AQUA.md` from the user's answers, it runs
 `aqua-state.py trust` right after, since the user has just seen them. A
 state file with a higher version than 2 stops the run: the plugin needs an
 update.

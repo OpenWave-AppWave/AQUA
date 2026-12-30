@@ -53,13 +53,23 @@ Usage: python3 aqua-state.py [--root DIR] <command> [args]
   tidy                   Move every key outside the state schema (see
                          schema_problems) to the local store's `unmapped`
                          and rewrite the state file.
+  start ID --size small|large [--weight Tn] [--title TEXT]
+                         Begin a change: put it first in the queue, or update
+                         its item, with the current branch and commit as
+                         `branch` and `base`. A large item whose spec exists
+                         continues it: research and questions are noted.
+  close ID               End a change after a green checks.py run: move its item
+                         to the history with its weight, results, steps, trace
+                         gaps and date. Names the steps that are missing or
+                         were skipped.
   step ID NAME [--skip REASON]
                          Record a step of the large feature ID in the queue
                          as done, or as skipped with the user's yes and the
                          reason. NAME is one of the steps in STEPS. The
                          guard holds back code and commits of a large
                          feature until planShown (and, with a tracker on,
-                         tasksSynced) are recorded.
+                         tasksSynced) are recorded. `tests` needs a green run
+                         of checks.py and `securityGate` a passed gate.
   migrate                Migrate a v1 state file (preflight does this).
   history                List commits whose state file or docs/aqua.md hold
                          data that belongs in the local store. Prints commit
@@ -147,6 +157,43 @@ def git(root, *args):
     if r is None or r.returncode != 0:
         return None
     return r.stdout.strip()
+
+
+def git_lines(root, *args):
+    r = run(["git", "-C", root, "-c", "core.quotepath=off"] + list(args), root)
+    if r is None or r.returncode != 0:
+        raise StateError("git {} failed".format(" ".join(args[:2])))
+    return [x for x in r.stdout.split("\0") if x]
+
+
+def contents(root):
+    """{path: hash} of the working tree without ignored files, the same for a
+    file before and after it is committed. Writes nothing into git."""
+    out = {}
+    for line in git_lines(root, "ls-files", "-s", "-z"):
+        meta, path = line.split("\t", 1)
+        mode, blob, _ = meta.split(" ")
+        out[path] = mode + " " + blob
+    algorithm = "sha256" if any(len(v) > 50 for v in out.values()) else "sha1"
+    for path in set(git_lines(root, "ls-files", "-m", "-d", "-o", "--exclude-standard", "-z")):
+        full = os.path.join(root, path)
+        try:
+            if os.path.islink(full):
+                mode, data = "120000", os.fsencode(os.readlink(full))
+            else:
+                with open(full, "rb") as f:
+                    data = f.read()
+                mode = "100755" if os.access(full, os.X_OK) else "100644"
+        except OSError:
+            out.pop(path, None)
+            continue
+        out[path] = mode + " " + hashlib.new(algorithm, b"blob %d\0" % len(data) + data).hexdigest()
+    return out
+
+
+def gate_path(root):
+    """What each open item's code was when its security gate passed."""
+    return os.path.join(os.path.dirname(local_path(root)), "gated.json")
 
 
 def find_root(start):
@@ -475,6 +522,7 @@ def snapshot(root, state):
         "commands": {k: v for k, v in commands.items() if isinstance(v, str)},
         "checkEnv": sorted(k for k in check_env if k != "CI"),
         "aquaMd": sha256_file(os.path.join(root, AQUA_MD_REL)),
+        "areas": sha256_file(os.path.join(root, ".aqua", "areas")),
     }
 
 
@@ -482,12 +530,13 @@ def trust_report(root, state, trusted):
     now = snapshot(root, state)
     if not trusted:
         named = sorted(k for k, v in now["commands"].items() if v)
-        if not named and not now["aquaMd"]:
+        if not named and not now["aquaMd"] and not now["areas"]:
             return []
         return ["ASK trust new: this clone has not trusted this project's commands yet. Show the user "
                 "{}, then run `aqua-state.py trust` after a yes.".format(" and ".join(
                     (["commands " + ", ".join(named)] if named else []) +
-                    ([".aqua/AQUA.md"] if now["aquaMd"] else [])))]
+                    ([".aqua/AQUA.md"] if now["aquaMd"] else []) +
+                    ([".aqua/areas, which sets how much testing a file gets"] if now["areas"] else [])))]
     out = []
     old = trusted.get("commands", {})
     changed = sorted(k for k in set(old) | set(now["commands"])
@@ -502,6 +551,9 @@ def trust_report(root, state, trusted):
     if trusted.get("aquaMd") != now["aquaMd"]:
         out.append("ASK trust .aqua/AQUA.md changed since this clone trusted it. Show the user "
                    "`git diff` of it before following it.")
+    if trusted.get("areas") != now["areas"]:
+        out.append("ASK trust .aqua/areas changed: it sets how much testing a file gets. Show the user `git diff` "
+                   "of it.")
     return out
 
 
@@ -1054,6 +1106,117 @@ def cmd_local(root, args):
     print("local: {} {}".format(op, rest[0]))
 
 
+def queue_of(root):
+    """(path, state, queue) of a version 2 state file, for a change."""
+    path, state = load_state(root)
+    if state is None:
+        raise StateError("no {}".format(STATE_REL))
+    if state.get("version") != STATE_VERSION:
+        raise StateError("{} is not version {}; run preflight".format(STATE_REL, STATE_VERSION))
+    feats = state.setdefault("features", {})
+    if not isinstance(feats, dict) or not isinstance(feats.setdefault("queue", []), list):
+        raise StateError("features.queue is not a list; fix it by hand")
+    return path, state, feats["queue"]
+
+
+def cmd_start(root, args):
+    opts = {}
+    rest = list(args[1:])
+    while rest:
+        name = rest.pop(0)
+        if name not in ("--size", "--weight", "--title") or not rest:
+            raise StateError("usage: start ID --size small|large [--weight Tn] [--title TEXT]")
+        opts[name[2:]] = rest.pop(0)
+    item_id = args[0] if args else ""
+    if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", item_id):
+        raise StateError("the id is a short kebab-case slug of the title, such as csv-export")
+    if opts.get("size") not in ("small", "large") or opts.get("weight", "T1") not in ("T0", "T1", "T2", "T3"):
+        raise StateError("--size is small or large, --weight is T0 to T3")
+    path, state, queue = queue_of(root)
+    branch, base = git(root, "rev-parse", "--abbrev-ref", "HEAD"), git(root, "rev-parse", "HEAD")
+    if not base:
+        raise StateError("this needs a git repository with a commit")
+    git_info = state.get("git") if isinstance(state.get("git"), dict) else {}
+    if git_info.get("landing") == "pr" and branch == (git_info.get("defaultBranch") or "main"):
+        raise StateError("changes land by pull request here: create the branch first, for example `git switch -c "
+                         "{}/{}`".format("feat" if opts["size"] == "large" else "fix", item_id))
+    item = next((i for i in queue if isinstance(i, dict) and i.get("id") == item_id), None)
+    if item is None:
+        item = {"id": item_id, "title": opts.get("title") or item_id}
+    else:
+        queue.remove(item)
+    queue.insert(0, item)
+    # an item that goes on keeps the commit it started from
+    if item.get("branch") != branch or not item.get("base"):
+        item.update(branch=branch, base=base)
+    item["size"] = opts["size"]
+    item.update({k: opts[k] for k in ("weight", "title") if k in opts})
+    if item["size"] == "large" and item.get("spec") and os.path.isdir(os.path.join(root, str(item["spec"]))):
+        steps = item["steps"] = item.get("steps") if isinstance(item.get("steps"), dict) else {}
+        for name in ("research", "questions"):
+            steps.setdefault(name, {"skipped": "continues {}".format(item["spec"])})
+    write_json(path, ordered(state), private=False)
+    print("start: {} ({}) on {} from {}".format(item_id, item["size"], branch, item["base"][:12]))
+
+
+def cmd_close(root, args):
+    if len(args) != 1:
+        raise StateError("usage: close ID")
+    path, state, queue = queue_of(root)
+    item = next((i for i in queue if isinstance(i, dict) and i.get("id") == args[0]), None)
+    if item is None:
+        raise StateError("no item with id {} in features.queue".format(args[0]))
+    steps = item.get("steps") if isinstance(item.get("steps"), dict) else {}
+    closed = (read_json(os.path.join(os.path.dirname(local_path(root)), "checks.json")) or {}).get("closed") or []
+    run_of = next((c for c in reversed(closed) if isinstance(c, dict) and c.get("item") == args[0]), None)
+    if run_of is None and not isinstance(steps.get("tests"), dict):
+        raise StateError("no green run is recorded for {}. Run `checks.py run` first.".format(args[0]))
+    entry = {k: v for k, v in item.items() if k in ITEM_KEYS["features.history"]}
+    key = ((state.get("tracker") or {}).get("map") or {}).get(args[0])
+    if isinstance(key, str):
+        entry["tracker"] = key
+    entry["tests"] = (run_of or {}).get("results") or {}
+    if item.get("size") == "large" and item.get("spec") and os.path.isdir(os.path.join(root, str(item["spec"]))):
+        gaps = trace_gaps(os.path.join(root, item["spec"]))
+        if gaps:
+            entry["traceGaps"] = gaps
+    entry["date"] = today()
+    queue.remove(item)
+    state["features"].setdefault("history", []).append(entry)
+    write_json(path, ordered(state), private=False)
+    print("close: {} is in the history. Commit it with the change.".format(args[0]))
+    if item.get("size") == "large":
+        tracker = (state.get("tracker") or {}).get("type") not in (None, "", "none")
+        for name in STEPS:
+            value = steps.get(name)
+            if isinstance(value, dict):
+                print("SKIPPED {}: {}".format(name, value.get("skipped") or "no reason"))
+            elif value is not True and name != "architectureApproved" and (tracker or name not in ("trackerOpen", "tasksSynced")):
+                print("MISSING {}: say so in the summary".format(name))
+    for gap in entry.get("traceGaps") or []:
+        print("GAP " + gap)
+    for name in (run_of or {}).get("left") or []:
+        print("WAITS {}: the pull request has to pass it".format(name))
+
+
+def require_evidence(root, state, item_id, name):
+    """Two steps are recorded only when their own script saw them pass."""
+    if name == "tests":
+        closed = (read_json(os.path.join(os.path.dirname(local_path(root)), "checks.json")) or {}).get("closed") or []
+        if not any(isinstance(c, dict) and c.get("item") == item_id for c in closed):
+            raise StateError("no green run is recorded for {}. `checks.py run` runs its tests and records this step "
+                             "itself.".format(item_id))
+    if name == "securityGate":
+        last = (state.get("security") or {}).get("last") or {}
+        if last.get("scope") != item_id or last.get("result") != "passed":
+            raise StateError("no passed security gate is recorded for {}. Run `security-check.py gate <run> --record` "
+                             "on a run with --label {} first.".format(item_id, item_id))
+        path = gate_path(root)
+        seen = read_json(path) or {}
+        seen[item_id] = contents(root)
+        write_json(path, dict(list(seen.items())[-10:]), private=True)
+
+
 def cmd_step(root, args):
     skip = None
     if "--skip" in args:
@@ -1076,6 +1239,8 @@ def cmd_step(root, args):
     items = [i for i in queue if isinstance(i, dict) and str(i.get("id")) == item_id] if isinstance(queue, list) else []
     if not items:
         raise StateError("no item with id {} in features.queue".format(item_id))
+    if skip is None:
+        require_evidence(root, state, item_id, name)
     if not isinstance(items[0].get("steps"), dict):
         items[0]["steps"] = {}
     items[0]["steps"][name] = True if skip is None else {"skipped": skip}
@@ -1113,6 +1278,10 @@ def main(argv):
             cmd_trace(root, args)
         elif cmd == "tidy" and not args:
             cmd_tidy(root)
+        elif cmd == "start":
+            cmd_start(root, args)
+        elif cmd == "close":
+            cmd_close(root, args)
         elif cmd == "step":
             cmd_step(root, args)
         elif cmd == "migrate" and not args:

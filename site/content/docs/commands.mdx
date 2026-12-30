@@ -58,7 +58,7 @@ To line up several requests at once, use `queue` and separate them with semicolo
 /aqua queue password reset; export to CSV; dark mode
 ```
 
-The queue matters for testing: the full e2e suite runs after every third large feature, and whenever no further large feature is queued. See [Testing](/docs/concepts/testing).
+The queue matters for testing: the full e2e suite waits for three large features, unless one of them changes something sensitive. See [Testing](/docs/concepts/testing).
 
 To continue with the queue later, run `/aqua` or `/aqua next`. A queue item that continues an existing Spec Kit spec picks up its unchecked tasks instead of starting a new spec. When changes land through pull requests, items that already have a branch are skipped, because they are in review.
 

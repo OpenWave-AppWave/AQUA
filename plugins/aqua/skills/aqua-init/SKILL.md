@@ -8,6 +8,7 @@ description: >
 allowed-tools:
   - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/aqua-state.py" *)
   - Bash("${CLAUDE_SKILL_DIR}/../aqua-figma/scripts/figma.py" *)
+  - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/checks.py" suggest)
   - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/structure-check.py" *)
   - Bash("${CLAUDE_SKILL_DIR}/../aqua/scripts/structure-guard.py" *)
 ---
@@ -54,8 +55,9 @@ around them.
    - formatter and linter, type checking where the language has it
    - a unit test runner with one real passing test
    - an e2e runner for web apps and APIs (for example Playwright), with the
-     smoke test described below, and `commands.e2eScoped` as `testing.md`
-     says
+     smoke test described below, set up so that several copies can run side
+     by side (own port, database and container names), and the scoped commands
+     of `testing.md` ("Commands that make it fast")
    - `.env.example` with every variable name from `deploy.secretNames`
    - secret scanning (`gitleaks` pre-commit hook or CI job)
    - a README stub with how to install, run and test
@@ -89,8 +91,10 @@ around them.
    `../aqua/references/design-stack.md` once the toolkit stage has confirmed
    the design skills. Leave a `DESIGN.md` placeholder until then.
 9. Fill `commands` in the state file with the exact commands for install,
-   dev, build, lint, typecheck, unit, smoke, e2e and, when there is one,
-   boundaries, show them to the user,
+   dev, build, lint, typecheck, unit, integration, smoke, e2e and, when there
+   is one, boundaries. Run `checks.py suggest` and add what it names. When a
+   landing deploys by itself, set `deploy.fullE2eEvery` to 1. Show the commands
+   to the user,
    and run `aqua-state.py trust` (see `state.md`).
 
 ## 3. Cold start

@@ -42,7 +42,7 @@ flowchart TD
 
     size -- mała --> sPony["Ponytail<br/>najmniejsza zmiana"]
     sPony --> sSec["Kontrola bezpieczeństwa<br/>/security-review albo pełna<br/>bramka, gdy zmiana jest ryzykowna"]
-    sSec --> sTests["Testy<br/>lint, typecheck, unit, smoke"]
+    sSec --> sTests["Testy<br/>te, których wymagają<br/>zmienione pliki"]
     sTests --> sCommit["Commit"]
     sCommit --> more
 
@@ -50,10 +50,10 @@ flowchart TD
     research --> questions["Pytania<br/>co najmniej 3"]
     questions --> spec["Spec Kit<br/>specify, clarify, checklist,<br/>plan, tasks, analyze"]
     spec --> impl["Implementacja<br/>z Ponytailem, testy razem z kodem"]
-    impl --> gate["Bramka bezpieczeństwa<br/>przegląd, niezależne sprawdzenie,<br/>werdykt ze skryptu, opcjonalne<br/>skanery, audyt zależności"]
-    gate --> review["Przegląd pod kątem nadmiaru<br/>ponytail-review, design<br/>i dostępność"]
-    review --> tests["Testy<br/>lint, typecheck, unit, smoke,<br/>własne testy e2e funkcji"]
-    tests --> e2e{"Trzecia duża funkcja albo<br/>brak dużej funkcji w kolejce?"}
+    impl --> review["Przegląd pod kątem nadmiaru<br/>ponytail-review, design<br/>i dostępność"]
+    review --> gate["Bramka bezpieczeństwa<br/>przegląd, niezależne sprawdzenie,<br/>werdykt ze skryptu, opcjonalne<br/>skanery, audyt zależności"]
+    gate --> tests["Testy<br/>każdy zestaw raz, do tego<br/>własne testy e2e funkcji"]
+    tests --> e2e{"T3 albo trzecia<br/>duża funkcja?"}
     e2e -- tak --> full["Pełne testy e2e"]
     e2e -- "nie, odłożone" --> close
     full --> close["Zamknięcie<br/>kryteria akceptacji, commit,<br/>plik stanu"]
@@ -107,8 +107,8 @@ nie daje niczego. Zobacz
 Zanim AQUA cokolwiek zrobi, ocenia rozmiar zgłoszenia.
 
 **Mała zmiana** to poprawka błędu albo drobna, zamknięta modyfikacja.
-Dostaje Ponytail, kontrolę bezpieczeństwa diffa, lint, testy unit i smoke
-oraz commit. Bez Spec Kit.
+Dostaje Ponytail, kontrolę bezpieczeństwa diffa, pasujące do niej testy
+i commit. Bez Spec Kit.
 
 **Duża funkcja** dodaje nową możliwość, zmienia model danych albo API, albo
 dotyka logowania, płatności lub danych osobowych. Przechodzi całą ścieżkę:
@@ -118,21 +118,21 @@ dotyka logowania, płatności lub danych osobowych. Przechodzi całą ścieżkę
 3. Jeśli działa Jira albo Trello, zakłada zgłoszenie.
 4. Uruchamia pełny Spec Kit: specify, clarify, checklist, plan, tasks, analyze. Jeśli programujesz, możesz przed planem włączyć przegląd architektury: AQUA rysuje 2-3 warianty, Ty wybierasz, poprawiasz promptem i zatwierdzasz, a kod czeka na Twoją zgodę.
 5. Agenci projektu implementują zadania z Ponytailem.
-6. Rusza bramka bezpieczeństwa: własny przegląd AQUA, niezależne sprawdzenie każdego znaleziska i werdykt ze skryptu, a do tego opcjonalne skanery, które masz zainstalowane, i audyt zależności.
-7. Ponytail przegląda diff pod kątem nadmiaru. Praca nad UI dostaje też przegląd designu i dostępności.
+6. Ponytail przegląda diff pod kątem nadmiaru. Praca nad UI dostaje też przegląd designu i dostępności.
+7. Rusza bramka bezpieczeństwa: własny przegląd AQUA, niezależne sprawdzenie każdego znaleziska i werdykt ze skryptu, a do tego opcjonalne skanery, które masz zainstalowane, i audyt zależności.
 8. Idą testy, funkcja zostaje zamknięta, a tracker zaktualizowany.
 
 Kod zostaje też tam, gdzie jego miejsce: jeden standard struktury (pakiety według funkcji) jest zapisany w `.aqua/structure.json`, sprawdzany hookami przy każdej edycji i przed zamknięciem funkcji, a agent nie może go poluzować, żeby kontrola przeszła.
 
 ### Kiedy idą testy
 
-Lint, testy unit i smoke idą na końcu każdej funkcji, małej i dużej. Duża
-funkcja uruchamia też testy e2e, które sama dodała.
-
-Pełne testy e2e trwają długo, więc AQUA puszcza je partiami. Gdy funkcje
-czekają w kolejce, pełny zestaw idzie po co trzeciej dużej funkcji. Idzie
-też wtedy, gdy kolejka się opróżni, żeby żadna funkcja nie została bez
-sprawdzenia.
+AQUA dobiera kontrole do plików, których dotknęła zmiana, i puszcza każdą
+raz. Zmiana tekstu nie uruchamia niczego. Kod dostaje lint, typecheck, testy
+unit i smoke oraz testy z nim powiązane. Duża funkcja dostaje wszystkie
+zestawy oprócz pełnego e2e, które idą po co trzeciej dużej funkcji. Zmiana
+w logowaniu, płatnościach, danych osobowych albo zapisanych danych uruchamia
+je od razu, tak samo jak wydanie. Zobacz
+[Testy](https://aqua.appwave.dev/pl/docs/concepts/testing).
 
 ### Aplikacje webowe
 

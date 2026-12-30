@@ -46,8 +46,9 @@ an agent works in this repo. Aim for under 100 lines.
 - the workflow: features go through `aqua-feature`. Small change, lean path.
   Large feature, full Spec Kit. Ponytail always on. Security gate before
   close, with AQUA's own method; the last passed run is in `security.last`
-  in the state file. Unit and smoke after every feature, full e2e every
-  third large feature or when the queue ends.
+  in the state file. Tests by what the diff can break (`checks.py`), the full
+  e2e suite every third large feature, for sensitive changes and before a
+  release.
 - with `docs/architecture/system.md`, one line: the product map lives in
   `docs/architecture/`, read `system.md` and the flow you are about to change
   first, and update them with the code. Never paste the map in

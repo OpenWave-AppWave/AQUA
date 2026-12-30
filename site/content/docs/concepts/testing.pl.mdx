@@ -1,33 +1,65 @@
 ---
 title: Testy
-seoTitle: "Testy: kontrole po funkcji, pełne e2e i znane błędy"
-description: Jakie testy AQUA uruchamia po każdej funkcji, kiedy puszcza pełne e2e, jak działają znane błędy i w jakim środowisku idą kontrole.
+seoTitle: "Testy: właściwe kontrole dla każdej zmiany"
+description: Jak AQUA dobiera testy do zmiany po plikach, których dotknęła, kiedy puszcza pełne e2e i jak działają znane błędy oraz środowisko kontroli.
 icon: FlaskConical
 ---
 
-AQUA uruchamia polecenia twojego projektu, czyli te zapisane w `commands` w [pliku stanu](/pl/docs/concepts/state). Funkcji z czerwonym wynikiem nie zamyka.
+Zmiana dostaje tyle testów, ile może zepsuć. Każda kontrola idzie raz, a zielony wynik obowiązuje, dopóki nie zmieni się kod. AQUA uruchamia polecenia twojego projektu, czyli te zapisane w `commands` w [pliku stanu](/pl/docs/concepts/state). Funkcji z czerwonym wynikiem nie zamyka.
 
 W nowym projekcie brakujące polecenie powstaje, zanim cokolwiek zacznie od niego zależeć. W [przejętym projekcie](/pl/docs/existing-project) polecenie, które `checks` oznacza jako `declined` albo `not run`, zostaje pominięte i wymienione z nazwy. Ustawia je dopiero jego własna funkcja z kolejki.
 
-## Po każdej funkcji
+## Waga testów
 
-Na końcu każdej funkcji, małej i dużej, AQUA uruchamia po kolei:
+Skrypt czyta zmienione pliki, nadaje zmianie wagę i wybiera kontrole. AQUA podaje wagę w jednej linii, na przykład „Mała, T1: zmienia sposób wyświetlania dat na liście rezerwacji”. Zmiana tekstu nie uruchamia niczego. Zmiana w płatnościach jest sprawdzana w całości.
+
+| Waga | Kiedy | Co idzie przed zamknięciem |
+|---|---|---|
+| T0 | teksty, obrazy, zwykłe arkusze stylów, tłumaczenia | przy tekście nic; przy reszcie lint, typecheck i unit oraz obejrzenie dotkniętych ekranów |
+| T1 | każda inna mała zmiana, migracja, która tylko dodaje | lint, typecheck, kontrakt, unit, powiązane testy integracyjne, smoke, zawężone e2e |
+| T2 | duża funkcja, zależności, konfiguracja builda albo uruchamiania | to samo z całym zestawem integracyjnym; pełne e2e [partiami](#testy-end-to-end) |
+| T3 | logowanie, uprawnienia, płatności, dane osobowe, sekrety, migracja, która zmienia albo usuwa zapisane dane, komponent wspólny dla co najmniej trzech ekranów | to samo i od razu pełne e2e |
+
+Decyduje najcięższy zmieniony plik. Skrypt widzi nazwy plików, a nie ich znaczenie, więc AQUA podnosi wagę, gdy zmiana jest ważniejsza, niż wynika z nazwy. Obniżyć ją możesz tylko ty, a powód zostaje zapisany. Mała zmiana, która pasuje do T3, zostaje mała: waga zmienia jej testy, a nie ścieżkę. Jeśli nie jesteś osobą techniczną, AQUA podaje rozmiar zwykłymi słowami, a wagę zostawia dla siebie.
+
+### Naucz ją swojego projektu
+
+Plik `.aqua/areas` ma w każdej linii jedną regułę: których plików dotyczy, co dostają i dlaczego. Jest commitowany, więc reguła działa dla całego zespołu. AQUA proponuje linię, gdy skrypt źle ocenił plik, i dopisuje ją tylko za twoją zgodą.
+
+```text title=".aqua/areas"
+src/features/auth/ui/*   T1                 views only
+src/lib/pricing.ts       T3                 every amount goes through it
+src/features/booking/*   e2e:booking        screens of booking
+```
+
+## Kiedy idą kontrole
 
 <Steps>
 <Step>
-Lint i typecheck, jeśli projekt je ma, oraz sprawdzenie kontraktu, jeśli ustawione jest `commands.contract`.
+**W trakcie edycji:** sprawdzenie typów i testy powiązane ze zmienionymi plikami. Nigdy cały wolny zestaw po to, żeby zobaczyć, czy poprawka pomogła.
 </Step>
 <Step>
-Pełny zestaw testów jednostkowych.
+**Przed zamknięciem:** wszystko, czego wymaga waga. Raz, gdy gotowe są już edycje, przegląd nadmiaru i bramka bezpieczeństwa.
 </Step>
 <Step>
-Testy smoke.
+**Po poprawce:** tylko to, co padło albo czego dotknęła poprawka. Kontrola zielona dla dokładnie tego kodu się nie powtarza.
+</Step>
+<Step>
+**Przed wydaniem albo wdrożeniem:** każdy zestaw w całości.
 </Step>
 </Steps>
 
-Dopóki któryś z nich nie przechodzi, funkcja nie jest skończona. AQUA naprawia przyczynę. Nie usuwa testu, nie pomija go i nie osłabia, żeby wyszło na zielono. Jeśli test jest błędny, AQUA mówi o tym wprost i poprawia go w osobnej, widocznej zmianie.
+Wybór zobaczysz bez uruchamiania czegokolwiek:
 
-W dużej funkcji testy idą przez agenta `test-runner`, jeśli projekt go ma. Podaje liczbę udanych i nieudanych testów, a przy każdym błędzie przyczynę i propozycję poprawki. Przebiegu, którego nie dokończył, nigdy nie zgłasza jako udanego.
+```text
+/aqua pokaż, jakich kontroli potrzebuje ta zmiana i dlaczego
+```
+
+W dużej funkcji testy idą przez agenta `test-runner`, jeśli projekt go ma. Przebiegu, którego nie dokończył, nigdy nie zgłasza jako udanego.
+
+### Zostaw wolne kontrole pull requestowi
+
+Jeśli twoje CI puszcza ten sam zestaw przy każdym pull requeście, uruchamianie go także na twoim komputerze tylko podwaja czekanie. Gdy zmiany wchodzą przez pull requesty, AQUA pyta raz, czy kontrolę dłuższą niż minuta może zostawić CI. Po twojej zgodzie jej nazwa trafia do `git.ci`, a zmiana jest skończona dopiero przy zielonym pull requeście. Bez zgody wszystko idzie u ciebie.
 
 ### Testy smoke
 
@@ -40,26 +72,26 @@ Testy smoke to mały, szybki zestaw. Sprawdza, że aplikacja startuje, a jej naj
 | Biblioteka | Import paczki i wywołanie jej głównego punktu wejścia |
 | Aplikacja mobilna albo desktopowa | Build i uruchomienie, jeśli maszyna na to pozwala |
 
-## Waga testów
+## Polecenia, które przyspieszają
 
-AQUA daje każdej funkcji wagę razem z rozmiarem i podaje ją w jednej linii, na przykład „Mała, T1: zmienia sposób wyświetlania dat na liście rezerwacji”. Waga decyduje, które testy ruszają. Zmiana tekstu zostaje szybka, a zmiana w płatnościach jest sprawdzana w całości.
+Wszystkie są opcjonalne. AQUA proponuje je, gdy znajdzie potrzebne narzędzia, a ty widzisz każde z nich, zanim zostanie zapisane.
 
-| Waga | Kiedy | Co rusza oprócz lint, typecheck, unit i smoke |
-|---|---|---|
-| T3 | zmienia działanie logowania, uprawnień, płatności, danych osobowych albo migracji, albo komponentu użytego na trzech lub więcej ekranach | od razu pełne testy e2e, niezależnie od licznika |
-| T2 | każda inna duża funkcja | jej własne nowe testy e2e, zawężone e2e dla tego, czego dotknęła, i licznik opisany niżej |
-| T1 | mała zmiana działania | test zmienionej logiki, zawężone e2e dla tego, czego dotknęła |
-| T0 | bez zmiany działania: teksty, style, dokumentacja | nic więcej; testy wizualne dotkniętych ekranów, jeśli je masz |
+| Polecenie | Co robi |
+|---|---|
+| `integration` | Zestaw, który potrzebuje bazy albo innej usługi, oddzielony od `unit`. |
+| `unitRelated`, `integrationRelated` | Tylko testy powiązane ze zmienionymi plikami, z `{files}` w miejscu ich nazw, na przykład `pnpm exec vitest related --run {files}`. |
+| `e2eScoped` | Tylko testy e2e tego, czego dotknęła zmiana, z `{tags}` albo `{specs}`, na przykład `npm run e2e -- --grep "{tags}"`. AQUA oznacza każdy test e2e, który pisze: `@screen:<nazwa>`, `@component:<nazwa>`, a na głównych ścieżkach `@critical`. |
+| `visual` | Zrzuty dotkniętych ekranów, z `{screens}`. Bez tego agent ogląda ekrany sam. |
 
-Wagę możesz podnieść, ale nie obniżyć poniżej pasującego wiersza. Mała zmiana, która pasuje do T3, zostaje mała: waga zmienia jej testy, a nie ścieżkę. Jeśli nie jesteś osobą techniczną, AQUA podaje rozmiar zwykłymi słowami, a wagę zostawia dla siebie.
+Zawężony przebieg e2e, który nie wybrał żadnego testu, kończy się błędem, bo niczego nie dowodzi. Bez `e2eScoped` jest pomijany i wymieniany z nazwy.
 
-**Zawężone e2e** uruchamiają tylko testy oznaczone tym, czego dotknęła zmiana: `@screen:<nazwa>`, `@component:<nazwa>` i zawsze `@critical`. AQUA oznacza tak każdy test e2e, który pisze. Potrzebne jest `commands.e2eScoped` w pliku stanu, z `{tags}` w miejscu tagów, na przykład `npm run e2e -- --grep "{tags}"`. AQUA ustawia je dla Playwrighta, gdy konfiguruje albo znajduje runner e2e. Bez niego zawężone e2e są pomijane i wymieniane z nazwy. Pełne testy nigdy ich nie zastępują.
-
-**Testy wizualne** uruchamiają `commands.visual` z `{screens}` w miejscu nazw ekranów, jeśli je ustawisz. Bez nich agent sam ogląda dotknięte ekrany.
+AQUA mówi też, gdy zestaw przekroczy swój budżet: 2 minuty dla unit, 5 dla integracyjnych, 1 dla smoke i 15 dla e2e. Proponuje wtedy podział albo przebieg równoległy, bo to pomaga bardziej niż rzadsze uruchamianie.
 
 ## Gdy kontrola wciąż nie przechodzi
 
-AQUA próbuje naprawić nieudaną kontrolę najwyżej dwa razy. Jeśli dalej pada, z jakiegokolwiek powodu, AQUA się zatrzymuje i mówi, co pada, co już próbowała i jaka jedna decyzja to odblokuje. Nigdy nie kręci się w kółko na jednej kontroli i nie rozszerza zmiany, żeby kontrola przeszła.
+AQUA naprawia przyczynę. Nie usuwa testu, nie pomija go i nie osłabia, żeby wyszło na zielono. Jeśli test jest błędny, mówi o tym wprost i poprawia go w osobnej, widocznej zmianie.
+
+Nieudaną kontrolę próbuje naprawić najwyżej dwa razy. Jeśli dalej pada, z jakiegokolwiek powodu, AQUA się zatrzymuje i mówi, co pada, co już próbowała i jaka jedna decyzja to odblokuje. Nigdy nie kręci się w kółko na jednej kontroli i nie rozszerza zmiany, żeby kontrola przeszła.
 
 ## Testy end-to-end
 
@@ -69,17 +101,17 @@ Pełne testy e2e trwają długo, więc AQUA puszcza je partiami:
 
 ```mermaid
 flowchart TD
-    a["Duża funkcja gotowa"] --> b["largeSinceE2E + 1"]
-    b --> c{"Licznik na 3 albo brak<br/>dużej funkcji w kolejce?"}
-    c -- tak --> d["Pełne testy e2e<br/>licznik wraca do 0"]
-    c -- "nie, odłożone" --> e["AQUA pisze<br/>full e2e deferred, 2 of 3"]
+    a["Duża funkcja gotowa"] --> t{"T3?"}
+    t -- tak --> d["Pełne testy e2e<br/>licznik wraca do 0"]
+    t -- nie --> c{"Trzecia duża funkcja<br/>od pełnego przebiegu?"}
+    c -- tak --> d
+    c -- "nie, odłożone" --> e["Jej własne testy i @critical.<br/>AQUA pisze: full e2e deferred, 2 of 3"]
 ```
 
 Kilka zasad tego rytmu:
 
 - Małe zmiany nie ruszają licznika.
-- Funkcja T3 puszcza pełne testy od razu i zeruje licznik.
-- Gdy w `features.queue` nie czeka już żadna duża funkcja, pełne testy idą od razu, bo nie ma z czym ich zgrupować.
+- Liczbę zmienia `deploy.fullE2eEvery` w pliku stanu. Ustaw 1, jeśli wszystko, co scalasz, samo trafia na produkcję, bo wtedy nic nie stoi między scaleniem a twoimi użytkownikami.
 - Pełny przebieg możesz zlecić w dowolnej chwili. Przed wydaniem albo wdrożeniem na produkcję idzie zawsze.
 
 Gdy odłożony pełny przebieg nie przejdzie, błąd może pochodzić z dowolnej funkcji od ostatniego zielonego przebiegu. AQUA szuka winnej funkcji po kolei, naprawia przyczynę, puszcza pełne testy jeszcze raz i zapisuje w `features.history`, która funkcja to spowodowała. Wyniki trafiają do `features.lastE2E` i do wpisu funkcji w historii.
@@ -139,4 +171,18 @@ Jeśli dodajesz w Claude Code reguły zezwoleń dla tych poleceń, też potrzebu
 
 Gdy praca wymaga bazy albo usługi, którą `checkEnv` wycina, AQUA staje i prosi cię o lokalną albo testową.
 
-Źródła tej strony to [`testing.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/testing.md) i [`run-checks.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-adapt/references/run-checks.md).
+## Po czym poznać, że to działa
+
+Zapytaj AQUA, ile trwają zmiany w twoim projekcie. Odpowie na podstawie czasów zapisanych na twoim komputerze i pokaże je obok celów. Cele wynikają z miar [DORA](https://dora.dev/guides/dora-metrics/), podzielonych według wagi. Jedna średnia ukryłaby i powolną zmianę tekstu, i pośpieszną zmianę w płatnościach.
+
+| Miara | Cel |
+|---|---|
+| T0 albo T1, od startu do zielonego zamknięcia | najwyżej 10 minut |
+| T2 albo T3 | najwyżej dzień |
+| Pełne przebiegi jednego zestawu na zmianę | najwyżej 1 |
+| Zamknięte zmiany z zapisaną wagą | wszystkie |
+| Poprawki wśród zamkniętych zmian | najwyżej 16% |
+
+Te liczby zostają w twojej kopii repozytorium, w folderze gita. AQUA nigdzie ich nie wysyła.
+
+Źródła tej strony to [`checks.py`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/scripts/checks.py), [`testing.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/testing.md) i [`run-checks.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-adapt/references/run-checks.md).

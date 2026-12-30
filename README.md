@@ -42,7 +42,7 @@ flowchart TD
 
     size -- small --> sPony["Ponytail<br/>the smallest change"]
     sPony --> sSec["Security check<br/>/security-review, or the<br/>full gate if risky"]
-    sSec --> sTests["Tests<br/>lint, typecheck, unit, smoke"]
+    sSec --> sTests["Tests<br/>what the changed<br/>files need"]
     sTests --> sCommit["Commit"]
     sCommit --> more
 
@@ -50,10 +50,10 @@ flowchart TD
     research --> questions["Questions<br/>at least 3"]
     questions --> spec["Spec Kit<br/>specify, clarify, checklist,<br/>plan, tasks, analyze"]
     spec --> impl["Implement<br/>under Ponytail, tests with the code"]
-    impl --> gate["Security gate<br/>review, independent check,<br/>scripted verdict, optional<br/>scanners, dependency audit"]
-    gate --> review["Review for excess<br/>ponytail-review, design<br/>and accessibility"]
-    review --> tests["Tests<br/>lint, typecheck, unit, smoke,<br/>the feature's own e2e specs"]
-    tests --> e2e{"Third large feature, or no<br/>large feature queued?"}
+    impl --> review["Review for excess<br/>ponytail-review, design<br/>and accessibility"]
+    review --> gate["Security gate<br/>review, independent check,<br/>scripted verdict, optional<br/>scanners, dependency audit"]
+    gate --> tests["Tests<br/>every suite once, plus<br/>the feature's own e2e tests"]
+    tests --> e2e{"T3, or the third<br/>large feature?"}
     e2e -- yes --> full["Full e2e suite"]
     e2e -- "no, deferred" --> close
     full --> close["Close<br/>acceptance criteria, commit,<br/>state file"]
@@ -107,8 +107,7 @@ nothing. See
 AQUA sizes every request before it does anything else.
 
 A **small change** is a bug fix or a contained tweak. It gets Ponytail, a
-security check on the diff, lint, unit and smoke tests, and a commit. No
-Spec Kit.
+security check on the diff, the tests that fit it, and a commit. No Spec Kit.
 
 A **large feature** adds a capability, changes the data model or an API, or
 touches auth, payments or personal data. It goes through all of this:
@@ -118,20 +117,20 @@ touches auth, payments or personal data. It goes through all of this:
 3. If Jira or Trello is on, it opens an issue.
 4. It runs the full Spec Kit flow: specify, clarify, checklist, plan, tasks, analyze. If you write code, you can turn on an architecture review before the plan: AQUA draws 2 or 3 designs, you pick one, correct it with a prompt and approve it, and the code waits for your yes.
 5. The project agents implement the tasks under Ponytail.
-6. The security gate runs: AQUA's own review, an independent check of every finding and a scripted verdict, plus the optional scanners you have installed and a dependency audit.
-7. Ponytail reviews the diff for excess. UI work also gets a design and accessibility review.
+6. Ponytail reviews the diff for excess. UI work also gets a design and accessibility review.
+7. The security gate runs: AQUA's own review, an independent check of every finding and a scripted verdict, plus the optional scanners you have installed and a dependency audit.
 8. Tests run, the feature closes, and the tracker is updated.
 
 The code also stays where it belongs: one structure standard (package by feature) is written in `.aqua/structure.json`, checked by hooks on every edit and before a feature closes, and an agent cannot loosen it to make a check pass.
 
 ### Test cadence
 
-Lint, unit tests and smoke tests run at the end of every feature, small or
-large. A large feature also runs the e2e specs it added.
-
-The full e2e suite is slow, so AQUA batches it. With features queued, it runs
-after every third large feature. It also runs when the queue empties, so no
-feature is left unverified.
+AQUA picks the checks from the files a change touched and runs each one once.
+A change to text runs nothing. Code gets lint, typecheck, unit and smoke tests
+and the tests related to it. A large feature gets every suite except the full
+e2e one, which runs after every third large feature. A change to sign-in,
+payments, personal data or stored data runs that one at once, and so does a
+release. See [Testing](https://aqua.appwave.dev/docs/concepts/testing).
 
 ### Web apps
 

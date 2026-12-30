@@ -1,33 +1,65 @@
 ---
 title: Testing
-seoTitle: "Testing: feature checks, full e2e and known failures"
-description: "Which tests AQUA runs after every feature, when it runs the full e2e suite, how known failures are tracked, and which environment the checks run in."
+seoTitle: "Testing: the right checks for every change"
+description: "How AQUA picks the tests for each change from the files it touched, when it runs the full e2e suite, and how known failures and the environment work."
 icon: FlaskConical
 ---
 
-AQUA runs your project's own commands, the ones recorded in `commands` in the [state file](/docs/concepts/state). It does not close a feature on a red run.
+A change gets as much testing as it can break. Each check runs once, and what is green stays green until the code changes. AQUA runs your project's own commands, the ones recorded in `commands` in the [state file](/docs/concepts/state), and does not close a feature on a red run.
 
 In a new project, a missing command is set up before anything relies on it. In an [adapted project](/docs/existing-project), a command that `checks` marks `declined` or `not run` is skipped and named instead, and only its own queued feature sets it up.
 
-## After every feature
+## Test weight
 
-At the end of every feature, small or large, AQUA runs these in order:
+A script reads the changed files, gives the change a weight and picks its checks. AQUA says the weight in one line, such as "Small, T1: changes how dates show in the booking list". A change to text runs nothing. A change to payments is proven in full.
+
+| Weight | When | Runs before the close |
+|---|---|---|
+| T0 | text, images, plain stylesheets, translations | nothing for text; lint, typecheck and unit for the rest, and a look at the touched screens |
+| T1 | any other small change, a migration that only adds | lint, typecheck, contract, unit, the integration tests related to it, smoke, scoped e2e |
+| T2 | a large feature, dependencies, build or runtime configuration | the same, with the whole integration suite; the full e2e suite [in batches](#end-to-end-tests) |
+| T3 | sign-in, permissions, payments, personal data, secrets, a migration that changes or removes stored data, a component shared by three or more screens | the same, and the full e2e suite at once |
+
+The heaviest changed file decides. The script sees file names, not meaning, so AQUA raises the weight when a change matters more than its file name says. Only you can lower it, and your reason is recorded. A small change that matches T3 stays small: the weight changes its tests, not its path. If you are not technical, AQUA tells you the size in plain words and keeps the weight to itself.
+
+### Teach it your project
+
+`.aqua/areas` holds one rule per line: which files, what they get, and why. The file is committed, so a rule counts for the whole team. AQUA proposes a line when the script got a file wrong, and adds it only with your yes.
+
+```text title=".aqua/areas"
+src/features/auth/ui/*   T1                 views only
+src/lib/pricing.ts       T3                 every amount goes through it
+src/features/booking/*   e2e:booking        screens of booking
+```
+
+## When the checks run
 
 <Steps>
 <Step>
-Lint and typecheck, if the project has them, and the contract check if `commands.contract` is set.
+**While AQUA edits:** the type check and the tests related to the changed files. Never a whole slow suite just to see whether an edit helped.
 </Step>
 <Step>
-The full unit test suite.
+**Before the close:** everything the weight asks for, once, after all edits, the review for excess and the security gate are done.
 </Step>
 <Step>
-The smoke tests.
+**After a fix:** only what failed or what the fix touched. A check that is green for exactly this code is not repeated.
+</Step>
+<Step>
+**Before a release or a deploy:** every suite in full.
 </Step>
 </Steps>
 
-A feature is not finished while any of these fail. AQUA fixes the cause. It does not delete, skip or weaken a test to get a green run. If a test is wrong, AQUA says so and fixes the test in a visible, separate change.
+You can see the choice without running anything:
 
-In a large feature, the tests run through the `test-runner` agent where the project has one. It reports pass and fail counts and, for each failure, the cause and a suggested fix. It never reports a run it did not complete as passed.
+```text
+/aqua show me which checks this change needs, and why
+```
+
+In a large feature, the tests run through the `test-runner` agent where the project has one. It never reports a run it did not complete as passed.
+
+### Leave the slow checks to the pull request
+
+If your CI runs the same suite on every pull request, running it on your machine too only doubles the wait. When your changes land by pull request, AQUA asks once whether a check slower than a minute can be left to it. With your yes, its name goes into `git.ci`, and the change counts as finished only when the pull request is green. Without your yes, everything runs on your machine.
 
 ### Smoke tests
 
@@ -40,26 +72,26 @@ Smoke tests are a small, fast set that proves the app starts and its critical pa
 | Library | Import the package and call its main entry point |
 | Mobile or desktop | Build, and launch where the machine can |
 
-## Test weight
+## Commands that make it fast
 
-AQUA gives every feature a weight when it sizes it, and says it in one line, such as "Small, T1: changes how dates show in the booking list". The weight decides which tests run, so a copy change stays fast and a payment change is proven in full.
+All of these are optional. AQUA proposes them when it finds the tools for them, and you see each one before it is recorded.
 
-| Weight | When | Runs, on top of lint, typecheck, unit and smoke |
-|---|---|---|
-| T3 | changes how authentication, permissions, payments, personal data or a migration behave, or how a component used on three or more screens behaves | the full e2e suite at once, whatever the counter says |
-| T2 | any other large feature | its own new e2e specs, scoped e2e for what it touched, and the counter below |
-| T1 | a small change to behaviour | a test for the changed logic, scoped e2e for what it touched |
-| T0 | no change to behaviour: copy, styles, docs | nothing more; visual tests for the touched screens, if you have them |
+| Command | What it does |
+|---|---|
+| `integration` | The suite that needs a database or another service, apart from `unit`. |
+| `unitRelated`, `integrationRelated` | Only the tests related to the changed files, with `{files}` where their names go, for example `pnpm exec vitest related --run {files}`. |
+| `e2eScoped` | Only the e2e tests of what the change touched, with `{tags}` or `{specs}`, for example `npm run e2e -- --grep "{tags}"`. AQUA tags every e2e test it writes with `@screen:<name>`, `@component:<name>` and, on the main paths, `@critical`. |
+| `visual` | Pictures of the touched screens, with `{screens}`. Without it, the agent looks at the screens itself. |
 
-You can raise a weight, never lower it below the row that matches. A small change that matches T3 stays small: the weight changes its tests, not its path. If you are not technical, AQUA tells you the size in plain words and keeps the weight to itself.
+A scoped e2e run that selects no test fails, because it proves nothing. Without `e2eScoped`, the scoped run is skipped and named.
 
-**Scoped e2e** runs only the e2e tests tagged with what the change touched: `@screen:<name>`, `@component:<name>` and always `@critical`. AQUA tags every e2e test it writes. It needs `commands.e2eScoped` in the state file, with `{tags}` where the tags go, for example `npm run e2e -- --grep "{tags}"`. AQUA sets it for Playwright when it sets up or finds the e2e runner. Without it, scoped e2e is skipped and named, never replaced by the full suite.
-
-**Visual tests** run `commands.visual` with `{screens}` where the screen names go, if you set it. Without it, the agent looks at the touched screens itself.
+AQUA also tells you when a suite grows past its budget: 2 minutes for unit, 5 for integration, 1 for smoke and 15 for e2e. It then offers to split the suite or run it in parallel, because that helps more than running it less.
 
 ## When a check keeps failing
 
-AQUA tries to fix a failing check at most twice. If it still fails, whatever the reason, AQUA stops and tells you what fails, what it tried, and the one decision that would unblock it. It never loops on a check and never widens the change to make it pass.
+AQUA fixes the cause. It does not delete, skip or weaken a test to get a green run. If a test is wrong, AQUA says so and fixes the test in a visible, separate change.
+
+It tries to fix a failing check at most twice. If it still fails, whatever the reason, AQUA stops and tells you what fails, what it tried, and the one decision that would unblock it. It never loops on a check and never widens the change to make it pass.
 
 ## End-to-end tests
 
@@ -69,15 +101,15 @@ The full e2e suite is slow, so AQUA batches it:
 
 ```mermaid
 flowchart TD
-    a["Large feature done"] --> b["largeSinceE2E + 1"]
-    b --> c{"Counter at 3, or no<br/>large feature queued?"}
-    c -- yes --> d["Full e2e suite<br/>counter back to 0"]
-    c -- "no, deferred" --> e["AQUA says<br/>full e2e deferred, 2 of 3"]
+    a["Large feature ready"] --> t{"T3?"}
+    t -- yes --> d["Full e2e suite<br/>counter back to 0"]
+    t -- no --> c{"Third large feature<br/>since the last full run?"}
+    c -- yes --> d
+    c -- "no, deferred" --> e["Its own tests and @critical.<br/>AQUA says: full e2e deferred, 2 of 3"]
 ```
 
 - Small changes do not move the counter.
-- A T3 feature runs the full suite at once and resets the counter.
-- When no further large feature waits in `features.queue`, the suite runs, because there is nothing left to batch with.
+- `deploy.fullE2eEvery` in the state file changes the number. Set it to 1 when everything you merge goes live by itself, because nothing then stands between a merge and your users.
 - You can ask for a full run at any time. A full run always happens before a release or a production deploy.
 
 When a deferred full run fails, the failure may belong to any feature since the last green run. AQUA bisects by feature, fixes the cause, runs the full suite again, and notes in `features.history` which feature caused it. Results go to `features.lastE2E` and to the feature's history entry.
@@ -137,4 +169,18 @@ If you add Claude Code allow rules for these commands, they need the same prefix
 
 When the work needs a database or service that `checkEnv` blanks, AQUA stops and asks you for a local or test one.
 
-The sources for this page are [`testing.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/testing.md) and [`run-checks.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-adapt/references/run-checks.md).
+## How to tell it works
+
+Ask AQUA how long changes take in your project. It answers from times recorded on your machine, next to these goals. They follow the delivery measures of [DORA](https://dora.dev/guides/dora-metrics/), split by weight, because one average would hide both a slow text change and a rushed payment change.
+
+| Measure | Goal |
+|---|---|
+| T0 or T1, from the start to a green close | 10 minutes or less |
+| T2 or T3 | a day or less |
+| Whole runs of one suite per change | 1 or less |
+| Closed changes with a recorded weight | all |
+| Fixes among closed changes | 16% or less |
+
+The numbers stay in your clone, inside git's folder. AQUA sends them nowhere.
+
+The sources for this page are [`checks.py`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/scripts/checks.py), [`testing.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/testing.md) and [`run-checks.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-adapt/references/run-checks.md).

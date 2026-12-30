@@ -37,9 +37,9 @@ Plik stanu ma wersję 2.
 | `version`, `language` | Wersję schematu i język, w którym AQUA z tobą rozmawia. |
 | `project` | Nazwę, cel, problem, użytkowników i typ (`web`, `api`, `cli`, `mobile`, `desktop`, `library`, `data` albo `other`). |
 | `stack` | Wybrany stack, to, czy jest `proposed`, czy `final`, oraz uzasadnienie. |
-| `deploy` | Czy aplikacja działa w kontenerach, rodzaj hostingu (np. `vps` albo `fly`), środowiska, plik z sekretami i nazwy zmiennych z sekretami. |
-| `git` | Nazwę remote’a, gałąź główną, `landing` i konwencje commitów. Zobacz [Git i pull requesty](/pl/docs/concepts/git). |
-| `commands` | Po jednym dokładnym poleceniu dla install, dev, build, lint, typecheck, unit, smoke, e2e, audit i contract, a opcjonalnie też e2eScoped, visual i boundaries. |
+| `deploy` | Czy aplikacja działa w kontenerach, rodzaj hostingu (np. `vps` albo `fly`), środowiska, plik z sekretami, nazwy zmiennych z sekretami i `fullE2eEvery`, czyli na ile dużych funkcji czekają pełne e2e. |
+| `git` | Nazwę remote’a, gałąź główną, `landing`, konwencje commitów i, za twoją zgodą, wolne kontrole zostawione pull requestowi (`ci`). Zobacz [Git i pull requesty](/pl/docs/concepts/git). |
+| `commands` | Po jednym dokładnym poleceniu dla install, dev, build, lint, typecheck, unit, smoke, e2e, audit i contract, a opcjonalnie też integration, unitRelated, integrationRelated, e2eScoped, visual i boundaries. |
 | `parts` | Tylko gdy projekt ma kilka części, na przykład frontend i backend: ścieżkę i rolę każdej z nich. |
 | `checks` | Tylko w przejętych projektach: jak zachowało się każde polecenie, gdy AQUA uruchomiła je pierwszy raz. Zobacz [Testy](/pl/docs/concepts/testing). |
 | `checkEnv` | Tylko w przejętych projektach: klucze, które każde polecenie projektu dostaje puste. |
@@ -58,7 +58,7 @@ Plik stanu ma wersję 2.
 
 `commands` to jedyne źródło wiedzy o tym, jak cokolwiek uruchomić w projekcie. Wypełnia je etap Init albo Adapt, a czyta każdy późniejszy etap i każdy agent.
 
-Każdy wpis to jedno polecenie, które samo się kończy. Wyjątkiem jest `dev`. Projekt z kilkoma częściami używa własnego narzędzia, na przykład workspace’ów albo celu w Makefile, a nie listy poleceń połączonych przez `&`. Puste polecenie oznacza, że projekt go nie ma. `e2eScoped` i `visual` przyjmują miejsca na wartości, `{tags}` i `{screens}`. Opis jest w [Testach](/pl/docs/concepts/testing).
+Każdy wpis to jedno polecenie, które samo się kończy. Wyjątkiem jest `dev`. Projekt z kilkoma częściami używa własnego narzędzia, na przykład workspace’ów albo celu w Makefile, a nie listy poleceń połączonych przez `&`. Puste polecenie oznacza, że projekt go nie ma. Część ma miejsca na wartości, na przykład `{files}` albo `{tags}`. Opis jest w [Testach](/pl/docs/concepts/testing#polecenia-które-przyspieszają).
 
 Twoja kopia repozytorium uruchamia te polecenia dopiero wtedy, gdy je zobaczysz. Zobacz [Zaufanie](#zaufanie).
 

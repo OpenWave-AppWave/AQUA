@@ -133,6 +133,6 @@ for a library) is marked `skipped` with a one-line reason.
 - Security is part of the work, not a later phase. See
   `references/security-stack.md`.
 - Web apps get the design skills in `references/design-stack.md` by default.
-- Tests follow `references/testing.md`: unit and smoke after every feature,
-  the full e2e suite on a cadence.
+- Tests follow `references/testing.md`: `checks.py` reads from the diff what a
+  change needs, and runs each check once.
 - Never write a secret to a tracked file, a commit, a tracker or the chat.
