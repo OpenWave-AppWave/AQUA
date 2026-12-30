@@ -272,8 +272,11 @@ class Dashboard(unittest.TestCase):
         reader.join(15)
         self.assertFalse(reader.is_alive())
         text = b"".join(base64.b64decode(x) for x in re.findall(r"^id: \d+\ndata: (.*)$", got[0], re.M)).decode()
-        for part in ("at=" + os.path.realpath(self.dir) + " żółć nested=[]", "33 77", "\nreal", "\nwent on"):
-            self.assertIn(part, text.replace("\r", ""))
+        text = text.replace("\r", "")
+        for part in ("at=" + os.path.realpath(self.dir) + " żółć nested=[]", "33 77"):
+            self.assertIn(part, text)
+        for line in ("real", "went on"):  # the output, not the echo of what was typed; a prompt may stand before it
+            self.assertRegex(text, r"(?m)^(.*[$#%] )?" + line + "$")
         self.assertIn("event: ready", got[0])
         self.assertTrue(got[0].endswith("event: end\ndata: 1\n\n"))
         self.assertEqual(json.loads(self.call(listed)[1]), [])
