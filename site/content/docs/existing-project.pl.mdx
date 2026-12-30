@@ -43,11 +43,11 @@ flowchart TD
 
 AQUA czyta projekt w obecnym stanie. Uruchamia tylko gita, swój skaner plików env, skan sekretów i `docker compose config` z wyłączoną interpolacją. Najbardziej ufa CI, potem skryptom projektu (package.json, Makefile, justfile, pyproject, composer.json), a na końcu README. CI pokazuje, co naprawdę się uruchamia, a README się starzeje.
 
-Dostajesz jedno podsumowanie, **Co AQUA znalazła**, w sześciu punktach:
+Dostajesz krótkie podsumowanie, **Co AQUA znalazła**: jedną linię o tym, czym jest projekt, jedną o jego częściach i stacku oraz po jednej na każdy sygnał ostrzegawczy. Na prośbę AQUA pokazuje pełną listę:
 
 1. Czym jest projekt: nazwa, cel, użytkownicy i typ, wypełnione na podstawie README i kodu. Ty to poprawiasz.
 2. Części projektu i stack z wersjami.
-3. Polecenia (install, dev, build, lint, typecheck, unit, smoke, e2e, audit), każde z plikiem, z którego pochodzi. Polecenie, którego nic nie definiuje, zostaje puste. AQUA go nie wymyśla.
+3. Polecenia (install, dev, build, lint, typecheck, unit, integration, smoke, e2e, audit), każde z plikiem, z którego pochodzi. Polecenie, którego nic nie definiuje, zostaje puste. AQUA go nie wymyśla.
 4. Wdrożenie w zastanej postaci: Dockerfile, compose, konfiguracja platformy, infrastruktura jako kod, zadania wdrożeniowe w CI. AQUA je czyta i nigdy nie uruchamia.
 5. Twoja konfiguracja AI i specyfikacje: CLAUDE.md, AGENTS.md, `.claude/`, `.mcp.json`, reguły Cursora i Copilota, `.specify/` i inne narzędzia do specyfikacji. Wszystko zostaje.
 6. Sygnały ostrzegawcze, każdy w jednej linii z tym, co AQUA z nim zrobi. Na przykład sekret w śledzonym pliku albo klucz wskazujący zdalną bazę danych.
@@ -79,16 +79,18 @@ AQUA pyta tylko o to, co ma zastosowanie. Zwykle są to cztery do sześciu pyta�
 <Step>
 ### Plan zmian
 
-AQUA pokazuje **plan zmian** i czeka na jedno „tak”. Plan wymienia, co zostanie dodane, co zmienione (po jednej linii), co zostanie zainstalowane poza folderem (uv, jeśli go brakuje, Spec Kit przez uvx, wtyczka Ponytail) i co zostaje nietknięte: twój kod, CI, wdrożenie i pliki z instrukcjami zespołu. Pokazuje też kolejkę, którą możesz przestawić.
+Najpierw AQUA pyta, czy ma sprawdzać, gdzie trafia nowy kod ([kontrola struktury](/pl/docs/concepts/structure)): off, warn czy block. Potem pokazuje **plan zmian** i czeka na jedno „tak”. Plan wymienia, co zostanie dodane, co zmienione (po jednej linii), co zostanie zainstalowane poza folderem (uv, jeśli go brakuje, Spec Kit przez uvx, wtyczka Ponytail) i co zostaje nietknięte, przede wszystkim kod produktu i wdrożenie. Zawiera też **plan sprzątania**: co zostało po wcześniejszym setupie, a przy każdej pozycji decyzja, czy ją zostawić, przepisać, czy usunąć. Pokazuje też kolejkę, którą możesz przestawić.
 
-Potem AQUA zapisuje swoje pliki na nowej gałęzi `aqua/adapt`, w drugiej tymczasowej kopii. Gałąź zmienia tylko cztery rzeczy:
+Potem AQUA zapisuje swoje pliki na nowej gałęzi `aqua/adapt`, w drugiej tymczasowej kopii. Gałąź zmienia tylko te rzeczy:
 
 - `.aqua/`, czyli [plik stanu](/pl/docs/concepts/state) i `.aqua/AQUA.md` z instrukcjami AQUA dla tego projektu;
 - `.specify/` i `.claude/skills/speckit-*`, czyli [Spec Kit](/pl/docs/concepts/spec-kit);
 - jedną linię importu, `@.aqua/AQUA.md`, na końcu CLAUDE.md;
-- klucze wtyczki w `.claude/settings.json`.
+- klucze wtyczki w `.claude/settings.json`;
+- przy włączonej kontroli struktury: `.aqua/structure.json`, stan wyjściowy, hooki i, gdy projekt ma CI, jeden krok w CI;
+- to, co zatwierdzisz w planie sprzątania, w osobnym commicie.
 
-O dwóch ostatnich decyduje twoja odpowiedź na pytanie, kto pracuje przez AQUA:
+O linii importu i kluczach wtyczki decyduje twoja odpowiedź na pytanie, kto pracuje przez AQUA:
 
 <Tabs items={['Cały zespół', 'Tylko ty']}>
 <Tab value="Cały zespół">
@@ -125,7 +127,7 @@ Są zapisane w skillu aqua-adapt.
 - **Znane błędy są zapisane.** To, co pada dzisiaj, trafia do zapisu z nazwami. Kolejne funkcje nie mogą dodać w tej kontroli nowego błędu.
 - **Nic, co dziś działa, się nie zmienia.** Poprawki i brakujące narzędzia stają się funkcjami w kolejce i przechodzą przez pętlę funkcji.
 - **Groźne skrypty nigdy nie ruszają.** AQUA pomija skrypty, które wdrażają, publikują, wydają, migrują, seedują albo czyszczą dane. Jeśli robi to hook instalacyjny, instalacja idzie z wyłączonymi hookami.
-- **Reguły zespołu wygrywają.** Pliki, których AQUA nie stworzyła, zachowują treść. Gdy reguła zespołu i reguła AQUA się różnią, obowiązuje reguła zespołu.
+- **Reguły zespołu wygrywają.** Pliki, których AQUA nie stworzyła, zachowują treść, poza tym, co zatwierdzisz w planie sprzątania. Gdy reguła zespołu i reguła AQUA się różnią, obowiązuje reguła zespołu.
 
 <Callout type="warn" title="AQUA nie przepisuje historii">
 Jeśli przegląd znajdzie sekret w śledzonym pliku, AQUA go zgłasza i dopisuje „zrotuj klucz” do twojej listy działań. Nie usuwa sekretu z historii gita.
@@ -159,7 +161,7 @@ Po scaleniu gałęzi wybierz jedną z komend:
 /aqua <twoja zmiana>
 ```
 
-`/aqua` najpierw uruchamia etapy Toolkit i Agents, jeśli mają ruszyć od razu, a potem bierze się za kolejkę. `/aqua <twoja zmiana>` robi to samo, ale stawia twoją zmianę na początku. Przy wyborze „później” uruchom `/aqua toolkit` albo `/aqua agents` w dowolnej chwili.
+`/aqua` najpierw uruchamia etapy Toolkit i Agents, jeśli mają ruszyć od razu, a potem bierze się za kolejkę. `/aqua <twoja zmiana>` od razu buduje tę zmianę, a Toolkit i Agents mogą poczekać. Przy wyborze „później” uruchom `/aqua toolkit` albo `/aqua agents` w dowolnej chwili.
 
 Kontrole zmierzono w czystej kopii. Dlatego przed pierwszą edycją w pierwszej funkcji AQUA uruchamia raz w twoim folderze każdą kontrolę ze statusem `pass`. Kontrola, która pada tam przed jakąkolwiek zmianą, pada przez twoje środowisko. AQUA to mówi i pyta, czy naprawić środowisko, czy zapisać błąd jako znany.
 

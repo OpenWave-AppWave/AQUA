@@ -78,7 +78,7 @@ W [pętli funkcji](/pl/docs/concepts/feature-loop), po researchu i twoich odpowi
 `speckit-specify` z opisem funkcji i twoimi odpowiedziami. Specyfikacja mówi co i dlaczego, a nie jak.
 </Step>
 <Step>
-`security-requirement-extraction` dopisuje do specyfikacji wymagania bezpieczeństwa, a scenariusze nadużyć zapisuje jako wymagania, które funkcja spełnia. Zobacz [Bezpieczeństwo](/pl/docs/concepts/security).
+AQUA dopisuje do specyfikacji wymagania bezpieczeństwa na podstawie researchu i własnej metody, a scenariusze nadużyć zapisuje jako wymagania, które funkcja spełnia. Gdy jest zainstalowany, pomaga w tym skill `security-requirement-extraction`. Zobacz [Bezpieczeństwo](/pl/docs/concepts/security).
 </Step>
 <Step>
 `speckit-clarify` usuwa pozostałe niejasności. Jego pytania trafiają do ciebie.
@@ -87,7 +87,7 @@ W [pętli funkcji](/pl/docs/concepts/feature-loop), po researchu i twoich odpowi
 `speckit-checklist` sprawdza wymagania.
 </Step>
 <Step>
-`speckit-plan` ze stackiem i wybranymi paczkami. Jeśli istnieje agent `architect`, jego projekt trafia do planu. Każda nowa zależność, abstrakcja, usługa czy tabela potrzebuje powodu związanego z wymaganiem, a `sharp-edges` sprawdza nowe API i konfigurację.
+`speckit-plan` ze stackiem i wybranymi paczkami. Jeśli istnieje agent `architect`, jego projekt trafia do planu. Każda nowa zależność, abstrakcja, usługa czy tabela potrzebuje powodu związanego z wymaganiem, a skill `sharp-edges`, jeśli jest zainstalowany, sprawdza nowe API i konfigurację.
 </Step>
 <Step>
 `speckit-tasks`. Każde zachowanie widoczne dla użytkownika dostaje zadanie testowe, a pokrycie e2e jest częścią listy, chyba że projekt nie ma jeszcze runnera e2e.

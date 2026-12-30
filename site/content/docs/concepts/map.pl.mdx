@@ -62,7 +62,7 @@ Każdy flow ma listę swoich plików, więc skrypt wie, których dotyczy zmiana:
 | Zmiana nie dotyka żadnego flow | Nic |
 | Zmienił się kod, ale nie proces | Zapisuje to jednym zdaniem |
 | Zmienił się proces, dane albo ekrany | Aktualizuje flow i pokazuje stan przed i po |
-| Nowe pliki nie należą do żadnego flow | Dodaje je do flow albo rysuje nowy |
+| Nowe pliki nie należą do żadnego flow | Dodaje je do flow, rysuje nowy albo zapisuje, dlaczego do żadnego nie należą |
 | Kod różni się od projektu | Zatrzymuje się i pyta, co ma ustąpić |
 
 Wtyczka blokuje commit zamykający zmianę, dopóki mapa nie jest z nią uzgodniona. Gdy kod zmieni się poza AQUA, `/aqua` przy następnym uruchomieniu wskaże flow, które mogą być nieaktualne.

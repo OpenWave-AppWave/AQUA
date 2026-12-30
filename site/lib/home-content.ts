@@ -13,6 +13,8 @@ export interface Stage {
   asks: string[];
   gives: string[];
   href: string;
+  /** Extras only: what switches the part on. */
+  command?: string;
 }
 
 export interface LoopPath {
@@ -54,8 +56,11 @@ export interface HomeContent {
     /** One line under the path switch on phones, saying how the two paths differ. */
     pathNote: { new: string; existing: string };
     replaces: string;
-    /** Under the Figma node: it is optional and can be switched on at any point. */
+    /** Under the parts beside the path, which can be switched on at any point. */
     optional: string;
+    turnOn: string;
+    /** Whether a stage is needed, in the words of the card AQUA ends with. */
+    need: { required: string; wait: string; core: string; after: string };
     edges: { existing: string };
     repeats: string;
     next: string;
@@ -174,10 +179,12 @@ const en: HomeContent = {
     },
     replaces: 'Instead of Discover, Deploy and Init',
     optional: 'Optional, at any point',
+    turnOn: 'Switch it on with',
+    need: { required: 'Required', wait: 'Can wait', core: 'Every change', after: 'After 3 features' },
     edges: { existing: 'existing code' },
     repeats: 'Repeats for every change',
     next: 'Next /aqua',
-    last: 'Last stage',
+    last: 'Then back to features',
     previousStage: 'Previous stage',
     nextStage: 'Next stage',
     preview: 'What /aqua does at this stage',
@@ -304,6 +311,56 @@ const en: HomeContent = {
           'A list of where the product differs, and why',
         ],
         href: '/docs/stages/figma',
+        command: '/aqua figma',
+      },
+      {
+        n: 9,
+        name: 'Map',
+        skill: 'aqua-map',
+        summary: 'The product on one map: processes, screens, data and rules, drawn before you build or from the code you have.',
+        asks: [
+          'What does someone want to get done?',
+          'Is this process right, and what is missing?',
+        ],
+        gives: [
+          'Diagrams in docs/architecture that you correct in plain words',
+          'Features in the queue, taken from the design you approved',
+          'A check with every change that the map is still true',
+        ],
+        href: '/docs/concepts/map',
+        command: '/aqua map',
+      },
+      {
+        n: 10,
+        name: 'Tracker',
+        skill: 'aqua-tracker',
+        summary: 'Keeps Jira or Trello in step with your large features.',
+        asks: [
+          'Which project or board?',
+          'How do features and tasks map to issues?',
+          'May it update issues without asking each time?',
+        ],
+        gives: [
+          'Issues made from the spec and its tasks',
+          'Statuses that move with the work',
+        ],
+        href: '/docs/stages/tracker',
+        command: '/aqua-tracker setup',
+      },
+      {
+        n: 11,
+        name: 'Dashboard',
+        skill: 'aqua-dashboard',
+        summary: 'A page on your own machine with the chat, the map, specs and agents.',
+        asks: [
+          'Nothing to set up',
+        ],
+        gives: [
+          'Claude Code in the browser, with every permission question',
+          'Specs, diffs and agents beside the chat',
+        ],
+        href: '/docs/concepts/dashboard',
+        command: '/aqua-dashboard',
       },
     ],
   },
@@ -360,7 +417,7 @@ const en: HomeContent = {
       },
       {
         name: 'Secure',
-        small: '/security-review on the diff, or the full gate for risky code such as auth or secrets',
+        small: '/security-review on the diff, or the full gate for risky code such as auth or secrets. Nothing when only text files changed',
         large: 'Security gate: AQUA\'s own review, every finding checked again, by a separate agent when one can start, the verdict from a script. Optional scanners add depth',
       },
       {
@@ -388,7 +445,7 @@ const en: HomeContent = {
       },
       {
         title: 'Secret values stay unread',
-        body: 'Env files are read for key names only. Every key that points at a remote database or service is empty while checks run.',
+        body: 'A local script checks your env files and shows Claude key names and host names, never the values. Every key that points at a remote database or service is empty while checks run.',
       },
       {
         title: 'Today’s failures are written down',
@@ -491,11 +548,11 @@ const en: HomeContent = {
       },
       {
         q: 'Do I have to go through every stage?',
-        a: 'No. Deploy is skipped for projects that are not deployed, such as a library. An existing project goes through Adapt instead of Discover, Deploy and Init. In an adapted project you can put off the Toolkit and Agents stages and run them later.',
+        a: 'No. Deploy is skipped for projects that are not deployed, such as a library. An existing project goes through Adapt instead of Discover, Deploy and Init. Toolkit and Agents are recommended but can wait in any project: ask for a change and AQUA builds it first.',
       },
       {
         q: 'Does AQUA see my secrets?',
-        a: 'AQUA is set up not to need them. For hosting access it first offers a CLI login you run yourself, so the token never passes through the chat, then a gitignored env file you fill in. Pasting a key is the last resort. In an existing project it reads env files for key names only. Secrets never go into a tracked file, a commit, the state file or a tracker issue. Hosts, access details, open security findings and your permissions stay in a local store on your machine, never in the repository. With your yes, a finding can also go to a draft advisory or a private tracker.',
+        a: 'AQUA is set up not to need them. For hosting access it first offers a CLI login you run yourself, so the token never passes through the chat, then a gitignored env file you fill in. Pasting a key is the last resort. In an existing project a local script checks the env files and shows Claude key names and host names, never the values. Secrets never go into a tracked file, a commit, the state file or a tracker issue. Hosts, access details, open security findings and your permissions stay in a local store on your machine, never in the repository. With your yes, a finding can also go to a draft advisory or a private tracker.',
       },
       {
         q: 'What does it cost?',
@@ -586,10 +643,12 @@ const pl: HomeContent = {
     },
     replaces: 'Zamiast Discover, Deploy i Init',
     optional: 'Opcjonalnie, w dowolnej chwili',
+    turnOn: 'Włączysz komendą',
+    need: { required: 'Wymagany', wait: 'Może poczekać', core: 'Każda zmiana', after: 'Po 3 funkcjach' },
     edges: { existing: 'istniejący kod' },
     repeats: 'Powtarza się przy każdej zmianie',
     next: 'Następne /aqua',
-    last: 'Ostatni etap',
+    last: 'Potem wracasz do funkcji',
     previousStage: 'Poprzedni etap',
     nextStage: 'Następny etap',
     preview: 'Co /aqua robi na tym etapie',
@@ -716,6 +775,56 @@ const pl: HomeContent = {
           'Listę miejsc, w których produkt różni się od projektu, z powodami',
         ],
         href: '/pl/docs/stages/figma',
+        command: '/aqua figma',
+      },
+      {
+        n: 9,
+        name: 'Mapa',
+        skill: 'aqua-map',
+        summary: 'Cały produkt na jednej mapie: procesy, ekrany, dane i reguły. Rysujesz ją przed budową albo z kodu, który już masz.',
+        asks: [
+          'Co ktoś chce załatwić?',
+          'Czy ten proces się zgadza i czego brakuje?',
+        ],
+        gives: [
+          'Diagramy w docs/architecture, które poprawiasz zwykłymi słowami',
+          'Funkcje w kolejce, prosto z zatwierdzonego projektu',
+          'Przy każdej zmianie sprawdzenie, czy mapa nadal jest prawdziwa',
+        ],
+        href: '/pl/docs/concepts/map',
+        command: '/aqua map',
+      },
+      {
+        n: 10,
+        name: 'Tracker',
+        skill: 'aqua-tracker',
+        summary: 'Pilnuje, żeby Jira albo Trello nadążały za dużymi funkcjami.',
+        asks: [
+          'Który projekt albo tablica?',
+          'Jak funkcje i zadania przekładają się na zgłoszenia?',
+          'Czy może aktualizować zgłoszenia bez pytania za każdym razem?',
+        ],
+        gives: [
+          'Zgłoszenia utworzone ze specyfikacji i jej zadań',
+          'Statusy, które zmieniają się razem z pracą',
+        ],
+        href: '/pl/docs/stages/tracker',
+        command: '/aqua-tracker setup',
+      },
+      {
+        n: 11,
+        name: 'Dashboard',
+        skill: 'aqua-dashboard',
+        summary: 'Strona na twoim komputerze: czat, mapa, specyfikacje i agenci.',
+        asks: [
+          'Nie trzeba niczego ustawiać',
+        ],
+        gives: [
+          'Claude Code w przeglądarce, z każdym pytaniem o zgodę',
+          'Specyfikacje, zmiany w plikach i agenci obok czatu',
+        ],
+        href: '/pl/docs/concepts/dashboard',
+        command: '/aqua-dashboard',
       },
     ],
   },
@@ -772,7 +881,7 @@ const pl: HomeContent = {
       },
       {
         name: 'Bezpieczeństwo',
-        small: '/security-review na diffie albo pełna bramka przy ryzykownym kodzie, np. logowaniu czy sekretach',
+        small: '/security-review na diffie albo pełna bramka przy ryzykownym kodzie, np. logowaniu czy sekretach. Nic, gdy zmieniły się tylko pliki tekstowe',
         large: 'Bramka bezpieczeństwa: własny przegląd AQUA, każde znalezisko sprawdzone ponownie, w miarę możliwości przez osobnego agenta, werdykt ze skryptu. Opcjonalne skanery dodają głębi',
       },
       {
@@ -800,7 +909,7 @@ const pl: HomeContent = {
       },
       {
         title: 'AQUA nie czyta wartości sekretów',
-        body: 'Z plików env AQUA czyta tylko nazwy kluczy. Każdy klucz wskazujący na zdalną bazę albo usługę jest pusty, gdy działają kontrole.',
+        body: 'Lokalny skrypt sprawdza pliki env i pokazuje Claude nazwy kluczy i hostów, nigdy wartości. Każdy klucz wskazujący na zdalną bazę albo usługę jest pusty, gdy działają kontrole.',
       },
       {
         title: 'Dzisiejsze błędy są zapisane',
@@ -903,11 +1012,11 @@ const pl: HomeContent = {
       },
       {
         q: 'Czy muszę przechodzić przez każdy\u00a0etap?',
-        a: 'Nie. Deploy jest pomijany w projektach, których się nie wdraża, na przykład w bibliotece. Istniejący projekt przechodzi Adapt zamiast Discover, Deploy i Init. W przejętym projekcie możesz odłożyć etapy Toolkit i Agents na później.',
+        a: 'Nie. Deploy jest pomijany w projektach, których się nie wdraża, na przykład w bibliotece. Istniejący projekt przechodzi Adapt zamiast Discover, Deploy i Init. Toolkit i Agents są zalecane, ale w każdym projekcie mogą poczekać: poproś o zmianę, a AQUA zrobi ją najpierw.',
       },
       {
         q: 'Czy AQUA widzi moje sekrety?',
-        a: 'AQUA jest tak zbudowana, żeby ich nie potrzebować. Do kont hostingowych najpierw proponuje logowanie przez CLI, które uruchamiasz sam, więc token nie przechodzi przez czat. Potem plik env w .gitignore, który sam uzupełniasz. Wklejenie klucza to ostateczność. W istniejącym projekcie czyta z plików env tylko nazwy kluczy. Sekret nigdy nie trafia do śledzonego pliku, commita, pliku stanu ani trackera. Hosty, dane dostępowe, otwarte znaleziska bezpieczeństwa i twoje zgody zostają w magazynie lokalnym na twoim komputerze, nigdy w repozytorium. Za twoją zgodą znalezisko może też trafić do szkicu advisory albo prywatnego trackera.',
+        a: 'AQUA jest tak zbudowana, żeby ich nie potrzebować. Do kont hostingowych najpierw proponuje logowanie przez CLI, które uruchamiasz sam, więc token nie przechodzi przez czat. Potem plik env w .gitignore, który sam uzupełniasz. Wklejenie klucza to ostateczność. W istniejącym projekcie pliki env sprawdza lokalny skrypt, który pokazuje Claude nazwy kluczy i hostów, nigdy wartości. Sekret nigdy nie trafia do śledzonego pliku, commita, pliku stanu ani trackera. Hosty, dane dostępowe, otwarte znaleziska bezpieczeństwa i twoje zgody zostają w magazynie lokalnym na twoim komputerze, nigdy w repozytorium. Za twoją zgodą znalezisko może też trafić do szkicu advisory albo prywatnego trackera.',
       },
       {
         q: 'Ile to kosztuje?',

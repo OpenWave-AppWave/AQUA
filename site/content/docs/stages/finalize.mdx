@@ -7,7 +7,7 @@ icon: Flag
 
 The Finalize stage writes the instructions and docs that outlive the setup: what future Claude Code sessions, other coding agents and people need to know to work in the repo. It writes from what is in the repo, not from what was planned, and it runs every command before writing it down.
 
-Finalize is meant for the end of the setup or a feature batch, and for whenever conventions, commands, agents or architecture change. A large feature that introduces a convention, a command or a new part of the architecture calls it on close. You can also run it by name:
+Finalize is meant for the end of the setup or a feature batch, and for whenever conventions, commands, agents or architecture change. A change that introduces a convention, a command or a new part of the architecture calls it on close. You can also run it by name:
 
 ```text
 /aqua finalize
@@ -36,7 +36,7 @@ Before it writes, AQUA reads [the state file](/docs/concepts/state) and the repo
 - the stack with versions
 - the commands (install, dev, build, lint, typecheck, unit, smoke, e2e), exactly as recorded
 - the layout: with structure rules, what each zone is for and the rules in a few lines, pointing to `.aqua/structure.json` as the source of truth; otherwise where source, tests, specs and migrations live
-- the workflow: features go through the [feature loop](/docs/stages/feature), with the lean path for small changes, full Spec Kit for large features, Ponytail always on, the security gate before close (AQUA's own method, with the last passed run in the state file), unit and smoke tests after every feature and the full e2e suite every third large feature or when the queue ends
+- the workflow: features go through the [feature loop](/docs/stages/feature), with the lean path for small changes, full Spec Kit for large features, Ponytail always on, the security gate before close (AQUA's own method, with the last passed run in the state file), tests chosen by what the change can break, and the full e2e suite every third large feature, for sensitive changes and before a release
 - conventions that were actually adopted and are not obvious from the code
 - which agents exist and when to use each, and which skills to use for what
 - hard rules: where secrets live, what must never be committed, and what needs your go-ahead (push, deploy, tracker writes, and new dependencies if you asked for that)
@@ -76,12 +76,12 @@ AQUA runs every command written into the docs and confirms it works, under the s
 </Step>
 <Step>
 
-It confirms that no secret, token or private URL appears in any of the files.
+It confirms that no secret, token, private URL or open security finding appears in any of the files.
 
 </Step>
 <Step>
 
-It confirms the files agree with each other and with the state file.
+It confirms the files agree with each other and with the state file, and that every reference to a section of `docs/aqua.md` leads to one that exists.
 
 </Step>
 <Step>

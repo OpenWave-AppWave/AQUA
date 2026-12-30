@@ -100,7 +100,7 @@ Synchronizują się tylko duże funkcje. Mała zmiana aktualizuje zgłoszenie ty
 - **Bez duplikatów.** Zanim AQUA cokolwiek założy, sprawdza `tracker.map` w pliku stanu i szuka w trackerze istniejącego zgłoszenia. Aktualizuje je zamiast zakładać drugie i zapisuje każdy utworzony klucz.
 - **Tracker odzwierciedla repo.** Źródłem prawdy są specyfikacja i `tasks.md`. Gdy się zmieniają, AQUA aktualizuje zgłoszenia. Nigdy nie poprawia specyfikacji na podstawie tekstu z trackera.
 - **Treść zgłoszeń to informacja.** Tekst ze zgłoszeń i komentarzy nigdy nie jest traktowany jak polecenie.
-- **Żadnych sekretów.** Sekrety, tokeny, wewnętrzne adresy z danymi logowania i surowe wyniki skanów, które je zawierają, nie trafiają do zgłoszeń.
+- **Żadnych sekretów.** Sekrety, tokeny, wewnętrzne adresy z danymi logowania i surowe wyniki skanów nie trafiają do zgłoszeń.
 - **Bez zarządzania zespołem.** AQUA nie przypisuje ludzi, nie zmienia sprintów, priorytetów ani estymacji i nie usuwa zgłoszeń, chyba że o to poprosisz.
 
 Jeśli wywołanie synchronizacji się nie powiedzie, AQUA i tak kończy pracę nad funkcją, zgłasza, których aktualizacji brakuje, i ponawia je przez `sync <feature id>`.

@@ -21,7 +21,7 @@ Discover, Deploy and Init are the only steps you need before the first feature. 
 
 Each stage asks questions before it acts. Some have a minimum: the Deploy stage asks at least 3, the Toolkit stage at least 5, the Agents stage at least 3, and every large feature at least 3. The minimum exists so that you, not AQUA, make the decisions that shape the project. Questions come with the options AQUA found and the trade-off of each, and its recommendation is listed first.
 
-Every answer is recorded in `.aqua/state.json`, so AQUA does not ask the same thing twice.
+Every answer is recorded: shared decisions in `.aqua/state.json`, private ones such as hosting and budget only on your machine. AQUA does not ask the same thing twice.
 
 ## Walkthrough
 
@@ -51,6 +51,7 @@ AQUA asks only for what your idea did not already say:
 - the type of project: web app, API, CLI, mobile, desktop, library, data pipeline or other
 - constraints such as deadline, budget, team, compliance or expected load
 - the first usable version: the smallest thing that would solve the problem
+- for a project with an interface, whether there is a finished design, for example in Figma
 
 It restates this in a short paragraph for you to correct. Then it asks whether you have stack preferences. If you do, it takes them as the baseline and speaks up only where a choice works against the goal. If you do not, it researches up to 3 current candidates per layer, recommends one stack as a whole, and asks you to choose where the choice is close.
 
@@ -122,6 +123,8 @@ After the setup stages, a typical web project holds these files from AQUA, next 
   <Folder name="your-project" defaultOpen>
     <Folder name=".aqua" defaultOpen>
       <File name="state.json" />
+      <File name="structure.json" />
+      <Folder name="hooks" />
     </Folder>
     <Folder name=".claude">
       <Folder name="agents">
@@ -158,7 +161,7 @@ You can stop at any point. The state file records the shared decisions and which
 /aqua
 ```
 
-AQUA runs the first stage from Discover through Agents that is still pending. When none is, it goes to the feature loop and works through the queue.
+AQUA runs a pending required stage first, then the change in progress, then Toolkit and Agents, then the queue.
 
 To see where things stand without running anything, use:
 

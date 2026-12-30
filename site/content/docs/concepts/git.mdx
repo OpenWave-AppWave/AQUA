@@ -15,12 +15,13 @@ AQUA follows your project's git rules, recorded under `git` in the [state file](
 | `git.defaultBranch` | The branch changes land on, such as `main`. |
 | `git.landing` | `direct` or `pr`: whether changes reach the default branch directly or through pull requests. |
 | `git.conventions` | The commit style, sign-off, changesets and PR template the project uses. |
+| `git.ci` | Commands that a required check already runs on every pull request, so AQUA leaves them to it. |
 
 ## How changes land
 
 <Tabs items={['Pull requests (pr)', 'Direct (direct)']}>
 <Tab value="Pull requests (pr)">
-Every change, small ones and setup stages too, starts on a new branch from the up-to-date default branch and closes as a pull request with the project's template filled in. A feature's branch is named after its size and id, such as `feat/password-reset`. See [the feature's branch](/docs/stages/feature#the-features-branch).
+Every change, small ones and setup stages too, starts on a new branch from the up-to-date default branch and closes as a pull request with the project's template filled in. The branch is named after the kind of change and its id: `feat/<id>` for a large feature, `fix/<id>` for a bug fix, `chore/<id>` for any other small change, or your project's own pattern ending with the id. See [the feature's branch](/docs/stages/feature#the-features-branch).
 </Tab>
 <Tab value="Direct (direct)">
 Changes reach the default branch directly, without a pull request. A project without a remote always lands this way.

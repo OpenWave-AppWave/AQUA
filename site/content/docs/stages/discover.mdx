@@ -27,6 +27,7 @@ Discover has no minimum question count. AQUA uses what you already said and asks
 - **Type**: web app, API, CLI, mobile, desktop, library, data pipeline or other.
 - **Constraints**: deadline, budget, team size and skills, compliance, an existing system it must fit into, expected load, offline or region needs.
 - **First usable version**: the smallest thing that would solve the problem.
+- **Design**, only for a project with an interface: is there a finished design, and where? A Figma link is picked up from here.
 - **Main capabilities**: what the product does, in your own words, such as "booking, payments, reminders". They become the first feature folders, and AQUA never asks you about folders.
 
 AQUA then restates the definition in a short paragraph so you can correct it. It does not move on while the problem statement is still vague. It asks a follow-up instead, because a fuzzy goal here costs more than any later mistake.
@@ -68,7 +69,7 @@ Your answers are recorded in the state file under this stage. The file format is
 
 ## What it will not do
 
-Discover does not make the stack final. The stack stays `proposed` until [Init](/docs/stages/init), after the deployment target is known, because hosting can change the answer. Apart from `.aqua/state.json`, Discover creates nothing in your project, and it never locks in a technology you have not chosen.
+Discover does not make the stack final. The stack stays `proposed` until [Init](/docs/stages/init), after the deployment target is known, because hosting can change the answer. Apart from the `.aqua/` folder (the state file and, until `git init`, a git-ignored local store), Discover creates nothing in your project, and it never locks in a technology you have not chosen.
 
 ## Next stage
 

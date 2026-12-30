@@ -18,7 +18,7 @@ AQUA obsługujesz jedną komendą slash, `/aqua`, z opcjonalnym argumentem. AQUA
 | `/aqua queue <a>; <b>; <c>` | Ocenia rozmiar każdego zgłoszenia, zapisuje je po kolei w kolejce funkcji, pokazuje kolejkę i przerabia ją od góry. |
 | `/aqua status` | Pokazuje postęp projektu i niczego nie zmienia. |
 | `/aqua <etap>` | Uruchamia ten etap jeszcze raz, nawet jeśli był już zrobiony. Ponowne uruchomienie zmienia jego decyzje i nie kasuje późniejszych etapów. |
-| `/aqua finalize` | Zapisuje CLAUDE.md, AGENTS.md, README i rejestr decyzji. W przejętym projekcie aktualizuje tylko `.aqua/AQUA.md`, chyba że poprosisz o więcej. AQUA poleca go po trzech funkcjach i nigdy nie zaczyna go sama. |
+| `/aqua finalize` | Zapisuje CLAUDE.md, AGENTS.md, README i rejestr decyzji. W przejętym projekcie aktualizuje tylko `.aqua/AQUA.md`, chyba że poprosisz o więcej. AQUA poleca go po trzech funkcjach. Rusza, gdy go wywołasz albo gdy zmiana wprowadza nową konwencję, polecenie lub element architektury. |
 | `/aqua adapt` | W przejętym projekcie: ponownie ustala polecenia projektu i uruchamia jego kontrole na nowej gałęzi do przeglądu. |
 | `/aqua figma` albo `/aqua <link do Figmy>` | Uruchamia [rozszerzenie Figma](/pl/docs/stages/figma) z tym plikiem, w dowolnym momencie. |
 | `/aqua map <notatki>` | Rysuje procesy na [mapie produktu](/pl/docs/concepts/map). `from code` rysuje je z istniejącego projektu, a `check` porównuje mapę z kodem. |
@@ -36,7 +36,8 @@ Nazwy etapów to `adapt`, `discover`, `deploy`, `init`, `toolkit`, `agents` i `f
 - liczbę dużych funkcji od ostatniego pełnego przebiegu e2e,
 - stan trackera,
 - przy projekcie z Figmy jego wersję i datę oraz różnice między projektem a produktem według statusu,
-- w przejętym projekcie także czynności, które możesz wykonać tylko ty, i każdą kontrolę, która nie przechodzi.
+- czynności, które możesz wykonać tylko ty, odłożone pozycje, otwarte znaleziska bezpieczeństwa i włączone stałe zgody,
+- w przejętym projekcie także każdą kontrolę, która nie przechodzi.
 
 Na końcu pokazuje [kartę](/pl/docs/stages#zawsze-wiesz-co-dalej): gdzie jesteś, co dalej i czy trzeba to zrobić.
 
@@ -44,7 +45,7 @@ W folderze z kodem, ale bez AQUA, `status` mówi, że AQUA nie jest tu skonfigur
 
 ## Zgłoszenia funkcji i kolejka
 
-Wszystko, co nie jest `status`, `next`, `discard` ani nazwą etapu, AQUA traktuje jako zgłoszenie funkcji:
+Wszystko, co nie jest `status`, `next`, `discard`, `dashboard`, `map`, `figma`, linkiem do Figmy ani nazwą etapu, AQUA traktuje jako zgłoszenie funkcji:
 
 ```text
 /aqua popraw format daty na stronie faktury

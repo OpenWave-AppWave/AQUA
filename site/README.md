@@ -7,7 +7,7 @@ The plugin lives in `../plugins/aqua/`, and its skills in `../plugins/aqua/skill
 ## Run it
 
 ```bash
-npm install
+npm ci
 npm run dev          # http://localhost:3000
 npm run build && npm run start
 ```

@@ -15,12 +15,13 @@ AQUA trzyma się zasad gita twojego projektu, zapisanych pod kluczem `git` w [pl
 | `git.defaultBranch` | Gałąź, do której trafiają zmiany, na przykład `main`. |
 | `git.landing` | `direct` albo `pr`: czy zmiany trafiają do gałęzi głównej bezpośrednio, czy przez pull requesty. |
 | `git.conventions` | Styl commitów, sign-off, changesety i szablon PR, których używa projekt. |
+| `git.ci` | Polecenia, które i tak uruchamia wymagana kontrola przy każdym pull requeście, więc AQUA zostawia je jej. |
 
 ## Jak zmiany trafiają do gałęzi głównej
 
 <Tabs items={['Pull requesty (pr)', 'Bezpośrednio (direct)']}>
 <Tab value="Pull requesty (pr)">
-Każda zmiana, również mała, i każdy etap konfiguracji zaczynają się na nowej gałęzi od aktualnej gałęzi głównej i kończą pull requestem z wypełnionym szablonem projektu. Nazwa gałęzi funkcji bierze się z jej rozmiaru i identyfikatora, na przykład `feat/password-reset`. Zobacz [gałąź funkcji](/pl/docs/stages/feature#gałąź-funkcji).
+Każda zmiana, również mała, i każdy etap konfiguracji zaczynają się na nowej gałęzi od aktualnej gałęzi głównej i kończą pull requestem z wypełnionym szablonem projektu. Nazwa gałęzi bierze się z rodzaju zmiany i identyfikatora: `feat/<id>` dla dużej funkcji, `fix/<id>` dla poprawki błędu, `chore/<id>` dla innej małej zmiany albo według wzorca projektu, z identyfikatorem na końcu. Zobacz [gałąź funkcji](/pl/docs/stages/feature#gałąź-funkcji).
 </Tab>
 <Tab value="Bezpośrednio (direct)">
 Zmiany trafiają do gałęzi głównej bezpośrednio, bez pull requesta. Projekt bez remote’a zawsze działa w ten sposób.

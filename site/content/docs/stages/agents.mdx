@@ -7,7 +7,7 @@ icon: Bot
 
 The Agents stage turns the toolkit you picked in the [Toolkit stage](/docs/stages/toolkit) into subagents in `.claude/agents/`. Each agent has one job, a fixed list of tools, a model, the skills it uses, and a fixed shape for what it hands back to the main session. The [feature loop](/docs/stages/feature) then delegates research, planning, coding, review and tests to them.
 
-The stage needs the Toolkit stage to be filled in first. To run it again later, for example to add or remove an agent, run:
+In a new project, the stage needs the Toolkit stage to be filled in first. To run it again later, for example to add or remove an agent, run:
 
 ```text
 /aqua agents
@@ -107,7 +107,7 @@ For example, here is the test runner's frontmatter in a project called Bookshelf
 ```md title=".claude/agents/test-runner.md"
 ---
 name: test-runner
-description: Runs the Bookshelf test suites and diagnoses failures. Use at the end of every feature (unit and smoke) and for full e2e runs. Does not change application code.
+description: Runs the Bookshelf tests a change needs and diagnoses failures. Use before a change closes, and for full e2e runs. Does not change application code.
 tools: Read, Glob, Grep, Bash
 model: haiku
 ---

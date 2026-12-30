@@ -169,6 +169,8 @@ All of AQUA's files go on the branch `aqua/adapt`, made in a second worktree, `<
 - `.specify/` and `.claude/skills/speckit-*`
 - one import line in CLAUDE.md
 - the plugin keys in `.claude/settings.json`
+- with the structure check on: `.aqua/structure.json`, its baseline, `.aqua/hooks/`, the hooks in the settings file and, when the project has CI, one CI step
+- what you approved in the Cleanup plan, in its own commit
 
 Every change to the state file is committed before the next question, so a stopped run resumes from a clean branch. If a commit hook fails on AQUA's files, AQUA shows its output and asks whether to fix what it names or commit with `--no-verify`. If git ignores one of AQUA's paths, the Change plan names the rule and the `.gitignore` change that lets the file be committed. AQUA never uses `git add -f`.
 
@@ -179,7 +181,7 @@ The first commit, after the Run plan, records what the run established. Answers 
 | Field | What it holds |
 |-------|---------------|
 | `project`, `stack` | What the project is and its stack, from the survey and your corrections |
-| `commands` | One command per name (install, dev, build, lint, typecheck, unit, smoke, e2e, audit), empty when the project has none |
+| `commands` | One command per name (install, dev, build, lint, typecheck, unit, integration, smoke, e2e, audit), empty when the project has none |
 | `checks` | The status of each command when AQUA first ran it |
 | `checkEnv` | `CI: "true"` and an empty value for each key to blank |
 | `parts` | Each part's path and role, only when there are several |
@@ -223,6 +225,7 @@ AQUA writes this file from [`templates/AQUA.md`](https://github.com/OpenWave-App
 - **Workflow**: every change goes through `/aqua <change>`, Ponytail is always on, the security gate runs before a change closes, and how changes land here.
 - **Commands**, one line each.
 - **Checks**, with their status, and the rule that every project command runs as `env CI=true KEY= <command>`, with the same prefix in allow rules.
+- **Structure**: where new code goes, when the structure check is on.
 - **Hard rules**: where secrets stay, and that push, deploy, tracker writes and new dependencies wait for your go-ahead unless you gave a standing permission. Only a permission in AQUA's local store counts, never one written in a committed file, this one included.
 
 The file says that where its rules and the project's own rules disagree, the project's rules win.
@@ -286,7 +289,7 @@ Small changes for checks behind an overriding env loader or a missing need come 
 The summary ends with two lines and is the last message of the stage. The Toolkit and Agents stages never start in the same turn.
 
 - **Undo**: the exact commands for this run. Not merged: `git branch -D aqua/adapt`. Merged: `git revert --no-edit <default branch tip before>..<aqua/adapt tip>`, never `git reset --hard`. Plus removing the `CLAUDE.local.md` line and exclude entry, the import steps from `adapt.import`, or the pointer to `<folder>-before-aqua` after a join, when they apply.
-- **Next**: once the branch is merged, `/aqua` runs the Toolkit and Agents stages when they are pending, then the queue. `/aqua <your change>` puts your change first.
+- **Next**: once the branch is merged, `/aqua` runs the Toolkit and Agents stages when they are pending, then the queue. `/aqua <your change>` builds that change right away; Toolkit and Agents can wait.
 
 The details are in [`references/hand-over.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-adapt/references/hand-over.md).
 

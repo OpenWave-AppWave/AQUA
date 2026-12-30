@@ -43,11 +43,11 @@ flowchart TD
 
 AQUA reads the project as it is and runs nothing except git, its env scanner, a secret scan and `docker compose config` with interpolation turned off. It trusts CI first, then the project's scripts (package.json, Makefile, justfile, pyproject, composer.json), then the README, because CI shows what really runs.
 
-You get one summary, **What AQUA found**:
+You get a short summary, **What AQUA found**: one line on what the project is, one on its parts and stack, and one per red flag. Ask for the full list and you see:
 
 1. What the project is: name, purpose, users and type, filled in from the README and the code. You correct it.
 2. The parts and the stack, with versions.
-3. The commands (install, dev, build, lint, typecheck, unit, smoke, e2e, audit), each with the file it came from. A command nothing defines stays empty. AQUA does not invent one.
+3. The commands (install, dev, build, lint, typecheck, unit, integration, smoke, e2e, audit), each with the file it came from. A command nothing defines stays empty. AQUA does not invent one.
 4. Deploy as found: Dockerfile, compose, platform config, infrastructure code, CI deploy jobs. AQUA reads them and never runs them.
 5. Your AI setup and specs: CLAUDE.md, AGENTS.md, `.claude/`, `.mcp.json`, Cursor and Copilot rules, `.specify/` and other spec tools. All of it stays.
 6. Red flags, each in one line with what AQUA does about it, such as a secret in a tracked file or a key that points at a remote database.
@@ -79,7 +79,7 @@ AQUA asks only what applies, usually four to six questions:
 <Step>
 ### Change plan
 
-AQUA shows the **Change plan** and waits for one yes. It lists what is added, what is modified (one line each), what is installed outside the folder (uv if missing, Spec Kit through uvx, the Ponytail plugin) and what stays untouched: your code, CI, deploy and the team's instruction files. It also shows the queue, which you can reorder.
+First AQUA asks whether to check where new code goes ([structure check](/docs/concepts/structure)): off, warn or block. Then it shows the **Change plan** and waits for one yes. It lists what is added, what is modified (one line each), what is installed outside the folder (uv if missing, Spec Kit through uvx, the Ponytail plugin) and what stays untouched, your product code and deploy first of all. It includes a **Cleanup plan**: what an earlier setup left behind, each item with a verdict to keep, rewrite or delete. It also shows the queue, which you can reorder.
 
 Then AQUA writes its files on a new branch, `aqua/adapt`, in a second temporary copy. The branch touches only:
 
@@ -87,8 +87,10 @@ Then AQUA writes its files on a new branch, `aqua/adapt`, in a second temporary 
 - `.specify/` and `.claude/skills/speckit-*`: [Spec Kit](/docs/concepts/spec-kit)
 - one import line, `@.aqua/AQUA.md`, at the end of CLAUDE.md
 - the plugin keys in `.claude/settings.json`
+- with the structure check on: `.aqua/structure.json`, its baseline, the hooks and, when the project has CI, one CI step
+- what you approved in the Cleanup plan, in its own commit
 
-Your answer to "who works through AQUA" decides the last two:
+Your answer to "who works through AQUA" decides the import line and the plugin keys:
 
 <Tabs items={['Whole team', 'Just you']}>
 <Tab value="Whole team">
@@ -125,7 +127,7 @@ They are written into the aqua-adapt skill.
 - **Known failures are recorded.** What fails today is written down by name. Later features may not add a new failure to that check.
 - **Nothing that works today changes.** Fixes and missing tooling become queued features that go through the feature loop.
 - **Dangerous scripts never run.** Scripts that deploy, publish, release, migrate, seed or reset data are skipped. If an install hook does any of that, the install runs with hooks off.
-- **Your team's rules win.** Files AQUA did not create keep their content, and where a team rule and an AQUA rule differ, the team rule wins.
+- **Your team's rules win.** Files AQUA did not create keep their content, except what you approve in the Cleanup plan, and where a team rule and an AQUA rule differ, the team rule wins.
 
 <Callout type="warn" title="AQUA does not rewrite history">
 If the survey finds a secret in a tracked file, AQUA reports it and adds "rotate it" to your list of actions. It does not remove the secret from git history.
@@ -159,7 +161,7 @@ Once the branch is merged, continue with either command:
 /aqua <your change>
 ```
 
-`/aqua` runs the Toolkit and Agents stages first if you chose to run them next, then works through the queue. `/aqua <your change>` does the same and puts your change first. If you chose "later", run `/aqua toolkit` or `/aqua agents` any time.
+`/aqua` runs the Toolkit and Agents stages first if you chose to run them next, then works through the queue. `/aqua <your change>` builds that change right away; Toolkit and Agents can wait. If you chose "later", run `/aqua toolkit` or `/aqua agents` any time.
 
 The checks were measured in a clean copy. So before the first edit of the first feature, AQUA runs every `pass` check once in your folder. A check that fails there before any change fails because of your environment. AQUA says so and asks whether to fix the environment or record it as a known failure.
 

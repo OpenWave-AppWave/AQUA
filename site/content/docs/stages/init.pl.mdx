@@ -42,7 +42,7 @@ AQUA przygotowuje repozytorium w tej kolejności:
 4. Decyzje z etapu Deploy: wieloetapowy `Dockerfile` działający jako użytkownik bez roota na przypiętym obrazie bazowym, `.dockerignore`, `compose.yaml` z usługami w tle, health check oraz pipeline CI albo konfiguracja platformy pod twój cel wdrożenia. Jeśli odrzuciłeś Dockera, AQUA zapisuje konfigurację dla ścieżki, którą wybrałeś.
 5. [Struktura projektu](/pl/docs/concepts/structure): strefy jako foldery, jeden folder funkcji z plikiem wejściowym dla każdej możliwości z etapu Discover, manifest `.aqua/structure.json` w trybie `warn`, hooki projektu oraz narzędzie do granic dla twojej technologii w przypiętej wersji, z konfiguracją wygenerowaną z manifestu. Technologia bez takiego narzędzia dostaje tylko reguły rozmieszczenia, a AQUA mówi o tym wprost.
 6. Spec Kit, Ponytail i w projektach z UI zaślepka `DESIGN.md`. Szczegóły niżej.
-7. Dokładne polecenia do instalacji, trybu dev, buildu, lintu, sprawdzania typów oraz testów unit, smoke i e2e, a jeśli jest, także sprawdzenia granic, zapisane w `commands` w pliku stanu. Czyta je stamtąd każdy późniejszy etap i każdy agent.
+7. Dokładne polecenia do instalacji, trybu dev, buildu, lintu, sprawdzania typów oraz testów unit, integration, smoke i e2e, a jeśli jest, także sprawdzenia granic, zapisane w `commands` w pliku stanu. Czyta je stamtąd każdy późniejszy etap i każdy agent.
 
 ### Spec Kit
 
@@ -144,6 +144,8 @@ Dokładne drzewo plików zależy od stacku i decyzji o wdrożeniu. Te pliki etap
 <Files>
   <Folder name=".aqua" defaultOpen>
     <File name="state.json" />
+    <File name="structure.json" />
+    <Folder name="hooks" />
   </Folder>
   <Folder name=".specify" defaultOpen>
     <Folder name="memory" defaultOpen>

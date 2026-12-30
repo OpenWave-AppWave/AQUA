@@ -71,7 +71,7 @@ AQUA installs only what you chose.
 
 ## What it writes
 
-- The chosen packages, skills, plugins and MCP servers, installed.
+- The chosen packages, skills and plugins, installed, and the MCP servers you connected.
 - `toolkit` in the state file, with `packages`, `skills`, `plugins` and `mcp`, including the items deferred until a feature needs them.
 - Your answers in `decisions`.
 - `DESIGN.md` for UI projects.
@@ -89,7 +89,7 @@ AQUA commits and continues to [Agents](/docs/stages/agents), which builds the pr
 
 In a project brought in through [Adapt](/docs/stages/adapt), the code already has its packages, so Toolkit installs none. Every package candidate goes into the "add when the feature that needs it arrives" group. The stage covers skills, plugins and MCP servers, and keeps what the project's `.claude/` folder and `.mcp.json` already hold, except what a decision rules out.
 
-On every run, taken-over projects included, AQUA reads your decisions first. When the project reads Figma through the REST API only (`design.access.mcp` is `none` in the [state file](/docs/concepts/state)), it proposes no Figma MCP server and no skill that needs one. A Figma MCP server that is already there contradicts that decision, so AQUA names it and removes it after your yes.
+On every run, taken-over projects included, AQUA reads your decisions first. When the project reads Figma through the REST API only (`design.access.mcp` is `none` in the [state file](/docs/concepts/state)), it proposes no Figma MCP server and no skill that needs one. A Figma MCP server that is already there contradicts that decision, so AQUA names it, takes it off the toolkit list after your yes, and asks you to disconnect it in `/mcp`.
 
 The minimum of 5 questions does not apply there. AQUA asks only questions whose answer changes what gets installed now. It does not ask about anything the project already settles, such as its dependency policy, or anything a queued feature will decide.
 

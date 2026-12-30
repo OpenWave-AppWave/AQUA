@@ -17,10 +17,10 @@ Documentation: [aqua.appwave.dev](https://aqua.appwave.dev)
 
 AQUA is a Claude Code plugin that walks a project from an idea, or from the
 code you already have, to shipped features, one stage at a time. You decide. AQUA researches the options, asks
-you the questions that matter, sets things up, and refuses to skip the tests
-and the security review.
+you the questions that matter, sets things up, and never skips the tests or the
+security review without your yes.
 
-It leans on three existing tools instead of reinventing them:
+It leans on two existing tools and its own security method:
 
 - [GitHub Spec Kit](https://github.com/github/spec-kit) gives large features a spec, a plan and a task list before any code exists.
 - [Ponytail](https://github.com/DietrichGebert/ponytail) keeps the code small: the least change that fully solves the task.
@@ -76,12 +76,12 @@ flowchart TD
 |:-:|:-:|-------|--------------|:-:|
 | 1 | – | `aqua-discover` | You state the goal and the problem. If you have stack preferences, AQUA uses them. If not, it researches, recommends, and you choose. | as needed |
 | 2 | – | `aqua-deploy` | Docker or not, where the app will run, and access to your hosting accounts so AQUA can do the setup for you. Skipped for projects that are not deployed, such as a library. | 3 |
-| 3 | – | `aqua-init` | You confirm the final stack. AQUA scaffolds the repo, adds Spec Kit, Ponytail, tests and containers, then runs a cold start to prove it all works. | as needed |
+| 3 | – | `aqua-init` | You confirm the final stack. AQUA scaffolds the repo, adds Spec Kit, Ponytail, tests and, if you chose Docker, containers, then runs a cold start to prove it all works. | as needed |
 | – | 1 | `aqua-adapt` | For a project that already has code, in place of Discover, Deploy and Init. AQUA reads the project, runs its own checks safely, adds Spec Kit and its own files on one branch, and queues what is missing. | as needed |
-| 4 | 2 | `aqua-toolkit` | AQUA researches the base packages, skills, plugins and MCP servers this project needs. You pick. | 5 |
-| 5 | 3 | `aqua-agents` | AQUA creates a small team of project subagents and wires each one to the skills it needs. | 3 |
+| 4 | 2 | `aqua-toolkit` | AQUA researches the base packages, skills, plugins and MCP servers this project needs. You pick. | 5, existing code: as needed |
+| 5 | 3 | `aqua-agents` | AQUA creates a small team of project subagents and wires each one to the skills it needs. | 3, existing code: as needed |
 | 6 | 4 | `aqua-feature` | The feature loop. It repeats for every change. | 3 per large feature |
-| 7 | 5 | `aqua-finalize` | AQUA writes CLAUDE.md, AGENTS.md, the README and a decision record from what was built. In an adapted project it updates only `.aqua/AQUA.md` unless you ask. | as needed |
+| + | + | `aqua-finalize` | Recommended after about three features. AQUA writes CLAUDE.md, AGENTS.md, the README and a decision record from what was built. In an adapted project it updates only `.aqua/AQUA.md` unless you ask. | as needed |
 | + | + | `aqua-tracker` | Optional. Syncs large features with Jira or Trello. | as needed |
 | + | + | `aqua-map` | Optional. The product map: design processes, screens and data flow before you build, or draw them from existing code. AQUA keeps the map in step with every change. Start with `/aqua map`. | as needed |
 | + | + | `aqua-figma` | Optional. Reads a Figma design, never writes to it, and builds and checks screens against it. Paste a Figma link into `/aqua` to start. | as needed |
@@ -116,7 +116,8 @@ nothing. See
 AQUA sizes every request before it does anything else.
 
 A **small change** is a bug fix or a contained tweak. It gets Ponytail, a
-security check on the diff, the tests that fit it, and a commit. No Spec Kit.
+security check on the diff, the tests that fit it, and a commit. No Spec Kit. A change to text files alone
+needs neither the check nor the tests.
 
 A **large feature** adds a capability, changes the data model or an API, or
 touches auth, payments or personal data. It goes through all of this:
@@ -130,7 +131,7 @@ touches auth, payments or personal data. It goes through all of this:
 7. The security gate runs: AQUA's own review, an independent check of every finding and a scripted verdict, plus the optional scanners you have installed and a dependency audit.
 8. Tests run, the feature closes, and the tracker is updated.
 
-The code also stays where it belongs: one structure standard (package by feature) is written in `.aqua/structure.json`, checked by hooks on every edit and before a feature closes, and an agent cannot loosen it to make a check pass.
+The code also stays where it belongs: one structure standard (package by feature) is written in `.aqua/structure.json`, checked by hooks on every edit and before a feature closes, and an agent cannot loosen it to make a check pass. In existing code you choose whether to turn it on, and whether it warns or blocks.
 
 ### Test cadence
 
@@ -222,7 +223,8 @@ The plugin comes from the latest release, pinned to its commit, not from
 
 You can also copy the directories under `plugins/aqua/skills/` into
 `~/.claude/skills/`. Copy all of them: the stage skills read shared files
-from `aqua/references/` next to them.
+from `aqua/references/` next to them. The hooks do not come with them, so
+nothing is blocked for you automatically.
 
 Then, in an empty project directory:
 
@@ -240,7 +242,7 @@ installs nothing without your approval.
 
 - Git, and the runtime for the stack you choose
 - [`uv`](https://docs.astral.sh/uv/) for the Spec Kit CLI (`specify`), and for joining separate repositories
-- Python 3 and bash, for adapting an existing project
+- Python 3 (`python3`), for AQUA's scripts and its guard, and bash, for joining separate repositories
 - Ponytail, installed from `DietrichGebert/ponytail`
 - Docker, if you choose to containerize
 - For the tracker extension: the Atlassian MCP server (Jira) or a Trello MCP server
@@ -272,7 +274,10 @@ branch.
    `claude plugin install aqua@aqua --scope project`. If only you use AQUA,
    the line goes into your own CLAUDE.local.md instead, though `.aqua/` and
    Spec Kit are still committed, so teammates see the Spec Kit skills. Your
-   code, CI, deploy and instruction files stay as they are.
+   product code and deploy stay as they are. Two things can change more, and
+   the plan lists each change: the structure check, if you turn it on, adds
+   hooks and a CI step, and the clean-up, if you accept it, removes or
+   corrects what earlier setups left behind.
 5. Fixes and missing tooling become a queue of features. You merge the
    branch, or open a pull request. Once it is merged, `/aqua` continues:
    first the toolkit and agents stages if you chose them, then the queue.
@@ -309,7 +314,8 @@ file or a tracker issue. The full rules are in
 .claude-plugin/        marketplace manifest
 plugins/aqua/          the plugin: only this folder goes into the plugin cache
   .claude-plugin/      plugin manifest
-  hooks/               the commit guard hook
+  hooks/               the guard for commits and edits, and the
+                       project's status at the start of a session
   README.md, LICENSE
   skills/
     aqua/              router + shared references (protocol, state, secrets,

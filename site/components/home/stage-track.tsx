@@ -9,9 +9,9 @@ import { cn } from '@/lib/cn';
 type Path = 'new' | 'existing';
 
 /**
- * The order the router runs stages in (skills/aqua/SKILL.md). A new project goes Discover to
- * Finalize; existing code starts with Adapt, which stands in for Discover, Deploy and Init.
- * Stage ids are the skills' own numbers; what the page shows is the step within the chosen path.
+ * The path as AQUA itself counts it (skills/aqua/scripts/guide.py): six steps for a new project, four
+ * for existing code, where Adapt stands in for Discover, Deploy and Init. Finalize follows without a
+ * number: it is recommended after a few features, beside the path. Ids index the list of stages.
  */
 const PATHS: Record<Path, number[]> = {
   new: [1, 2, 3, 4, 5, 6, 7],
@@ -19,34 +19,37 @@ const PATHS: Record<Path, number[]> = {
 };
 const LOOP_STAGE = 6;
 const LAST_STAGE = 7;
-/** Figma is on neither path: it can be switched on at any point, and it feeds the screens Feature builds. */
-const FIGMA = 8;
-const OFF_PATH = (n: number) => n === 0 || n === FIGMA;
-/** Tab order: the new-project lane, Adapt as its alternative, the shared stages, with Figma before Feature. */
-const DISPLAY_ORDER = [1, 2, 3, 0, 4, 5, FIGMA, 6, 7];
-/** Phones list every stage once, Figma just before Feature. */
-const MOBILE_ORDER = [0, 1, 2, 3, 4, 5, FIGMA, 6, 7];
+/** On neither path: Map, Figma, Tracker and Dashboard can be switched on at any point. */
+const EXTRAS = [9, 8, 10, 11];
+const isExtra = (n: number) => EXTRAS.includes(n);
+/** Tab order: the new-project lane, Adapt as its alternative, the shared stages, then the extras. */
+const DISPLAY_ORDER = [1, 2, 3, 0, 4, 5, 6, 7, ...EXTRAS];
+const MOBILE_ORDER = [0, 1, 2, 3, 4, 5, 6, 7, ...EXTRAS];
 
 /*
  * Track geometry, in the SVG's own units. Seven columns of 200; the new-project lane and the
  * shared stages sit on the upper line, Adapt on a lower lane that runs beside Discover, Deploy
- * and Init. Both lanes leave one start point and meet again at Toolkit, on smooth curves.
- * Figma hangs below, between Agents and Feature, on a dashed loop: optional, at any point.
+ * and Init. Both lanes leave one start point and meet again at Toolkit, on smooth curves. The line
+ * is dashed from Feature to Finalize, and the extras stand on their own dashed line below.
  * The SVG stretches to the width only (preserveAspectRatio none, non-scaling strokes), so the
  * y values are pixels and the HTML nodes can sit on them exactly.
  */
 const VW = 1400;
-const UY = 60;
-const LY = 116;
+const VH = 200;
+const UY = 76;
+const LY = 132;
 const COL = (c: number) => 100 + c * 200;
+const EXTRA_X = (i: number) => COL(3) + 120 + i * 160;
 const X: Record<number, number> = {
-  0: COL(1), 1: COL(0), 2: COL(1), 3: COL(2), 4: COL(3), 5: COL(4), 6: COL(5), 7: COL(6), [FIGMA]: COL(4) + 100,
+  0: COL(1), 1: COL(0), 2: COL(1), 3: COL(2), 4: COL(3), 5: COL(4), 6: COL(5), 7: COL(6),
+  ...Object.fromEntries(EXTRAS.map((n, i) => [n, EXTRA_X(i)])),
 };
 const JOIN = COL(3);
 const LANE_NEW = `M 0 ${UY} L ${JOIN} ${UY}`;
 const LANE_EXISTING = `M 0 ${UY} C 50 ${UY} 50 ${LY} 100 ${LY} L ${COL(2)} ${LY} C ${COL(2) + 100} ${LY} ${COL(2) + 100} ${UY} ${JOIN} ${UY}`;
-const SHARED = `M ${JOIN} ${UY} L ${COL(6)} ${UY}`;
-const FIGMA_LOOP = `M ${COL(4)} ${UY} C ${COL(4) + 50} ${UY} ${COL(4) + 50} ${LY} ${COL(4) + 100} ${LY} C ${COL(4) + 150} ${LY} ${COL(4) + 150} ${UY} ${COL(5)} ${UY}`;
+const SHARED = `M ${JOIN} ${UY} L ${COL(5)} ${UY}`;
+const BESIDE = `M ${COL(5)} ${UY} L ${COL(6)} ${UY}`;
+const EXTRA_LINE = `M ${EXTRA_X(0)} ${LY} L ${EXTRA_X(EXTRAS.length - 1)} ${LY}`;
 const pct = (x: number) => `${(x / VW) * 100}%`;
 
 
@@ -60,10 +63,10 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
   const radios = useRef<(HTMLButtonElement | null)[]>([]);
 
   const order = PATHS[path];
-  const step = (n: number) => (order.includes(n) ? order.indexOf(n) + 1 : null);
-  // Figma sits between Agents and Feature on either path.
-  const nextOnPath = active === FIGMA ? LOOP_STAGE : order.find((n) => n > active);
-  const prevOnPath = active === FIGMA ? 5 : [...order].reverse().find((n) => n < active);
+  const step = (n: number) => (order.includes(n) && n !== LAST_STAGE ? order.indexOf(n) + 1 : null);
+  const row = isExtra(active) ? EXTRAS : order;
+  const nextInRow: number | undefined = row[row.indexOf(active) + 1];
+  const prevInRow: number | undefined = row[row.indexOf(active) - 1];
 
   /** Picking a stage on one of the two opening lanes also picks that lane's path. */
   function select(n: number) {
@@ -78,20 +81,18 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
   }
 
   /**
-   * Left and right follow the chosen path, through Figma between Agents and Feature; up and down
-   * cross to the lower lane below (Adapt beside Discover to Init, Figma beside Agents and Feature).
+   * Left and right follow the line the active tab stands on; up and down cross between the upper
+   * line and the one below it (Adapt beside Discover to Init, the extras beside the rest).
    */
   function onKey(e: KeyboardEvent, list: (HTMLButtonElement | null)[]) {
-    const i = order.indexOf(active);
-    const fwd = active === FIGMA ? LOOP_STAGE : active === 5 ? FIGMA : order[(i + 1) % order.length];
-    const back = active === FIGMA ? 5 : active === LOOP_STAGE ? FIGMA : order[(i - 1 + order.length) % order.length];
+    const i = row.indexOf(active);
     let next: number | null = null;
-    if (e.key === 'ArrowRight') next = fwd;
-    if (e.key === 'ArrowLeft') next = back;
-    if (e.key === 'ArrowDown') next = active >= 1 && active <= 3 ? 0 : active === 5 || active === LOOP_STAGE ? FIGMA : fwd;
-    if (e.key === 'ArrowUp') next = active === 0 ? 1 : active === FIGMA ? LOOP_STAGE : back;
-    if (e.key === 'Home') next = order[0];
-    if (e.key === 'End') next = order[order.length - 1];
+    if (e.key === 'ArrowRight') next = row[(i + 1) % row.length];
+    if (e.key === 'ArrowLeft') next = row[(i - 1 + row.length) % row.length];
+    if (e.key === 'ArrowDown') next = isExtra(active) ? row[(i + 1) % row.length] : active >= 1 && active <= 3 ? 0 : EXTRAS[0];
+    if (e.key === 'ArrowUp') next = active === 0 ? 1 : isExtra(active) ? LOOP_STAGE : row[(i - 1 + row.length) % row.length];
+    if (e.key === 'Home') next = row[0];
+    if (e.key === 'End') next = row[row.length - 1];
     if (next === null) return;
     e.preventDefault();
     select(next);
@@ -110,9 +111,9 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
   const tabId = (n: number, m = '') => `${base}-tab${m}-${n}`;
   const panelId = (n: number) => `${base}-panel-${n}`;
 
-  // Figma counts as standing just before Feature, so the stages up to Agents read as done.
-  const done = (n: number) =>
-    order.includes(n) && order.indexOf(n) < order.indexOf(active === FIGMA ? LOOP_STAGE : active);
+  const done = (n: number) => order.includes(n) && order.indexOf(n) < order.indexOf(active);
+  const need = (n: number) =>
+    isExtra(n) ? t.optional : n === LAST_STAGE ? t.need.after : n === LOOP_STAGE ? t.need.core : n > 3 ? t.need.wait : t.need.required;
 
   const pathSwitch = (
     <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-end lg:gap-4">
@@ -164,10 +165,10 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
       </div>
 
       {/* Wide screens: two lanes that start together and meet at Toolkit. */}
-      <div className="relative mt-14 hidden h-44 md:block">
+      <div className="relative mt-14 hidden h-50 md:block">
         <svg
           aria-hidden="true"
-          viewBox={`0 0 ${VW} 176`}
+          viewBox={`0 0 ${VW} ${VH}`}
           preserveAspectRatio="none"
           className="aq-flow-in pointer-events-none absolute inset-0 size-full overflow-visible"
           fill="none"
@@ -177,19 +178,14 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
           <path d={LANE_NEW} stroke="var(--aq-line)" vectorEffect="non-scaling-stroke" />
           <path d={LANE_EXISTING} stroke="var(--aq-line)" vectorEffect="non-scaling-stroke" />
           <path d={SHARED} stroke="var(--aq-line)" vectorEffect="non-scaling-stroke" />
-          <path
-            d={FIGMA_LOOP}
-            stroke={active === FIGMA ? 'var(--aq-strong)' : 'var(--aq-line)'}
-            strokeDasharray="4 6"
-            vectorEffect="non-scaling-stroke"
-            className="transition-[stroke] duration-300"
-          />
+          <path d={BESIDE} stroke="var(--aq-strong)" strokeDasharray="4 6" vectorEffect="non-scaling-stroke" />
+          <path d={EXTRA_LINE} stroke="var(--aq-line)" strokeDasharray="4 6" vectorEffect="non-scaling-stroke" />
         </svg>
         {/* The chosen route redraws from the start each time the path changes. */}
         <svg
           key={path}
           aria-hidden="true"
-          viewBox={`0 0 ${VW} 176`}
+          viewBox={`0 0 ${VW} ${VH}`}
           preserveAspectRatio="none"
           className="aq-route pointer-events-none absolute inset-0 size-full overflow-visible"
           fill="none"
@@ -204,17 +200,24 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
           className="absolute left-0 size-2 -translate-y-1/2 rounded-full bg-aq-strong"
           style={{ top: UY }}
         />
+        <span
+          aria-hidden="true"
+          className="absolute -translate-x-1/2 text-xs whitespace-nowrap text-aq-muted"
+          style={{ top: LY + 44, left: pct((EXTRA_X(0) + EXTRA_X(EXTRAS.length - 1)) / 2) }}
+        >
+          {t.optional}
+        </span>
 
         <div role="tablist" aria-label={t.tablistLabel}>
           {DISPLAY_ORDER.map((n, k) => {
             const s = stages[n];
             const on = n === active;
-            const inPath = order.includes(n) || n === FIGMA;
-            const lower = OFF_PATH(n);
+            const inPath = order.includes(n) || isExtra(n);
+            const lower = n === 0 || isExtra(n);
             const label = (
               <span className="flex flex-col items-center">
-                {/* Off the chosen path a stage keeps the number's line empty, so the names stay level. */}
-                {lower && step(n) === null ? null : (
+                {/* A stage without a number, or off the chosen path, keeps its lines empty, so the names stay level. */}
+                {lower ? null : (
                   <span className={cn('h-4 text-xs tabular-nums transition-colors duration-300', on ? 'text-aq-strong' : 'text-aq-muted')}>
                     {step(n) ?? ''}
                   </span>
@@ -230,11 +233,11 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
                   {s.name}
                   {n === LOOP_STAGE ? <Repeat className="size-3.5" role="img" aria-label={t.repeats} /> : null}
                 </span>
-                {lower ? (
-                  <span className="mt-0.5 text-xs whitespace-nowrap text-aq-muted">
-                    {n === FIGMA ? t.optional : t.replaces}
-                  </span>
-                ) : null}
+                {isExtra(n) ? (
+                  <span className="sr-only">, {t.optional}</span>
+                ) : (
+                  <span className="h-4 text-xs whitespace-nowrap text-aq-muted">{n === 0 ? t.replaces : inPath ? need(n) : ''}</span>
+                )}
               </span>
             );
             const node = (
@@ -303,7 +306,7 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
         {MOBILE_ORDER.map((n) => {
           const s = stages[n];
           const on = n === active;
-          const shown = order.includes(n) || n === FIGMA;
+          const shown = order.includes(n) || isExtra(n);
           const num = step(n);
           return (
             <div
@@ -313,18 +316,21 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
               className={cn(
                 'grid transition-[grid-template-rows,opacity] duration-250 ease-out motion-reduce:transition-none',
                 shown ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+                n === EXTRAS[0] && 'mt-4',
               )}
             >
               <div className="relative min-h-0 overflow-hidden">
-                {/* Each row carries its piece of the line, so the line stays whole as rows fold away. */}
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    'absolute left-3.25 w-0.5 bg-aq-line',
-                    n === order[0] ? 'top-6' : 'top-0',
-                    n === order[0] || n === LAST_STAGE ? 'h-6' : 'h-12',
-                  )}
-                />
+                {/* Each row of the path carries its piece of the line, so the line stays whole as rows fold away. */}
+                {isExtra(n) ? null : (
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'absolute left-3.25 w-0.5 bg-aq-line',
+                      n === order[0] ? 'top-6' : 'top-0',
+                      n === order[0] || n === LAST_STAGE ? 'h-6' : 'h-12',
+                    )}
+                  />
+                )}
                 <button
                   ref={(el) => {
                     mobileTabs.current[n] = el;
@@ -348,7 +354,7 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
                       !on && !done(n) && 'border-aq-line bg-aq-base text-aq-muted',
                     )}
                   >
-                    {num}
+                    {num ?? '+'}
                   </span>
                   <span
                     className={cn(
@@ -358,7 +364,7 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
                   >
                     {s.name}
                     {n === LOOP_STAGE ? <Repeat className="size-4 shrink-0" role="img" aria-label={t.repeats} /> : null}
-                    {n === FIGMA ? <span className="text-[0.8125rem] font-normal text-aq-muted">{t.optional}</span> : null}
+                    <span className="text-[0.8125rem] font-normal text-aq-muted">{need(n)}</span>
                   </span>
                 </button>
               </div>
@@ -377,8 +383,8 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
           const isActive = n === active;
           const num = step(n);
           // What runs after a stage does not depend on the path picked above.
-          const after = n === FIGMA ? LOOP_STAGE : (n === 0 ? PATHS.existing : PATHS.new).find((m) => m > n);
-          const nextLine = n === LOOP_STAGE ? t.repeats : n === LAST_STAGE || after === undefined ? null : stages[after].name;
+          const after = isExtra(n) ? undefined : (n === 0 ? PATHS.existing : PATHS.new).find((m) => m > n);
+          const nextLine = n === LOOP_STAGE ? t.repeats : after === undefined ? null : stages[after].name;
 
           return (
             <div
@@ -402,11 +408,11 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
                     {t.repeats}
                   </p>
                 ) : null}
-                {n === FIGMA ? (
+                {n === LOOP_STAGE ? null : (
                   <p className="mt-3 inline-flex w-fit items-center rounded-full bg-aq-overlay px-3 py-1 text-[0.8125rem] font-medium text-aq-strong">
-                    {t.optional}
+                    {need(n)}
                   </p>
-                ) : null}
+                )}
                 <p className="mt-3 max-w-[44ch] text-[1.0625rem] leading-relaxed text-aq-body">{stage.summary}</p>
                 <Link
                   href={stage.href}
@@ -421,16 +427,16 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
                   <StepButton
                     dir="prev"
                     label={t.previousStage}
-                    name={prevOnPath !== undefined ? stages[prevOnPath].name : undefined}
+                    name={prevInRow !== undefined ? stages[prevInRow].name : undefined}
                     tabIndex={isActive ? undefined : -1}
-                    onClick={() => prevOnPath !== undefined && setActive(prevOnPath)}
+                    onClick={() => prevInRow !== undefined && setActive(prevInRow)}
                   />
                   <StepButton
                     dir="next"
                     label={t.nextStage}
-                    name={nextOnPath !== undefined ? stages[nextOnPath].name : undefined}
+                    name={nextInRow !== undefined ? stages[nextInRow].name : undefined}
                     tabIndex={isActive ? undefined : -1}
-                    onClick={() => nextOnPath !== undefined && setActive(nextOnPath)}
+                    onClick={() => nextInRow !== undefined && setActive(nextInRow)}
                   />
                 </div>
               </div>
@@ -461,10 +467,9 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
                   </div>
                 </div>
                 <p className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-1 font-mono text-[0.8125rem] text-aq-muted">
-                  {n === FIGMA ? (
+                  {isExtra(n) ? (
                     <span>
-                      <span aria-hidden="true" className="text-aq-pass">✓ </span>
-                      .aqua/state.json <span className="text-aq-body">design.source: figma</span>
+                      {t.turnOn} <span className="text-aq-strong">{stage.command}</span>
                     </span>
                   ) : n !== LOOP_STAGE ? (
                     <span>
@@ -472,15 +477,13 @@ export function StageTrack({ t, intro }: { t: HomeContent['stages']; intro: Reac
                       .aqua/state.json <span className="text-aq-body">stages.{stage.skill.replace('aqua-', '')}: done</span>
                     </span>
                   ) : null}
-                  <span>
-                    {nextLine ? (
-                      <>
-                        {t.next} <span aria-hidden="true">→</span> <span className="text-aq-strong">{nextLine}</span>
-                      </>
-                    ) : (
-                      t.last
-                    )}
-                  </span>
+                  {nextLine ? (
+                    <span>
+                      {t.next} <span aria-hidden="true">→</span> <span className="text-aq-strong">{nextLine}</span>
+                    </span>
+                  ) : n === LAST_STAGE ? (
+                    <span>{t.last}</span>
+                  ) : null}
                 </p>
               </div>
             </div>

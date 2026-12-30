@@ -5,7 +5,7 @@ description: "Frontend i backend bez wspólnego kontraktu: połącz repozytoria 
 icon: Braces
 ---
 
-Gdy frontend woła backend, a nic nie opisuje API między nimi, zmiana po jednej stronie może po cichu zepsuć drugą. AQUA rozwiązuje to jednym zacommitowanym plikiem kontraktu, którego właścicielem jest backend. Do tego dochodzi klient generowany z tego pliku i sprawdzenie uruchamiane po każdej funkcji.
+Gdy frontend woła backend, a nic nie opisuje API między nimi, zmiana po jednej stronie może po cichu zepsuć drugą. AQUA rozwiązuje to jednym zacommitowanym plikiem kontraktu, którego właścicielem jest backend. Do tego dochodzi klient generowany z tego pliku i sprawdzenie uruchamiane po każdej funkcji, która zmienia coś więcej niż tekst.
 
 Zasady pochodzą z [`plugins/aqua/skills/aqua/references/contract.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua/references/contract.md), a dla osobnych repozytoriów z [`plugins/aqua/skills/aqua-adapt/references/join-repositories.md`](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/skills/aqua-adapt/references/join-repositories.md).
 
@@ -150,5 +150,5 @@ flowchart TD
 ```
 
 - Plan najpierw zmienia kontrakt, potem generuje od nowa klienta, a na końcu kod po obu stronach.
-- `commands.contract` działa razem z lintem i typecheck po każdej funkcji. Więcej w [testach](/pl/docs/concepts/testing).
+- `commands.contract` działa razem z lintem i typecheck po każdej funkcji, która zmienia coś więcej niż tekst. Więcej w [testach](/pl/docs/concepts/testing).
 - Zmiana wewnętrznego kontraktu dostaje rozmiar według zwykłych zasad. Zmiana publicznego API albo części wydawanych osobno to zawsze duża funkcja.

@@ -9,7 +9,7 @@ AQUA dzieli pracę nad projektem na etapy. Każdy etap to osobny skill, a wszyst
 
 ## Co jest wymagane, a co nie
 
-Tą ścieżką przejdziesz bez wybierania czegokolwiek: `/aqua` zawsze uruchamia następny wymagany krok. Reszta czeka, aż jej zechcesz.
+Tą ścieżką przejdziesz bez wybierania czegokolwiek: `/aqua` zawsze robi następny krok, a krótka karta mówi, czy jest wymagany. Reszta czeka, aż jej zechcesz.
 
 | Część | Czy trzeba | Co, jeśli ją pominiesz |
 |---|---|---|
@@ -36,7 +36,7 @@ Wejścia są trzy. Pomysł zaczyna się od etapu Discover, istniejący kod od et
 | [`aqua-tracker`](/pl/docs/stages/tracker) | Opcjonalna synchronizacja dużych funkcji z Jirą albo Trello. Możesz ją włączyć w dowolnym momencie. | wg potrzeb | Zgłoszenia w trackerze, powiązane z funkcjami w `tracker.map` |
 | [`aqua-map`](/pl/docs/concepts/map) | Opcjonalnie: mapa produktu. Projektujesz procesy, ekrany i przepływ danych przed budową albo rysujesz je z kodu, a AQUA pilnuje, żeby były z nim zgodne. | wg potrzeb | `docs/architecture/` |
 | [`aqua-figma`](/pl/docs/stages/figma) | Opcjonalnie: czyta projekt z Figmy, nic w nim nie zmienia, a ekrany buduje i sprawdza według niego, przez serwer MCP Figmy, token albo oba naraz. Możesz go włączyć w dowolnym momencie. | wg potrzeb | `design/figma/model.json`, ekrany zbudowane według projektu i `design/deviations.md` |
-| [`aqua-dashboard`](/pl/docs/concepts/dashboard) | Opcjonalnie: lokalna strona z czatem, mapą produktu, specyfikacjami, stackiem i agentami. | brak | Sam z siebie nic |
+| [`aqua-dashboard`](/pl/docs/concepts/dashboard) | Opcjonalnie: lokalna strona z czatem, mapą produktu, specyfikacjami, stackiem i agentami. | brak | Sam z siebie nic w projekcie |
 
 Etapy od Discover do Agents idą raz, po kolei. Etap Feature powtarza się przy każdej funkcji. Etap Finalize rusza po pierwszych funkcjach i potem za każdym razem, gdy zmieniają się konwencje.
 
@@ -46,7 +46,7 @@ AQUA raz ustala, czy programujesz: po tym, jak piszesz, albo jednym prostym pyta
 
 ## Zawsze wiesz, co dalej
 
-Za każdym razem, gdy AQUA oddaje ci głos, kończy tą samą krótką kartą, w twoim języku:
+Za każdym razem, gdy AQUA oddaje ci głos, chyba że wiadomość kończy się pytaniem do ciebie, kończy tą samą krótką kartą, w twoim języku:
 
 - **Jesteś tutaj:** Toolkit, krok 4 z 6 na ścieżce nowego projektu
 - **Dalej:** `/aqua` dobierze paczki i skille do tego projektu (zalecane)
@@ -81,12 +81,13 @@ AQUA bierze wtedy polecaną odpowiedź przy każdej decyzji i zapisuje, że wybr
 
 | Wpisujesz | Co rusza |
 |-----------|----------|
-| `/aqua` albo `/aqua next` | To, co wskazuje karta: pierwszy czekający etap, zmiana w toku albo pierwsza pozycja z kolejki. Gdy nic nie zostało, AQUA pokazuje kartę, a wybierasz ty. |
+| `/aqua` albo `/aqua next` | To, co wskazuje karta: czekający wymagany etap, potem zmiana w toku, potem Toolkit i Agents, a na końcu pierwsza pozycja z kolejki. Gdy nic nie zostało, AQUA pokazuje kartę, a wybierasz ty. |
 | `/aqua status` | Nic nie rusza. AQUA wypisuje każdy etap z jego statusem, kolejkę funkcji, liczbę dużych funkcji od ostatniego pełnego przebiegu e2e, stan trackera, a przy projekcie z Figmy jego wersję i różnice między nim a produktem. Na końcu mówi, co uruchomiłoby `next`. |
 | `/aqua <etap>` | Ten etap, nawet jeśli jest już zrobiony. Ponowne uruchomienie zmienia jego decyzje, ale nie kasuje późniejszych etapów. |
+| `/aqua map`, `/aqua figma` albo link do Figmy, `/aqua dashboard` | Ta opcjonalna część. |
 | `/aqua <cokolwiek innego>` | Zgłoszenie funkcji. Jeśli wymagany etap ma jeszcze status `pending`, zgłoszenie trafia na początek kolejki, a najpierw rusza ten etap. W przeciwnym razie zgłoszenie przejmuje pętla funkcji. |
 
-W przejętym projekcie `/aqua status` pokazuje też działania, które możesz wykonać tylko ty, na przykład wymianę klucza zapisanego w repozytorium, oraz każdą kontrolę, która nie przechodzi.
+`/aqua status` pokazuje też działania, które możesz wykonać tylko ty, na przykład wymianę klucza zapisanego w repozytorium, odłożone pozycje, otwarte znaleziska bezpieczeństwa i włączone stałe zgody. W przejętym projekcie dodaje każdą kontrolę, która nie przechodzi.
 
 `/aqua` i `/aqua next` nigdy same nie zaczynają etapu Finalize. Po trzech funkcjach karta go poleca, a rusza wtedy, gdy wywołasz go po nazwie, `/aqua finalize`, albo gdy wymaga tego funkcja.
 
@@ -107,7 +108,7 @@ Etapy od Discover do Agents oraz Finalize mają status w sekcji `stages` pliku s
 }
 ```
 
-`/aqua` przeskakuje etapy ze statusem `done` albo `skipped` i uruchamia pierwszy, który ma `pending`. Pętla funkcji nie rusza, dopóki czeka Discover, Deploy, Init albo Adapt. Toolkit i Agents nigdy nie wstrzymują zgłoszenia.
+`/aqua` przeskakuje etapy ze statusem `done` albo `skipped` i uruchamia te, które mają `pending`: najpierw wymagany, potem zmianę w toku, potem Toolkit i Agents. Pętla funkcji nie rusza, dopóki czeka Discover, Deploy, Init albo Adapt. Toolkit i Agents nigdy nie wstrzymują zgłoszenia.
 
 ## Które etapy można pominąć
 
@@ -185,5 +186,14 @@ Sam plik stanu opisuje strona [Plik stanu](/pl/docs/concepts/state).
   </Card>
   <Card title="Tracker" href="/pl/docs/stages/tracker">
     Opcjonalna synchronizacja z Jirą albo Trello.
+  </Card>
+  <Card title="Figma" href="/pl/docs/stages/figma">
+    Opcjonalnie: ekrany zbudowane według projektu z Figmy i z nim porównane.
+  </Card>
+  <Card title="Mapa" href="/pl/docs/concepts/map">
+    Opcjonalnie: procesy, ekrany i dane narysowane przed budową albo z kodu.
+  </Card>
+  <Card title="Dashboard" href="/pl/docs/concepts/dashboard">
+    Opcjonalnie: lokalna strona z czatem, mapą, specyfikacjami i agentami.
   </Card>
 </Cards>

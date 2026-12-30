@@ -14,7 +14,7 @@ Krótkie odpowiedzi na pytania, które pojawiają się przed pierwszym projektem
 
 Tak. Uruchom `/aqua` w folderze, który ma już kod, a AQUA zacznie od etapu Adapt zamiast etapów Discover, Deploy i Init. Czyta projekt, uruchamia twoją instalację zależności, lint, build i testy w tymczasowej kopii głównej gałęzi, a swoją konfigurację zapisuje na osobnej gałęzi `aqua/adapt`.
 
-Kod, CI, wdrożenie i pliki z instrukcjami zostają bez zmian. Poprawki i brakujące narzędzia trafiają do kolejki jako funkcje, zamiast powstawać przy okazji konfiguracji. Szczegóły: [istniejący projekt](/pl/docs/existing-project).
+Kod i wdrożenie zostają bez zmian. CLAUDE.md dostaje jedną linię importu, a inne pliki z instrukcjami i CI zmieniają się tylko wtedy, gdy zatwierdzisz to w planie zmian. Poprawki i brakujące narzędzia trafiają do kolejki jako funkcje, zamiast powstawać przy okazji konfiguracji. Szczegóły: [istniejący projekt](/pl/docs/existing-project).
 
 </Accordion>
 <Accordion title="Czy AQUA jest darmowa?">
@@ -63,19 +63,19 @@ Przy przejmowaniu projektu AQUA czyta pliki env tylko przez skrypt, który wypis
 </Accordion>
 <Accordion title="Czy muszę umieć programować?">
 
-Nie. AQUA raz ustala, czy programujesz, i zapamiętuje to na twoim komputerze. Jeśli nie, pyta tylko o to, co znasz z własnej pracy: cel, klientów, treści, budżet, terminy i to, kto zatwierdza. Decyzje programistyczne, takie jak framework, hosting czy paczki, podejmuje sama i każdą opisuje ci w jednym zdaniu. Na wszystko, co kosztuje, wymaga konta albo instaluje cudzy kod, nadal czeka na twoje „tak”. Więcej w [przeglądzie etapów](/docs/stages).
+Nie. AQUA raz ustala, czy programujesz, i zapamiętuje to na twoim komputerze. Jeśli nie, pyta tylko o to, co znasz z własnej pracy: cel, klientów, treści, budżet, terminy i to, kto zatwierdza. Decyzje programistyczne, takie jak framework, hosting czy paczki, podejmuje sama i każdą opisuje ci w jednym zdaniu. Na wszystko, co kosztuje, wymaga konta albo instaluje cudzy kod, nadal czeka na twoje „tak”. Więcej w [przeglądzie etapów](/pl/docs/stages).
 
 </Accordion>
 <Accordion title="Czy mogę pominąć etap?">
 
-AQUA nie pomija etapów po cichu. Etap, który nie ma zastosowania, na przykład Deploy w bibliotece, dostaje status pominiętego z jednozdaniowym powodem. W przejętym projekcie możesz odłożyć etapy Toolkit i Agents i uruchomić je później przez `/aqua toolkit` albo `/aqua agents`.
+AQUA nie pomija etapów po cichu. Etap, który nie ma zastosowania, na przykład Deploy w bibliotece, dostaje status pominiętego z jednozdaniowym powodem. Toolkit i Agents mogą poczekać w każdym projekcie. Uruchomisz je później przez `/aqua toolkit` albo `/aqua agents`.
 
-Nie pominiesz za to kontroli, które zamykają funkcję. Duża funkcja nie omija kroków Spec Kit, a nic nie zostaje zamknięte, gdy testy nie przechodzą. Możesz zmienić ocenę rozmiaru zgłoszenia i uruchomić dowolny etap jeszcze raz po nazwie, żeby zmienić jego decyzje. Zobacz [komendy](/pl/docs/commands).
+AQUA sama nie pomija żadnego kroku dużej funkcji. Jeśli każesz jej któryś pominąć, zapisuje powód i wymienia ten krok w podsumowaniu. Nic nie zostaje zamknięte, gdy testy nie przechodzą. Możesz zmienić ocenę rozmiaru zgłoszenia i uruchomić dowolny etap jeszcze raz po nazwie, żeby zmienić jego decyzje. Zobacz [komendy](/pl/docs/commands).
 
 </Accordion>
 <Accordion title="Czy mogę przerwać pracę i wrócić później?">
 
-Tak. Każdy etap zapisuje decyzje i postęp w `.aqua/state.json`. Uruchom `/aqua` w projekcie jeszcze raz, nawet w nowej sesji, a AQUA wróci do pierwszego etapu, który jeszcze czeka, albo po konfiguracji do kolejki funkcji. Przerwany Adapt rusza od ostatniego kroku zapisanego na gałęzi `aqua/adapt`. Zobacz [plik stanu](/pl/docs/concepts/state).
+Tak. Każdy etap zapisuje decyzje i postęp w `.aqua/state.json`. Uruchom `/aqua` w projekcie jeszcze raz, nawet w nowej sesji, a AQUA wróci tam, gdzie praca stanęła: najpierw czekający wymagany etap, potem rozpoczęta zmiana, potem Toolkit i Agents, a na końcu kolejka. Przerwany Adapt rusza od ostatniego kroku zapisanego na gałęzi `aqua/adapt`. Zobacz [plik stanu](/pl/docs/concepts/state).
 
 </Accordion>
 <Accordion title="Czy AQUA współpracuje z Jirą albo Trello?">

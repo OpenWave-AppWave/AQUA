@@ -21,7 +21,7 @@ Przed pierwszą funkcją potrzebujesz tylko etapów Discover, Deploy i Init. Too
 
 Każdy etap najpierw pyta, a dopiero potem działa. Niektóre mają minimum pytań. Etap Deploy zadaje co najmniej 3, Toolkit co najmniej 5, Agents co najmniej 3. Każda duża funkcja też co najmniej 3. To minimum jest po to, żeby decyzje, które kształtują projekt, podejmował człowiek, a nie AQUA. Przy każdym pytaniu widzisz opcje, które AQUA znalazła, z plusami i minusami każdej. Rekomendacja jest na pierwszym miejscu.
 
-Każda odpowiedź trafia do `.aqua/state.json`, więc AQUA nie pyta dwa razy o to samo.
+Każda odpowiedź jest zapisana: wspólne decyzje w `.aqua/state.json`, a prywatne, na przykład hosting i budżet, tylko na twoim komputerze. AQUA nie pyta dwa razy o to samo.
 
 ## Krok po kroku
 
@@ -50,7 +50,8 @@ AQUA dopytuje tylko o to, czego nie było w opisie pomysłu:
 - użytkowników i ich przybliżoną liczbę,
 - typ projektu: aplikacja webowa, API, CLI, aplikacja mobilna, desktopowa, biblioteka, pipeline danych albo coś innego,
 - ograniczenia, na przykład termin, budżet, zespół, wymogi prawne albo spodziewane obciążenie,
-- pierwszą używalną wersję, czyli najmniejszą rzecz, która rozwiąże problem.
+- pierwszą używalną wersję, czyli najmniejszą rzecz, która rozwiąże problem,
+- przy projekcie z interfejsem także to, czy jest gotowy projekt graficzny, na przykład w Figmie.
 
 Potem streszcza to w krótkim akapicie, a ty poprawiasz. Następnie pyta o preferencje co do stacku. Jeśli je masz, AQUA przyjmuje je jako punkt wyjścia i odzywa się tylko wtedy, gdy któryś wybór działa wbrew celowi. Jeśli nie masz, sprawdza do 3 aktualnych kandydatów na każdą warstwę i rekomenduje jeden spójny stack. Tam, gdzie wybór jest wyrównany, decydujesz ty.
 
@@ -122,6 +123,8 @@ Po etapach konfiguracji typowy projekt webowy ma od AQUA takie pliki, obok kodu 
   <Folder name="twoj-projekt" defaultOpen>
     <Folder name=".aqua" defaultOpen>
       <File name="state.json" />
+      <File name="structure.json" />
+      <Folder name="hooks" />
     </Folder>
     <Folder name=".claude">
       <Folder name="agents">
@@ -158,7 +161,7 @@ Możesz przerwać w dowolnym momencie. Plik stanu zapisuje wspólne decyzje i to
 /aqua
 ```
 
-AQUA uruchomi pierwszy z etapów od Discover do Agents, który wciąż czeka. Jeśli takiego nie ma, przejdzie do pętli funkcji i zajmie się kolejką.
+AQUA uruchomi najpierw czekający wymagany etap, potem rozpoczętą zmianę, potem Toolkit i Agents, a na końcu kolejkę.
 
 Żeby sprawdzić stan bez uruchamiania czegokolwiek, wpisz:
 
