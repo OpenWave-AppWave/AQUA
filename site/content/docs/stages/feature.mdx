@@ -42,7 +42,7 @@ After [sizing](#1-sizing) and before the first edit, the work gets its place. Th
 
 The id is a short kebab-case slug of the item's title, such as `password-reset`. If your conventions name another branch pattern, AQUA follows it and ends the name with the id.
 
-AQUA records the branch and its `base`, the commit the work starts from, in the queue item. Every diff and review of the feature starts from `base`, the [security gate](#37-security-gate) included, so earlier commits that are not pushed yet are not treated as part of the feature.
+AQUA records the branch and its `base`, the commit the work starts from, in the queue item. Every diff and review of the feature starts from `base`, the [security gate](#38-security-gate) included, so earlier commits that are not pushed yet are not treated as part of the feature.
 
 ## 1. Sizing
 
@@ -78,7 +78,7 @@ A small change gets no Spec Kit, no research phase and no minimum question count
 </Step>
 <Step>
 
-**Security.** If the change touches untrusted input, auth, secrets, file or network access, or dependencies, the full [security gate](#37-security-gate) runs. Otherwise `/security-review` runs on the feature's diff.
+**Security.** If the change touches untrusted input, auth, secrets, file or network access, or dependencies, the full [security gate](#38-security-gate) runs. A change to text, images or plain stylesheets needs no review. Everything else gets `/security-review` on the feature's diff.
 
 </Step>
 <Step>
@@ -88,12 +88,12 @@ A small change gets no Spec Kit, no research phase and no minimum question count
 </Step>
 <Step>
 
-**Tests.** Lint, typecheck, unit and smoke tests run, and all must pass as [the testing rules](/docs/concepts/testing) define.
+**Tests.** AQUA picks the checks from the changed files and runs each once: nothing for text, and for code lint, typecheck, unit and smoke tests plus the ones related to the change. All must pass as [the testing rules](/docs/concepts/testing) define.
 
 </Step>
 <Step>
 
-**Commit.** The commit message says what changed and why. AQUA closes [the feature's branch](#the-features-branch) and adds a line to `features.history`. If a tracker is on and the change came from an issue, AQUA updates that issue. It does not create new issues for small changes.
+**Close.** AQUA [closes the change](#4-close): it moves it from the queue to `features.history` and commits both together, with a message that says what changed and why. If a tracker is on and the change came from an issue, AQUA updates that issue. It does not create new issues for small changes.
 
 </Step>
 </Steps>
@@ -173,7 +173,11 @@ In an adapted project, AQUA first runs the [before-checks](#before-checks-in-an-
 
 Tests are written with the code, not after. A package is installed only when the task that needs it is reached, and the dependency audit runs when it is. AQUA commits in logical steps on the feature's branch and moves the tracker issues as tasks complete.
 
-### 3.7 Security gate
+### 3.7 Review for excess
+
+`ponytail-review` runs on the diff, and AQUA removes code, options and abstractions the spec does not require. UI work also gets the design review and accessibility pass.
+
+### 3.8 Security gate
 
 AQUA's own security method runs on the feature's full diff, from its `base`. It needs no skill from another repository, so the gate runs in full on a project with none installed.
 
@@ -186,28 +190,24 @@ Tools you have installed add depth: `differential-review`, a `semgrep` scan with
 
 Every confirmed high and critical finding is fixed, and the gate runs again on the fixed code: the last run decides. For each lower finding you decide: fix now, defer, or accept. A deferred or accepted finding goes to the local store, never into the spec, a commit, a pull request or a public issue. When the gate passes, the state file records only the date, the scope and the result. Details are in [Security](/docs/concepts/security).
 
-### 3.8 Review for excess
-
-`ponytail-review` runs on the diff, and AQUA removes code, options and abstractions the spec does not require. UI work also gets the design review and accessibility pass.
-
 ### 3.9 Tests
 
-Through the `test-runner` agent where it exists:
+Everything that edits code is done by now, so each suite runs once. AQUA picks the checks from the changed files and the [test weight](/docs/concepts/testing#test-weight), through the `test-runner` agent where it exists. The feature's own e2e tests always run. The full e2e suite runs now for T3, otherwise after every third large feature, and AQUA says when it waits, for example "full e2e deferred, 2 of 3".
 
-1. Lint, typecheck, the contract check if the project has one, the full unit suite and the smoke tests. Every time.
-2. The feature's own new e2e specs.
-3. The large-feature counter goes up by 1. The full e2e suite runs if the counter has reached 3 or no further large feature is queued, and the counter resets. Otherwise AQUA defers it and says so, for example "full e2e deferred, 2 of 3".
+If code changed after the security gate passed, AQUA names those files and reviews them before it goes on.
 
 <Callout type="warn">
 Nothing is closed on a red run. AQUA fixes the cause and does not delete, skip or weaken a test to get green.
 </Callout>
 
-### 3.10 Close
+## 4. Close
+
+Both sizes close the same way. Steps 2 and 6 matter mostly for a large feature.
 
 1. In a project with [structure rules](/docs/concepts/structure), AQUA runs the structure check and the stack's boundary check. In `block` mode a new violation stops the close. In `warn` mode each one is listed in the summary. A violation is never fixed by loosening the manifest, its baseline or a tool's config.
 2. AQUA checks the result against the spec's acceptance criteria and tells you which are met. If code and spec drifted apart, it runs `speckit-converge`. On a large feature it also checks the Spec Kit trace with `aqua-state.py trace`: the spec, plan and task files exist, requirements and tasks carry Spec Kit's numbers (a plan or task list written by hand instead of with the skills has none), and no task is left open. A gap never blocks the close. AQUA names it in the summary and records it in the history entry as `traceGaps`.
-3. It makes the final commit and closes [the feature's branch](#the-features-branch). With a pull request, the feature is in review until the pull request is merged.
-4. It updates the state file: the item leaves the queue, and a history entry records the spec path, branch, pull request link, tracker key, test results and which steps ran.
+3. It updates the state file with one command: the item leaves the queue, and a history entry records the weight, spec path, branch, tracker key, test results and which steps ran.
+4. It makes the final commit, with the state file in it, and closes [the feature's branch](#the-features-branch). With a pull request, the feature is in review until the pull request is merged and the checks left to it are green.
 5. Tracker issues move to done or review, with a summary comment.
 6. If the feature introduced a convention, a command or a new part of the architecture, AQUA updates the project's instructions through [Finalize](/docs/stages/finalize).
 7. You get a summary: what was built, test results, security findings and their status, what was deferred, what is next in the queue, and any step of the loop that is missing or was skipped.

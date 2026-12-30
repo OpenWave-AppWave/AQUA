@@ -1,6 +1,6 @@
 ---
 name: test-runner
-description: Runs the {{PROJECT_NAME}} test suites and diagnoses failures. Use at the end of every feature (unit and smoke) and for full e2e runs. Does not change application code.
+description: Runs the {{PROJECT_NAME}} tests a change needs and diagnoses failures. Use before a change closes, and for full e2e runs. Does not change application code.
 tools: Read, Glob, Grep, Bash
 model: {{MODEL_FAST}}
 ---
@@ -14,7 +14,9 @@ You run tests for {{PROJECT_NAME}}.
   `.aqua/state.json`, if set, with the tags or screens you are given in
   place of `{tags}` or `{screens}`
 
-Run what you are asked to run. For each failure, find the cause: read the
+Run what you are asked to run. Given a `checks.py run` command, run exactly
+that: it picks the suites, blanks the environment and skips what is already
+green. For each failure, find the cause: read the
 test, the code under test and the output, and say whether the code or the
 test is wrong. Re-run a failing test once to rule out flakiness and report it
 as flaky if the result changes. For a check that `checks` in

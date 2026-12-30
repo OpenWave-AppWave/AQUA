@@ -361,14 +361,14 @@ const en: HomeContent = {
         small: 'UI changes only: checked in the browser against DESIGN.md',
         large: 'Ponytail review: cuts excess; UI also gets a design and accessibility review',
       },
-      { name: 'Test', small: 'Lint, typecheck, unit and smoke tests', large: 'The same, plus the feature’s own e2e specs' },
+      { name: 'Test', small: 'Only what the changed files need. Nothing for text', large: 'Every suite once, plus the feature’s own e2e tests' },
       {
         name: 'Commit',
         small: 'A commit that says what changed and why',
         large: 'Acceptance criteria checked, final commit, tracker issues moved on',
       },
     ],
-    cadence: 'The full e2e suite is slow, so AQUA batches it: after every third large feature, or when no other one is waiting. Changes to auth, payments, personal data, migrations or widely shared components run it right away.',
+    cadence: 'AQUA picks the tests from the files you changed and runs each one once, so a small fix stays quick as the project grows. The full e2e suite runs after every third large feature. Changes to sign-in, payments, personal data, stored data or widely shared components run it right away.',
     link: 'How the feature loop works',
   },
   adapt: {
@@ -771,14 +771,14 @@ const pl: HomeContent = {
         small: 'Tylko zmiany w interfejsie: sprawdzenie w przeglądarce według DESIGN.md',
         large: 'Przegląd Ponytail: wycina nadmiar, a interfejs przechodzi też przegląd designu i dostępności',
       },
-      { name: 'Testy', small: 'Lint, typecheck, testy jednostkowe i smoke', large: 'To samo plus własne testy e2e funkcji' },
+      { name: 'Testy', small: 'Tylko te, których wymagają zmienione pliki. Przy tekście żadne', large: 'Każdy zestaw raz, do tego własne testy e2e funkcji' },
       {
         name: 'Commit',
         small: 'Commit z opisem, co się zmieniło i dlaczego',
         large: 'Sprawdzone kryteria akceptacji, końcowy commit, zadania w trackerze przesunięte dalej',
       },
     ],
-    cadence: 'Pełny zestaw testów e2e trwa długo, więc AQUA uruchamia go zbiorczo: po każdej trzeciej dużej funkcji albo gdy w kolejce nie czeka już żadna. Zmiany w logowaniu, płatnościach, danych osobowych, migracjach i szeroko używanych komponentach uruchamiają go od razu.',
+    cadence: 'AQUA dobiera testy do zmienionych plików i puszcza każdy raz, więc mała poprawka zostaje szybka także w dużym projekcie. Pełny zestaw e2e rusza po co trzeciej dużej funkcji. Zmiany w logowaniu, płatnościach, danych osobowych, zapisanych danych i szeroko używanych komponentach uruchamiają go od razu.',
     link: 'Jak działa pętla funkcji',
   },
   adapt: {

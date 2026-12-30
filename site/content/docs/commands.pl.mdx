@@ -58,7 +58,7 @@ Kilka zgłoszeń naraz ustawisz w kolejce słowem `queue`, oddzielając je śred
 /aqua queue reset hasła; eksport do CSV; tryb ciemny
 ```
 
-Kolejka ma znaczenie dla testów. Pełny zestaw e2e idzie po co trzeciej dużej funkcji, a także wtedy, gdy w kolejce nie czeka już żadna duża funkcja. Zobacz [testy](/pl/docs/concepts/testing).
+Kolejka ma znaczenie dla testów. Pełny zestaw e2e czeka na trzy duże funkcje, chyba że któraś zmienia coś wrażliwego. Zobacz [testy](/pl/docs/concepts/testing).
 
 Do kolejki wrócisz przez `/aqua` albo `/aqua next`. Pozycja, która kontynuuje istniejącą specyfikację Spec Kit, nie zakłada nowej, tylko bierze jej niezakończone zadania. Gdy zmiany trafiają przez pull requesty, pozycje, które mają już gałąź, są pomijane, bo czekają na review.
 

@@ -76,7 +76,9 @@ The shape of the core method follows
   service it uses. Strix is one: it runs on an LLM provider. The question
   names the provider and what leaves the machine. Without the yes, do the
   same check by hand at lower depth and say so.
-- For a small change, run the gate only when the change touches untrusted
+- A change to nothing but text, images, plain stylesheets or translations (T0)
+  gets no security review; the commit guard still looks for secrets.
+- For any other small change, run the gate only when the change touches untrusted
   input, authentication, authorization, secrets, file or network access, or
   dependencies. Otherwise `/security-review` on the diff is enough, or, where
   it cannot run, phases 1 to 3 of the method by hand with no run recorded.

@@ -21,6 +21,7 @@ Its `--help` lists the commands.
 - **Gate**: the full method, after a large feature, and for a small change
   that touches untrusted input, authentication, authorization, secrets, file
   or network access, or dependencies.
+- **None**: only text, images, plain stylesheets or translations changed (T0).
 - **Light**: any other small change. `/security-review` on the diff is
   enough, or, when it cannot run (`security-stack.md` says when), phases 1 to
   3 by hand on the diff with no run recorded.

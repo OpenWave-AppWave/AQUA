@@ -24,7 +24,7 @@ Zmiana jest **duża**, jeśli spełnia choć jeden warunek:
 
 Wszystko inne to **mała zmiana**: poprawka błędu, zmiana tekstu albo stylu, zmiana konfiguracji, ograniczony refaktor, drobny dodatek w istniejącym wzorcu. Jeśli po jednym pytaniu rozmiar dalej jest niejasny, AQUA traktuje zmianę jako dużą.
 
-Mała zmiana idzie krótką ścieżką: Ponytail, kontrola bezpieczeństwa diffa, lint, typecheck, testy unit i smoke oraz commit. Bez Spec Kit, bez researchu i bez minimalnej liczby pytań.
+Mała zmiana idzie krótką ścieżką: Ponytail, kontrola bezpieczeństwa diffa, pasujące do niej testy i commit. Bez Spec Kit, bez researchu i bez minimalnej liczby pytań.
 
 ## Jak przebiega duża funkcja
 
@@ -34,7 +34,7 @@ flowchart TD
 
     size -- mała --> sPony["Ponytail<br/>najmniejsza zmiana"]
     sPony --> sSec["Kontrola bezpieczeństwa<br/>/security-review albo pełna<br/>bramka, gdy zmiana jest ryzykowna"]
-    sSec --> sTests["Testy<br/>lint, typecheck, unit, smoke"]
+    sSec --> sTests["Testy<br/>te, których wymagają<br/>zmienione pliki"]
     sTests --> sCommit["Commit"]
     sCommit --> more
 
@@ -42,10 +42,10 @@ flowchart TD
     research --> questions["Pytania<br/>co najmniej 3"]
     questions --> spec["Spec Kit<br/>specify, clarify, checklist,<br/>plan, tasks, analyze"]
     spec --> impl["Implementacja<br/>z Ponytailem, testy razem z kodem"]
-    impl --> gate["Bramka bezpieczeństwa<br/>przegląd, niezależne sprawdzenie,<br/>werdykt ze skryptu, opcjonalne<br/>skanery, audyt zależności"]
-    gate --> review["Przegląd pod kątem nadmiaru<br/>ponytail-review, design<br/>i dostępność"]
-    review --> tests["Testy<br/>lint, typecheck, unit, smoke,<br/>własne testy e2e funkcji"]
-    tests --> e2e{"Trzecia duża funkcja albo<br/>brak dużej funkcji w kolejce?"}
+    impl --> review["Przegląd pod kątem nadmiaru<br/>ponytail-review, design<br/>i dostępność"]
+    review --> gate["Bramka bezpieczeństwa<br/>przegląd, niezależne sprawdzenie,<br/>werdykt ze skryptu, opcjonalne<br/>skanery, audyt zależności"]
+    gate --> tests["Testy<br/>każdy zestaw raz, do tego<br/>własne testy e2e funkcji"]
+    tests --> e2e{"T3 albo trzecia<br/>duża funkcja?"}
     e2e -- tak --> full["Pełne testy e2e"]
     e2e -- "nie, odłożone" --> close
     full --> close["Zamknięcie<br/>kryteria akceptacji, commit,<br/>plik stanu"]
@@ -67,8 +67,8 @@ Każdy krok ma swoje zadanie:
 3. **Specyfikacja.** Spec Kit pisze ją na podstawie twoich odpowiedzi. Dochodzą do niej wymagania bezpieczeństwa, a scenariusze nadużyć mają postać wymagań. Otwarte pytania wracają do ciebie.
 4. **Plan i zadania.** Plan to najmniejszy projekt, który spełnia wszystkie wymagania. Każde zachowanie widoczne dla użytkownika dostaje zadanie testowe. `speckit-analyze` sprawdza specyfikację, plan i zadania względem siebie, zanim powstanie kod, a ty najpierw widzisz plan i listę zadań.
 5. **Implementacja.** `speckit-implement` rusza z włączonym Ponytailem i przekazuje zadania [agentom projektu](/pl/docs/stages/agents), jeśli istnieją. Kod i testy powstają razem.
-6. **Bramka bezpieczeństwa.** Własny przegląd AQUA, niezależne sprawdzenie każdego znaleziska i werdykt ze skryptu, a do tego opcjonalne skanery, które masz zainstalowane, i audyt zależności, jeśli doszły paczki. Potwierdzone znaleziska wysokie i krytyczne trzeba naprawić przed zamknięciem. Więcej na stronie [Bezpieczeństwo](/pl/docs/concepts/security).
-7. **Przegląd pod kątem nadmiaru.** Na diffie rusza `ponytail-review`, a AQUA usuwa kod, opcje i abstrakcje, których specyfikacja nie wymaga. Praca nad UI dostaje też przegląd designu i dostępności.
+6. **Przegląd pod kątem nadmiaru.** Na diffie rusza `ponytail-review`, a AQUA usuwa kod, opcje i abstrakcje, których specyfikacja nie wymaga. Praca nad UI dostaje też przegląd designu i dostępności.
+7. **Bramka bezpieczeństwa.** Własny przegląd AQUA, niezależne sprawdzenie każdego znaleziska i werdykt ze skryptu, a do tego opcjonalne skanery, które masz zainstalowane, i audyt zależności, jeśli doszły paczki. Potwierdzone znaleziska wysokie i krytyczne trzeba naprawić przed zamknięciem. Więcej na stronie [Bezpieczeństwo](/pl/docs/concepts/security).
 8. **Testy i zamknięcie.** AQUA porównuje wynik z kryteriami akceptacji, robi commit i podsumowuje, co powstało i co odłożono.
 
 Pętla jest wymuszana, nie tylko opisana. Na gałęzi dużej funkcji wtyczka blokuje zmiany w plikach projektu i commity z nimi, dopóki plan nie został pokazany, a przy włączonym trackerze zadania nie trafiły do niego. Pozycja w kolejce zapisuje każdy krok, a podsumowanie na koniec wymienia kroki, których brakuje albo które pominięto.
@@ -77,9 +77,9 @@ Przy projekcie z Figmy [rozszerzenie Figma](/pl/docs/stages/figma) buduje wedłu
 
 ## Kiedy idą testy
 
-Każda funkcja, mała czy duża, kończy się lintem, typecheckiem, pełnym zestawem testów unit i testami smoke. Duża funkcja uruchamia też testy e2e, które sama dodała.
+AQUA dobiera kontrole do plików, których dotknęła zmiana. Zmiana tekstu nie uruchamia niczego. Mała zmiana uruchamia lint, typecheck, testy unit i smoke oraz testy z nią powiązane. Duża funkcja uruchamia wszystkie zestawy oprócz pełnego e2e, a zmiana w logowaniu, płatnościach, danych osobowych albo zapisanych danych także ten ostatni. Każda kontrola idzie raz na zmianę.
 
-Pełne e2e trwają długo, więc AQUA puszcza je partiami. Po każdej dużej funkcji zwiększa licznik o 1. Pełny zestaw rusza, gdy licznik dojdzie do 3 albo gdy w kolejce nie czeka już żadna duża funkcja. Dzięki temu żadna funkcja nie zostaje bez sprawdzenia. W innym przypadku AQUA mówi o tym wprost, na przykład „full e2e deferred, 2 of 3”. Małe zmiany nie ruszają licznika.
+Pełne e2e trwają długo, więc przy pozostałych dużych funkcjach AQUA puszcza je po co trzeciej. Gdy czekają, mówi o tym wprost, na przykład „full e2e deferred, 2 of 3”. Do tego czasu każda funkcja uruchamia własne testy e2e i te krytyczne.
 
 Pełny przebieg możesz wymusić w każdej chwili, a przed wydaniem albo wdrożeniem na produkcję odbywa się zawsze. Więcej na stronie [Testowanie](/pl/docs/concepts/testing).
 

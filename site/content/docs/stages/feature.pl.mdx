@@ -42,7 +42,7 @@ Po [ocenie rozmiaru](#1-ocena-rozmiaru), a przed pierwszą edycją, praca dostaj
 
 Id to krótki slug tytułu pozycji, małymi literami i z myślnikami, na przykład `password-reset`. Jeśli konwencje projektu przewidują inny wzorzec nazw gałęzi, AQUA się go trzyma, a nazwę kończy tym id.
 
-AQUA zapisuje w pozycji kolejki gałąź i jej `base`, czyli commit, od którego zaczyna się praca. Każdy diff i każdy przegląd funkcji, łącznie z [bramką bezpieczeństwa](#37-bramka-bezpieczeństwa), liczy się od `base`, więc wcześniejsze commity bez pusha nie są traktowane jako część funkcji.
+AQUA zapisuje w pozycji kolejki gałąź i jej `base`, czyli commit, od którego zaczyna się praca. Każdy diff i każdy przegląd funkcji, łącznie z [bramką bezpieczeństwa](#38-bramka-bezpieczeństwa), liczy się od `base`, więc wcześniejsze commity bez pusha nie są traktowane jako część funkcji.
 
 ## 1. Ocena rozmiaru
 
@@ -78,7 +78,7 @@ Mała zmiana nie przechodzi przez Spec Kit ani research i nie ma minimalnej licz
 </Step>
 <Step>
 
-**Bezpieczeństwo.** Gdy zmiana dotyczy danych z zewnątrz, uwierzytelniania, sekretów, dostępu do plików lub sieci albo zależności, rusza pełna [bramka bezpieczeństwa](#37-bramka-bezpieczeństwa). W pozostałych przypadkach na diffie funkcji idzie `/security-review`.
+**Bezpieczeństwo.** Gdy zmiana dotyczy danych z zewnątrz, uwierzytelniania, sekretów, dostępu do plików lub sieci albo zależności, rusza pełna [bramka bezpieczeństwa](#38-bramka-bezpieczeństwa). Zmiana samego tekstu, obrazów albo zwykłych stylów nie wymaga przeglądu. W pozostałych przypadkach na diffie funkcji idzie `/security-review`.
 
 </Step>
 <Step>
@@ -88,12 +88,12 @@ Mała zmiana nie przechodzi przez Spec Kit ani research i nie ma minimalnej licz
 </Step>
 <Step>
 
-**Testy.** Idą lint, typecheck, testy unit i smoke. Wszystkie muszą przejść tak, jak opisują [zasady testowania](/pl/docs/concepts/testing).
+**Testy.** AQUA dobiera kontrole do zmienionych plików i puszcza każdą raz: przy tekście żadnej, przy kodzie lint, typecheck, testy unit i smoke oraz testy powiązane ze zmianą. Wszystkie muszą przejść tak, jak opisują [zasady testowania](/pl/docs/concepts/testing).
 
 </Step>
 <Step>
 
-**Commit.** Opis commita mówi, co się zmieniło i dlaczego. AQUA zamyka [gałąź funkcji](#gałąź-funkcji) i dopisuje linię do `features.history`. Jeśli tracker jest włączony, a zmiana wzięła się ze zgłoszenia, AQUA je aktualizuje. Dla małych zmian nie zakłada nowych zgłoszeń.
+**Zamknięcie.** AQUA [zamyka zmianę](#4-zamknięcie): przenosi ją z kolejki do `features.history` i robi jeden wspólny commit. Jego opis mówi, co się zmieniło i dlaczego. Jeśli tracker jest włączony, a zmiana wzięła się ze zgłoszenia, AQUA je aktualizuje. Dla małych zmian nie zakłada nowych zgłoszeń.
 
 </Step>
 </Steps>
@@ -173,7 +173,11 @@ W przejętym projekcie AQUA najpierw uruchamia [kontrole wstępne](#kontrole-wst
 
 Testy powstają razem z kodem, nie po nim. Paczka trafia do projektu dopiero przy zadaniu, które jej potrzebuje, i wtedy rusza audyt zależności. AQUA commituje logicznymi krokami na gałęzi funkcji i przesuwa zgłoszenia w trackerze, gdy zadania się kończą.
 
-### 3.7 Bramka bezpieczeństwa
+### 3.7 Przegląd pod kątem nadmiaru
+
+Na diffie rusza `ponytail-review`. AQUA usuwa kod, opcje i abstrakcje, których specyfikacja nie wymaga. Praca nad UI dostaje też przegląd designu i dostępności.
+
+### 3.8 Bramka bezpieczeństwa
 
 Na pełnym diffie funkcji, liczonym od `base`, rusza własna metoda bezpieczeństwa AQUA. Nie potrzebuje skilla z żadnego innego repozytorium, więc bramka działa w całości także w projekcie, w którym żadnego nie ma.
 
@@ -186,28 +190,24 @@ Zainstalowane narzędzia dodają głębi: `differential-review`, skan `semgrep` 
 
 Każde potwierdzone znalezisko wysokie i krytyczne zostaje naprawione, a bramka rusza ponownie na poprawionym kodzie. Liczy się ostatni przebieg. O każdym niższym znalezisku decydujesz ty: naprawić teraz, odłożyć albo zaakceptować. Odłożone albo zaakceptowane trafia do lokalnego magazynu, nigdy do specyfikacji, commita, pull requesta ani publicznego zgłoszenia. Gdy bramka przejdzie, plik stanu zapisuje tylko datę, zakres i wynik. Więcej na stronie [Bezpieczeństwo](/pl/docs/concepts/security).
 
-### 3.8 Przegląd pod kątem nadmiaru
-
-Na diffie rusza `ponytail-review`. AQUA usuwa kod, opcje i abstrakcje, których specyfikacja nie wymaga. Praca nad UI dostaje też przegląd designu i dostępności.
-
 ### 3.9 Testy
 
-Przez agenta `test-runner`, jeśli istnieje:
+Wszystko, co zmienia kod, jest już za nami, więc każdy zestaw idzie raz. AQUA dobiera kontrole do zmienionych plików i [wagi testów](/pl/docs/concepts/testing#waga-testów), przez agenta `test-runner`, jeśli istnieje. Własne testy e2e funkcji idą zawsze. Pełny zestaw e2e rusza od razu przy T3, a poza tym po co trzeciej dużej funkcji. Gdy czeka, AQUA o tym mówi, na przykład „full e2e deferred, 2 of 3”.
 
-1. Lint, typecheck, kontrola kontraktu, jeśli projekt ją ma, pełny zestaw testów unit i testy smoke. Za każdym razem.
-2. Nowe testy e2e tej funkcji.
-3. Licznik dużych funkcji rośnie o 1. Pełny zestaw e2e rusza, gdy licznik doszedł do 3 albo w kolejce nie czeka już żadna duża funkcja. Wtedy licznik się zeruje. W przeciwnym razie AQUA odkłada pełny przebieg i mówi o tym, na przykład „full e2e deferred, 2 of 3”.
+Jeśli kod zmienił się po przejściu bramki bezpieczeństwa, AQUA wymienia te pliki i sprawdza je, zanim pójdzie dalej.
 
 <Callout type="warn">
 Przy czerwonym przebiegu nic nie zostaje zamknięte. AQUA usuwa przyczynę i nie kasuje, nie pomija ani nie osłabia testów, żeby dostać zielony wynik.
 </Callout>
 
-### 3.10 Zamknięcie
+## 4. Zamknięcie
+
+Oba rozmiary zamykają się tak samo. Kroki 2 i 6 dotyczą głównie dużej funkcji.
 
 1. W projekcie z [regułami struktury](/pl/docs/concepts/structure) AQUA uruchamia sprawdzenie struktury i sprawdzenie granic dla technologii projektu. W trybie `block` nowe naruszenie zatrzymuje zamknięcie. W trybie `warn` każde jest wymienione w podsumowaniu. Naruszenia nigdy nie naprawia się, luzując manifest, jego stan wyjściowy ani konfigurację narzędzia.
 2. AQUA porównuje wynik z kryteriami akceptacji ze specyfikacji i mówi, które są spełnione. Jeśli kod i specyfikacja się rozjechały, uruchamia `speckit-converge`. Przy dużej funkcji sprawdza też ślad Spec Kit poleceniem `aqua-state.py trace`: istnieją pliki specyfikacji, planu i zadań, wymagania i zadania mają numery ze Spec Kit (plan albo lista zadań napisane ręcznie, bez umiejętności Spec Kit, ich nie mają), a żadne zadanie nie zostaje otwarte. Luka nigdy nie blokuje zamknięcia. AQUA wymienia ją w podsumowaniu i zapisuje we wpisie historii jako `traceGaps`.
-3. Robi ostatni commit i zamyka [gałąź funkcji](#gałąź-funkcji). Z pull requestem funkcja czeka na review, dopóki nie zostanie on scalony.
-4. Aktualizuje plik stanu: pozycja znika z kolejki, a wpis w historii zapisuje ścieżkę specyfikacji, gałąź, link do pull requesta, klucz w trackerze, wyniki testów i to, które kroki się odbyły.
+3. Aktualizuje plik stanu jednym poleceniem: pozycja znika z kolejki, a wpis w historii zapisuje wagę, ścieżkę specyfikacji, gałąź, klucz w trackerze, wyniki testów i to, które kroki się odbyły.
+4. Robi ostatni commit, razem z plikiem stanu, i zamyka [gałąź funkcji](#gałąź-funkcji). Z pull requestem funkcja czeka na review, dopóki nie zostanie on scalony, a zostawione mu kontrole nie będą zielone.
 5. Zgłoszenia w trackerze przechodzą do „done” albo „review” z komentarzem podsumowującym.
 6. Jeśli funkcja wprowadziła konwencję, polecenie albo nowy element architektury, AQUA aktualizuje instrukcje projektu przez [etap Finalize](/pl/docs/stages/finalize).
 7. Dostajesz podsumowanie: co powstało, wyniki testów, znaleziska bezpieczeństwa i ich status, co odłożono, co jest następne w kolejce i który krok pętli brakuje albo został pominięty.
