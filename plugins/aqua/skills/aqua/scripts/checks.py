@@ -674,7 +674,7 @@ def related_command(root, text):
     if re.search(r"[;&|<>`$]", text):
         return None
     tool = "pnpm exec " if os.path.exists(os.path.join(root, "pnpm-lock.yaml")) else \
-        "yarn " if os.path.exists(os.path.join(root, "yarn.lock")) else "npx --no-install "
+        "yarn " if os.path.exists(os.path.join(root, "yarn.lock")) else "npm exec --no -- "
     m = re.fullmatch(r"((?:\w+=\S*\s+)*)vitest(?:\s+run)?((?:\s+--?\S+(?:\s+[^-\s]\S*)?)*)", text.strip())
     if m:
         return "{}{}vitest related --run --passWithNoTests{} {{files}}".format(m.group(1), tool, m.group(2))
