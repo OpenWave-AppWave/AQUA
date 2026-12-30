@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
+import { track } from '@/lib/analytics';
 import { cn } from '@/lib/cn';
 
 export interface InstallStep {
@@ -34,6 +35,7 @@ export function InstallSteps({
     let state: 'done' | 'failed' = 'done';
     try {
       await navigator.clipboard.writeText(steps[i].commands.join('\n'));
+      track('command_copied', { step: i + 1, from: location.pathname });
     } catch {
       // The clipboard can be blocked; the commands stay selectable as text.
       state = 'failed';

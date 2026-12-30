@@ -1,0 +1,30 @@
+---
+title: Prywatność
+seoTitle: "Prywatność: co zbiera wtyczka, a co ta strona"
+description: Wtyczka AQUA niczego nie zbiera. Ta strona liczy odwiedziny bez cookies i dokładnie opisuje, co wysyła.
+icon: EyeOff
+---
+
+## Wtyczka
+
+Wtyczka niczego nie zbiera. Nie ma telemetrii, analityki ani własnego serwera. Każde miejsce w sieci, z którym może się połączyć, wymienia sekcja „Data and network” w [README wtyczki](https://github.com/OpenWave-AppWave/AQUA/blob/main/plugins/aqua/README.md#data-and-network).
+
+Jeśli instalujesz AQUA z katalogu Claude, Anthropic pokazuje nam sumy, na przykład liczbę instalacji i aktywnych kont. Nie widzimy, czyje to konta.
+
+## Ta strona
+
+Liczymy odwiedziny `aqua.appwave.dev`, żeby wiedzieć, które strony pomagają i skąd ludzie trafiają do AQUA. Dane idą do [PostHog](https://posthog.com) i są przechowywane w Unii Europejskiej.
+
+| Wysyłamy | Nie używamy |
+|----------|-------------|
+| Adres strony i adres, z którego przychodzisz | Cookies ani niczego, co zostaje w przeglądarce |
+| Parametry kampanii w adresie, na przykład `utm_source` | Nagrań sesji, map kliknięć ani zapisu klawiszy |
+| Przeglądarkę, system, rozmiar ekranu, język i strefa czasowa | Imienia, adresu e-mail ani konta |
+| Kraj i miasto ustalone z adresu IP, który potem znika | Samego adresu IP |
+| To, że ktoś skopiował komendę albo otworzył link na zewnątrz | Tego, co wpisujesz w wyszukiwarkę, ani identyfikatorów kliknięć reklam, na przykład `fbclid` |
+
+Żeby odróżnić dwie wizyty, PostHog liczy skrót, który zmienia się codziennie. Wizyty z różnych dni nie da się więc ze sobą połączyć.
+
+Nic nie wysyłamy, gdy przeglądarka prosi o nieśledzenie (Do Not Track albo Global Privacy Control). Bloker treści też to zatrzyma, a strona działa bez tego tak samo.
+
+Pytania: [office@appwave.dev](mailto:office@appwave.dev).
