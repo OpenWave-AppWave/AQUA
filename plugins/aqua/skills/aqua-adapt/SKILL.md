@@ -262,11 +262,11 @@ Read only, in the user's folder as it is. Nothing runs except `git`,
 - Stay bounded: manifests, configs, CI and entry points, plus a sample of the
   source. Not every file.
 
-Show one summary, **What AQUA found**:
+Open with the intro (`protocol.md`, "Where the user is"). Then **What AQUA found**: one line on what the project is, one on its
+parts and stack, and one per red flag, all of them. Offer the full list in one line, and print it only when asked:
 
-1. What the project is: name, purpose, users, type, filled in from the README
-   and the code. The user corrects it. This replaces `aqua-discover`. What
-   the code does not say stays empty and is asked in section 4.
+1. What the project is: name, purpose, users, type, from the README and the code. The user corrects it. This replaces
+   `aqua-discover`. What the code does not say stays empty and is asked in section 4.
 2. Parts and the stack with versions.
 3. Commands, each with its source.
 4. Deploy as found.

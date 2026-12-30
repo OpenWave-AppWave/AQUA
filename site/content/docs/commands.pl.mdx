@@ -11,14 +11,14 @@ AQUA obsługujesz jedną komendą slash, `/aqua`, z opcjonalnym argumentem. AQUA
 
 | Komenda | Co się dzieje |
 |---------|---------------|
-| `/aqua` | Uruchamia to, co jest następne. Bez stanu, w pustym folderze: startuje [Discover](/pl/docs/stages/discover). Bez stanu, z kodem w folderze: startuje [Adapt](/pl/docs/stages/adapt). Ze stanem: uruchamia pierwszy z etapów od Discover do Agents, który wciąż czeka, a jeśli takiego nie ma, [pętlę funkcji](/pl/docs/concepts/feature-loop), która przerabia kolejkę. |
+| `/aqua` | Uruchamia to, co jest następne. Bez stanu, w pustym folderze: [etap Discover](/pl/docs/stages/discover). Bez stanu, w folderze z kodem: [etap Adapt](/pl/docs/stages/adapt). Ze stanem: pierwszy czekający etap, zmiana w toku albo pierwsza pozycja z kolejki. |
 | `/aqua next` | To samo co `/aqua` bez argumentu. |
 | `/aqua <twój pomysł>` | W pustym folderze: startuje Discover z twoim pomysłem. |
-| `/aqua <zmiana>` | W skonfigurowanym projekcie: przekazuje zgłoszenie do pętli funkcji. Jeśli któryś z etapów od Discover do Agents wciąż czeka, AQUA stawia zgłoszenie na początku kolejki, mówi, który etap idzie najpierw, i go uruchamia. |
+| `/aqua <zmiana>` | W skonfigurowanym projekcie przekazuje zgłoszenie do pętli funkcji. Jeśli czeka jeszcze [wymagany etap](/pl/docs/stages#co-jest-wymagane-a-co-nie), AQUA wstawia zgłoszenie na początek kolejki, mówi, który etap idzie pierwszy, i go uruchamia. |
 | `/aqua queue <a>; <b>; <c>` | Ocenia rozmiar każdego zgłoszenia, zapisuje je po kolei w kolejce funkcji, pokazuje kolejkę i przerabia ją od góry. |
 | `/aqua status` | Pokazuje postęp projektu i niczego nie zmienia. |
 | `/aqua <etap>` | Uruchamia ten etap jeszcze raz, nawet jeśli był już zrobiony. Ponowne uruchomienie zmienia jego decyzje i nie kasuje późniejszych etapów. |
-| `/aqua finalize` | Zapisuje CLAUDE.md, AGENTS.md, README i rejestr decyzji. W przejętym projekcie aktualizuje tylko `.aqua/AQUA.md`, chyba że poprosisz o więcej. Samo `/aqua` bez argumentu nigdy nie wybiera tego etapu. Rusza on wtedy, gdy wywołasz go po nazwie albo gdy wymaga tego funkcja. |
+| `/aqua finalize` | Zapisuje CLAUDE.md, AGENTS.md, README i rejestr decyzji. W przejętym projekcie aktualizuje tylko `.aqua/AQUA.md`, chyba że poprosisz o więcej. AQUA poleca go po trzech funkcjach i nigdy nie zaczyna go sama. |
 | `/aqua adapt` | W przejętym projekcie: ponownie ustala polecenia projektu i uruchamia jego kontrole na nowej gałęzi do przeglądu. |
 | `/aqua figma` albo `/aqua <link do Figmy>` | Uruchamia [rozszerzenie Figma](/pl/docs/stages/figma) z tym plikiem, w dowolnym momencie. |
 | `/aqua map <notatki>` | Rysuje procesy na [mapie produktu](/pl/docs/concepts/map). `from code` rysuje je z istniejącego projektu, a `check` porównuje mapę z kodem. |
@@ -38,7 +38,7 @@ Nazwy etapów to `adapt`, `discover`, `deploy`, `init`, `toolkit`, `agents` i `f
 - przy projekcie z Figmy jego wersję i datę oraz różnice między projektem a produktem według statusu,
 - w przejętym projekcie także czynności, które możesz wykonać tylko ty, i każdą kontrolę, która nie przechodzi.
 
-Na końcu podaje, co uruchomiłoby `/aqua`. Nigdy nie jest to `finalize`, który rusza tylko wtedy, gdy wywołasz go po nazwie albo gdy wymaga tego funkcja.
+Na końcu pokazuje [kartę](/pl/docs/stages#zawsze-wiesz-co-dalej): gdzie jesteś, co dalej i czy trzeba to zrobić.
 
 W folderze z kodem, ale bez AQUA, `status` mówi, że AQUA nie jest tu skonfigurowana, a `/aqua` przejmie projekt. Jeśli przejęcie jest skończone i czeka na gałęzi `aqua/adapt`, `status` pokazuje jego stan i proponuje scalenie, wskazuje pull request albo proponuje odrzucenie zmian.
 

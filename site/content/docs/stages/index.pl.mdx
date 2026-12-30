@@ -7,6 +7,20 @@ icon: ListOrdered
 
 AQUA dzieli pracę nad projektem na etapy. Każdy etap to osobny skill, a wszystkie korzystają z jednego pliku w twoim projekcie: `.aqua/state.json`. Skilli etapów nie wywołujesz sam. Uruchamiasz `/aqua`, a ta komenda uruchamia właściwy.
 
+## Co jest wymagane, a co nie
+
+Tą ścieżką przejdziesz bez wybierania czegokolwiek: `/aqua` zawsze uruchamia następny wymagany krok. Reszta czeka, aż jej zechcesz.
+
+| Część | Czy trzeba | Co, jeśli ją pominiesz |
+|---|---|---|
+| Discover, Deploy, Init albo [Adapt](/pl/docs/stages/adapt) przy istniejącym kodzie | Wymagane, raz | AQUA nie może jeszcze budować funkcji. Twoje zgłoszenie czeka na początku kolejki. |
+| [Toolkit](/pl/docs/stages/toolkit), [Agents](/pl/docs/stages/agents) | Zalecane, raz | Funkcje działają bez nich. `/aqua toolkit` i `/aqua agents` uruchomisz w dowolnej chwili. |
+| [Feature](/pl/docs/stages/feature) | Rdzeń, przy każdej zmianie | |
+| [Finalize](/pl/docs/stages/finalize) | Zalecane, mniej więcej po trzech funkcjach | Instrukcje projektu zostają w tyle za tym, co powstało. |
+| [Mapa produktu](/pl/docs/concepts/map), [Figma](/pl/docs/stages/figma), [Tracker](/pl/docs/stages/tracker), [Dashboard](/pl/docs/concepts/dashboard) | Opcjonalne, kiedy chcesz | Nic. AQUA proponuje taką część, gdy pasuje, a po odmowie już do niej nie wraca. |
+
+Wejścia są trzy. Pomysł zaczyna się od etapu Discover, istniejący kod od etapu Adapt, a `/aqua map` od narysowania, jak działa produkt.
+
 ## Etapy w skrócie
 
 | Skill | Co się dzieje | Minimum pytań | Co zapisuje |
@@ -30,6 +44,29 @@ Minimalna liczba pytań to dolna granica, a nie norma do wyrobienia. Każde pyta
 
 AQUA raz ustala, czy programujesz: po tym, jak piszesz, albo jednym prostym pytaniem. Zapamiętuje to na twoim komputerze. Jeśli nie programujesz, każdy etap pyta tylko o to, na co odpowiesz z własnej pracy: cel, użytkowników, treści, pieniądze, terminy i to, kto zatwierdza. Decyzje programistyczne, takie jak framework, Docker czy paczki, AQUA podejmuje według swojej rekomendacji i każdą opisuje w jednym zdaniu. Na wszystko, co kosztuje, wymaga konta albo instaluje cudzy kod, nadal czeka na twoje „tak”. Możesz to zmienić w każdej chwili, na przykład pisząc „jednak programuję” albo „wybierz za mnie”.
 
+## Zawsze wiesz, co dalej
+
+Za każdym razem, gdy AQUA oddaje ci głos, kończy tą samą krótką kartą, w twoim języku:
+
+- **Jesteś tutaj:** Toolkit, krok 4 z 6 na ścieżce nowego projektu
+- **Dalej:** `/aqua` dobierze paczki i skille do tego projektu (zalecane)
+- **Albo:** `/aqua <zmiana>` zbuduje tę zmianę od razu, a Toolkit poczeka
+- Więcej o tym kroku: link do jego strony
+
+Kartę tworzy skrypt, który czyta plik stanu. Jest więc taka sama dla każdego i nie zależy od tego, co pamięta model. Kończy się nią też `/aqua status`. Gdy otwierasz, wznawiasz albo kompaktujesz sesję w projekcie AQUA, Claude dostaje ją jeszcze raz i praca idzie dalej od właściwego miejsca.
+
+Przy pierwszym uruchomieniu dostajesz też krótkie wprowadzenie: co się zaraz stanie, że każde pytanie ma polecaną odpowiedź i że bez twojej zgody nic nie zostanie zainstalowane, wypchnięte ani opłacone.
+
+## Zostaw ją przy pracy
+
+Możesz dać AQUA cel i odejść od komputera, na przykład komendą `/goal` w Claude Code:
+
+```text
+/goal każda pozycja w kolejce AQUA jest zamknięta albo odłożona, pracuj przez /aqua next
+```
+
+AQUA bierze wtedy polecaną odpowiedź przy każdej decyzji i zapisuje, że wybrała ją bez ciebie. Kilka rzeczy nadal czeka na człowieka: push i wdrożenie poza stałymi zgodami, wydatki, nowe konta, cudzy kod bez akceptacji, znaleziska bezpieczeństwa i projekty do zatwierdzenia. Pozycja, która tego wymaga, zostaje odłożona z podanym powodem, a AQUA bierze następną. Na koniec widzisz wszystkie podjęte decyzje i wszystko, co na ciebie czeka.
+
 ## Jak `/aqua` wybiera następny etap
 
 `/aqua` szuka `.aqua/state.json` w bieżącym folderze, a potem w każdym folderze wyżej, aż do korzenia repozytorium git.
@@ -44,14 +81,14 @@ AQUA raz ustala, czy programujesz: po tym, jak piszesz, albo jednym prostym pyta
 
 | Wpisujesz | Co rusza |
 |-----------|----------|
-| `/aqua` albo `/aqua next` | Pierwszy z etapów od Discover do Agents, który ma status `pending`. Gdy żaden nie czeka, pętla funkcji. |
+| `/aqua` albo `/aqua next` | To, co wskazuje karta: pierwszy czekający etap, zmiana w toku albo pierwsza pozycja z kolejki. Gdy nic nie zostało, AQUA pokazuje kartę, a wybierasz ty. |
 | `/aqua status` | Nic nie rusza. AQUA wypisuje każdy etap z jego statusem, kolejkę funkcji, liczbę dużych funkcji od ostatniego pełnego przebiegu e2e, stan trackera, a przy projekcie z Figmy jego wersję i różnice między nim a produktem. Na końcu mówi, co uruchomiłoby `next`. |
 | `/aqua <etap>` | Ten etap, nawet jeśli jest już zrobiony. Ponowne uruchomienie zmienia jego decyzje, ale nie kasuje późniejszych etapów. |
-| `/aqua <cokolwiek innego>` | Zgłoszenie funkcji. Jeśli któryś z etapów od Discover do Agents ma jeszcze status `pending`, zgłoszenie trafia na początek kolejki, a najpierw rusza ten etap. W przeciwnym razie zgłoszenie przejmuje pętla funkcji. |
+| `/aqua <cokolwiek innego>` | Zgłoszenie funkcji. Jeśli wymagany etap ma jeszcze status `pending`, zgłoszenie trafia na początek kolejki, a najpierw rusza ten etap. W przeciwnym razie zgłoszenie przejmuje pętla funkcji. |
 
 W przejętym projekcie `/aqua status` pokazuje też działania, które możesz wykonać tylko ty, na przykład wymianę klucza zapisanego w repozytorium, oraz każdą kontrolę, która nie przechodzi.
 
-`/aqua` i `/aqua next` nigdy nie wybierają etapu Finalize. Ten etap rusza wtedy, gdy wywołasz go po nazwie, `/aqua finalize`, albo gdy wymaga tego funkcja.
+`/aqua` i `/aqua next` nigdy same nie zaczynają etapu Finalize. Po trzech funkcjach karta go poleca, a rusza wtedy, gdy wywołasz go po nazwie, `/aqua finalize`, albo gdy wymaga tego funkcja.
 
 Po zakończeniu etapu AQUA aktualizuje plik stanu, streszcza decyzje w dwóch–trzech linijkach i od razu przechodzi do następnego etapu, chyba że ten potrzebuje odpowiedzi, których jeszcze nie dałeś. Wyjątkiem jest etap Adapt: jego podsumowanie kończy turę, a ty decydujesz, kiedy iść dalej.
 
@@ -70,7 +107,7 @@ Etapy od Discover do Agents oraz Finalize mają status w sekcji `stages` pliku s
 }
 ```
 
-`/aqua` przeskakuje etapy ze statusem `done` albo `skipped` i uruchamia pierwszy, który ma `pending`. Pętla funkcji nie rusza, dopóki którykolwiek z etapów od Discover do Agents ma jeszcze status `pending`.
+`/aqua` przeskakuje etapy ze statusem `done` albo `skipped` i uruchamia pierwszy, który ma `pending`. Pętla funkcji nie rusza, dopóki czeka Discover, Deploy, Init albo Adapt. Toolkit i Agents nigdy nie wstrzymują zgłoszenia.
 
 ## Które etapy można pominąć
 

@@ -15,7 +15,7 @@ import { cn } from '@/lib/cn';
 import { demo } from '@/lib/demo';
 import { getHomeContent } from '@/lib/home-content';
 import { i18n, isLocale, localePath } from '@/lib/i18n';
-import { appwaveUrl, installCommands, repoUrl, siteUrl } from '@/lib/shared';
+import { appwaveUrl, directoryUrl, installCommands, repoUrl, siteUrl } from '@/lib/shared';
 
 export async function generateMetadata({ params }: PageProps<'/[lang]'>): Promise<Metadata> {
   const { lang } = await params;
@@ -133,7 +133,7 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
   if (!isLocale(lang)) notFound();
   const t = getHomeContent(lang);
   const installSteps = [
-    { label: t.hero.commandsLabel, commands: installCommands },
+    ...installCommands.map((command, i) => ({ label: t.hero.commandLabels[i], commands: [command] })),
     { label: t.hero.start, commands: ['/aqua'] },
   ];
 
@@ -220,7 +220,10 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
                   {t.hero.lead}
                 </p>
                 <div className="mt-8 flex flex-wrap items-center gap-3">
-                  <Link href={localePath(lang, '/docs')} className={primaryButton}>
+                  <a href={directoryUrl} className={primaryButton}>
+                    {t.hero.add}
+                  </a>
+                  <Link href={localePath(lang, '/docs')} className={secondaryButton}>
                     {t.hero.docs}
                   </Link>
                   <a href={repoUrl} className={secondaryButton}>
@@ -228,6 +231,12 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
                     {t.hero.github}
                   </a>
                 </div>
+                <Link
+                  href={localePath(lang, '/docs/from-claude')}
+                  className="mt-3 inline-flex min-h-11 items-center text-[0.9375rem] font-medium text-aq-strong underline decoration-aq-line decoration-2 underline-offset-[6px] transition-colors hover:decoration-aq-strong"
+                >
+                  {t.hero.added}
+                </Link>
               </div>
               <InstallSteps steps={installSteps} copy={t.hero.copy} copied={t.hero.copied} copyFailed={t.hero.copyFailed} />
             </div>
@@ -567,7 +576,10 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
                   className="mt-10 text-left"
                 />
                 <div className="mt-8 flex flex-wrap justify-center gap-3">
-                  <Link href={localePath(lang, '/docs')} className={primaryButton}>
+                  <a href={directoryUrl} className={primaryButton}>
+                    {t.hero.add}
+                  </a>
+                  <Link href={localePath(lang, '/docs')} className={secondaryButton}>
                     {t.final.docs}
                   </Link>
                   <a href={repoUrl} className={secondaryButton}>

@@ -520,6 +520,21 @@ class Approvals(unittest.TestCase):
                         "http POST :4317/api/architecture/approve"):
             self.assertTrue(self.refused(command), command)
 
+    def test_a_standing_permission_needs_a_person(self):
+        def decision(command, cwd=None):
+            data = {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": cwd or self.p.dir}
+            r = subprocess.run([sys.executable, GUARD], input=json.dumps(data), capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            return json.loads(r.stdout)["hookSpecificOutput"]["permissionDecision"] if r.stdout else None
+        run = "python3 {} local ".format(STATE)
+        for line in ("set permissions.autoPush true", "set permissions '{\"autoPush\": true}'", "update permissions x true"):
+            self.assertEqual(decision(run + line), "ask", line)
+            self.assertEqual(decision("cd . && " + run + line), "ask", line)
+        for line in ("set permissions.autoPush false", "get permissions", "set technical true", "set parked.a '\"permissions\"'"):
+            self.assertIsNone(decision(run + line), line)
+        with tempfile.TemporaryDirectory() as other:
+            self.assertIsNone(decision(run + "set permissions.autoPush true", other), "only in AQUA projects")
+
     def test_technical_stays_while_a_design_waits(self):
         off = "python3 {} local set technical false".format(STATE)
         self.assertFalse(self.refused(off))

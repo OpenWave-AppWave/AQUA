@@ -151,3 +151,6 @@ landed, as its own change.
    gives way.
 3. Fix broken pointers by finding where the code moved. A pointer whose code is
    gone means the flow changed.
+
+When a run ends here and not inside a feature, end with the card
+(`../aqua/references/protocol.md`, "Where the user is").

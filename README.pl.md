@@ -93,7 +93,16 @@ w jednym zdaniu. Na wszystko, co kosztuje albo instaluje cudzy kod, nadal
 czeka na Twoje „tak”.
 
 Punktem wejścia jest `/aqua`. Czyta `.aqua/state.json` w Twoim projekcie
-i uruchamia kolejny etap.
+i uruchamia kolejny etap. Gdy oddaje Ci głos, mówi, gdzie
+jesteś, co dalej, czy to konieczne, i podaje link do strony o tym kroku.
+
+| Część | Czy trzeba |
+|---|---|
+| Discover, Deploy, Init albo Adapt przy istniejącym kodzie | Wymagane, raz |
+| Toolkit, Agents | Zalecane, raz. Funkcja nigdy na nie nie czeka. |
+| Feature | Rdzeń, przy każdej zmianie |
+| Finalize | Zalecane, mniej więcej po trzech funkcjach |
+| Mapa, Figma, Tracker, Dashboard | Opcjonalne, kiedy chcesz |
 
 `.aqua/state.json` trafia do commita i trzyma to, co dzieli zespół: decyzje
 i postęp. Hosty, dane dostępowe, otwarte znaleziska bezpieczeństwa i zgody,
@@ -199,8 +208,18 @@ transkrypcję, zdjęcie tablicy. Przycisk Terminal
 
 ## Instalacja
 
+W Claude dodasz ją z
+[katalogu wtyczek](https://claude.ai/customize/plugins/id/8059726a-be58-42f6-b524-c8455bc7d0d6%40anthropic-plugin-directory?via=directory).
+W Claude Code pojawi się w następnej sesji na tym samym koncie. Zobacz
+[AQUA dodana w Claude](https://aqua.appwave.dev/pl/docs/from-claude).
+
+Albo w Claude Code, jedna komenda po drugiej:
+
 ```
 /plugin marketplace add OpenWave-AppWave/AQUA
+```
+
+```
 /plugin install aqua@aqua
 ```
 

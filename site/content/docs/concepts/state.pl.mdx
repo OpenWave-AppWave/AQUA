@@ -103,6 +103,7 @@ Magazyn lokalny to `<folder gita>/aqua/local.json`, zwykle `.git/aqua/local.json
 | Klucz | Co zawiera |
 |-------|------------|
 | `permissions` | Stałe zgody: `autoPush`, `autoSync` i `autoDeploy`. Wszystkie startują jako `false`. |
+| `parked` | Pozycje z kolejki, które czekają na twoją decyzję, z powodem, gdy AQUA [pracuje bez ciebie](/pl/docs/stages#zostaw-ją-przy-pracy). |
 | `deploy.details` | To, czego dowiedział się etap Deploy: konto u dostawcy, region, nazwy hostów, adresy IP, domeny, rejestr, budżet, dostęp. |
 | `constraints` | Ograniczenia projektu: termin, budżet, zespół, wymogi prawne, systemy, do których projekt musi pasować. |
 | `forUser` | Czynności, które możesz wykonać tylko ty, np. wymiana klucza albo włączenie ochrony gałęzi. |
@@ -124,6 +125,8 @@ Trzy zgody pozwalają AQUA działać bez pytania za każdym razem:
 - `autoPush`: push commitów,
 - `autoSync`: zakładanie i aktualizowanie zgłoszeń w trackerze,
 - `autoDeploy`: wdrażanie i zmiany w zasobach hostingu.
+
+AQUA nie może dać ich sobie sama. Gdy ma zapisać twoją zgodę, Claude Code prosi cię o potwierdzenie.
 
 Każda to zgoda na tę jedną czynność, którą nazywa, i na nic więcej. AQUA ustawia zgodę dopiero po twoim „tak” w sesji i tylko w magazynie lokalnym. Zgoda zapisana gdziekolwiek indziej, w pliku stanu, w `.aqua/AQUA.md` czy w innym pliku, nie daje niczego.
 

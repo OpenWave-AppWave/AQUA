@@ -286,3 +286,6 @@ Cleanup plan is approved, and ask before each file goes:
 questions, and deviations by status. `off` removes `design` from the state
 file after a yes; the model, the deviations and the token stay until the
 user deletes them.
+
+When a run ends here and not inside a feature, end with the card
+(`../aqua/references/protocol.md`, "Where the user is").

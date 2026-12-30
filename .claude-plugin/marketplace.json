@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "aqua",
-      "description": "Staged project workflow for new or existing projects: adapt existing code, or discover, deploy setup, init and cold start; then toolkit, agents and a Spec Kit + Ponytail + security feature loop.",
+      "description": "Builds your app with you in Claude Code, step by step. Give it an idea or a project you already have: AQUA asks a few questions with recommended answers, sets the project up, and takes every large feature through a spec, a security review and tests. Open a folder in Claude Code and type /aqua:aqua to start.",
       "source": {
         "source": "git-subdir",
         "url": "https://github.com/OpenWave-AppWave/AQUA.git",

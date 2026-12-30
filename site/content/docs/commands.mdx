@@ -11,14 +11,14 @@ You drive AQUA through one slash command, `/aqua`, with an optional argument. AQ
 
 | Command | What happens |
 |---------|--------------|
-| `/aqua` | Runs whatever comes next. No state and an empty folder: starts [Discover](/docs/stages/discover). No state and code in the folder: starts [Adapt](/docs/stages/adapt). With state: runs the first stage from Discover to Agents that is still pending, otherwise the [feature loop](/docs/concepts/feature-loop), which works through the queue. |
+| `/aqua` | Runs whatever comes next. No state and an empty folder: starts [Discover](/docs/stages/discover). No state and code in the folder: starts [Adapt](/docs/stages/adapt). With state: the first pending stage, the change in progress, or the first item in the queue. |
 | `/aqua next` | The same as `/aqua` with no argument. |
 | `/aqua <your idea>` | In an empty folder: starts Discover with your idea. |
-| `/aqua <a change>` | In a set-up project: hands the request to the feature loop. If one of the stages from Discover to Agents is still pending, AQUA puts the request first in the queue, says which stage runs first, and runs that stage. |
+| `/aqua <a change>` | In a set-up project: hands the request to the feature loop. If a [required stage](/docs/stages#what-is-required-and-what-is-not) is still pending, AQUA puts the request first in the queue, says which stage runs first, and runs that stage. |
 | `/aqua queue <a>; <b>; <c>` | Sizes each request, writes them to the feature queue in order, shows the queue, and works through it from the top. |
 | `/aqua status` | Prints the project's progress and changes nothing. |
 | `/aqua <stage>` | Runs that stage again, even if it was done. Re-running revises its decisions and does not wipe later stages. |
-| `/aqua finalize` | Writes CLAUDE.md, AGENTS.md, the README and the decision record. In an adapted project it updates only `.aqua/AQUA.md` unless you ask. `/aqua` with no argument never picks this stage: it runs when you name it or when a feature calls for it. |
+| `/aqua finalize` | Writes CLAUDE.md, AGENTS.md, the README and the decision record. In an adapted project it updates only `.aqua/AQUA.md` unless you ask. AQUA recommends it after three features and never starts it on its own. |
 | `/aqua adapt` | In an adapted project: finds the project's commands again and re-runs its checks on a new review branch. |
 | `/aqua figma` or `/aqua <Figma link>` | Starts the [Figma extension](/docs/stages/figma) with that file, at any point. |
 | `/aqua map <notes>` | Draws processes on the [product map](/docs/concepts/map). `from code` draws them from an existing project, `check` compares the map with the code. |
@@ -38,7 +38,7 @@ The stage names are `adapt`, `discover`, `deploy`, `init`, `toolkit`, `agents` a
 - with a Figma design, its version and date, and the differences from it by status
 - in an adapted project, the actions only you can take, and every check that is not passing
 
-It ends with what `/aqua` would run next. That is never `finalize`, which runs only when you name it or a feature calls for it.
+It ends with [the card](/docs/stages#you-always-know-what-comes-next): where you are, what comes next and whether it is required.
 
 In a folder with code where AQUA is not set up, `status` says so and tells you that `/aqua` adapts the project. If an Adapt run is finished and waiting on the `aqua/adapt` branch, `status` prints its state and offers to merge it, points to its pull request, or offers to discard it.
 
