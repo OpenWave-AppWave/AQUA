@@ -147,7 +147,7 @@ AQUA first looks for what an earlier setup left behind, by path and name:
 - raw data the plugin keeps locally, such as a Figma file tree in the repository
 - old work-mode markers in comments, using the words you name
 - dead npm scripts and `.gitignore` or `tsconfig` entries
-- local branches that are already merged
+- local branches that are already merged, never the production, integration or release branch or one your instructions name
 
 Each item gets a decision: **keep** it, with what uses it, **rewrite** it, or **delete** it. Where AQUA cannot tell, it asks. A practice written only in a file that goes away moves first into the project's conventions, AQUA's instructions or the constitution.
 

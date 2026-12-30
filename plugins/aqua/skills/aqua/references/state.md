@@ -93,7 +93,7 @@ on this machine.
       {
         "id": "", "title": "", "size": "small | large",
         "weight": "T0 | T1 | T2 | T3", "spec": "",
-        "branch": "", "base": "", "screens": [],
+        "branch": "", "base": "", "screens": [], "note": "",
         "steps": { "planShown": true, "tasksSynced": { "skipped": "<reason, the user's yes>" } }
       }
     ],
@@ -149,7 +149,10 @@ Notes:
   `base` are set when the feature starts: the branch it is built on (the
   default branch when `git.landing` is `direct`) and the commit it started
   from, which scopes every diff and review of the feature. A history
-  entry's `pr` is the pull request link when one was opened.
+  entry's `pr` is the pull request link when one was opened. The issue of a
+  queue item is in `tracker.map`, by id, never on the item. `note` is one or
+  two sentences written when work on an item stops halfway: what is green and
+  what is left. Read it before going on. An item without it needs no migration.
 - `steps` on a large item records which steps of the feature loop ran, each as
   `true` or `{ "skipped": "<reason>" }` when the user said to skip it. Names:
   `research`, `questions`, `trackerOpen`, `architectureApproved` (only with
@@ -346,12 +349,14 @@ Lines that start with `ASK` or `ALERT` come before everything else:
   the project over and removes only these copies.
 - `ALERT schema`: the state file has keys the schema above does not, or a
   section of the wrong type (named, never shown). Tell the user.
-  `aqua-state.py tidy` moves unknown keys to the local store's `unmapped`
+  `aqua-state.py tidy` keeps the issue key of a queue item in `tracker.map`,
+  moves the other unknown keys to the local store's `unmapped`
   and rewrites the file, to be committed on its own after a yes. Fix a
   wrong type by hand. The commit guard blocks a state file like this.
 - `ALERT legacy`: a quick look found traces of an earlier setup: references
   in the instructions to files that are gone, code that calls Figma's API
-  itself, raw Figma files in the repository, or merged branches. It gives
+  itself, raw Figma files in the repository, or merged branches. Long-lived
+  branches, branches the instructions name and test data are not counted. It gives
   counts only. Say so, and offer `aqua-adapt`'s cleanup plan. Delete
   nothing before the user has seen that plan.
 - `ALERT map`: the code of a flow changed in commits that did not update the

@@ -358,7 +358,7 @@ class Alerts(unittest.TestCase):
         self.assertNotIn("note", after["features"]["history"][0])
         self.assertNotIn("ALERT schema", self.preflight())
         unmapped = self.r.local()["unmapped"]
-        self.assertEqual(unmapped["features.history[0].note"], "private words")
+        self.assertEqual(unmapped["features.history[a].note"], "private words")
         self.assertEqual(unmapped["securityNotes"], ["sequential invoice ids can be enumerated"])
 
     def test_a_section_of_the_wrong_type_is_named(self):
@@ -427,6 +427,38 @@ class Alerts(unittest.TestCase):
         self.assertNotIn("scripts.ok", out)
         self.assertNotIn("skip review", out)
         self.assertEqual(self.r.run("legacy", "--marker", ok=False).returncode, 1)
+
+    def test_what_is_in_use_is_no_leftover(self):
+        self.write("CLAUDE.md", "The method is in `docs/method/` (`method.md` first). `002-frozen` stays, never delete it.\n")
+        self.write("docs/method/method.md", "x\n")
+        self.write("tests/fixtures/tree.json", '{"document":{"id":"0:0","type":"DOCUMENT","children":[]}}')
+        self.write(".gitignore", "dist/\n")
+        self.write("package.json", json.dumps({"scripts": {"worker": "npm run build && node dist/worker.mjs"}}))
+        self.r.git("add", ".")
+        self.r.git("commit", "-q", "-m", "docs")
+        for branch in ("production", "develop", "002-frozen", "release/1.2"):
+            self.r.git("branch", branch)
+        self.assertEqual(self.r.run("legacy").stdout.strip(), "legacy: clean")
+        self.r.git("branch", "fix/002-frozen-start")
+        out = self.r.run("legacy").stdout
+        self.assertIn("already merged into main (1):", out)
+        self.assertIn("fix/002-frozen-start", out)
+
+    def test_tidy_keeps_issue_links_and_notes_of_the_queue(self):
+        s = v2()
+        s["tracker"] = {"type": "jira", "project": "AB", "map": {"b": "AB-2"}}
+        s["features"] = {"largeSinceE2E": 0, "lastE2E": {}, "history": [], "queue": [
+            {"id": "a", "title": "A", "size": "small", "tracker": "AB-1", "note": "lint green, smoke left"},
+            {"id": "b", "title": "B", "size": "small", "tracker": "AB-9", "owner": "Jo"}]}
+        self.r.write_state(s)
+        out = self.r.run("tidy").stdout
+        after = self.r.state()
+        self.assertEqual(after["tracker"]["map"], {"b": "AB-2", "a": "AB-1"})
+        self.assertEqual(after["features"]["queue"][0]["note"], "lint green, smoke left")
+        self.assertNotIn("tracker", after["features"]["queue"][0])
+        self.assertEqual(self.r.local()["unmapped"], {"features.queue[b].tracker": "AB-9", "features.queue[b].owner": "Jo"})
+        self.assertIn("a = AB-1", out)
+        self.assertNotIn("ALERT schema", self.preflight())
 
     def test_a_tidy_project_has_no_legacy_alert(self):
         self.write("CLAUDE.md", "See `.aqua/state.json`.\n")

@@ -165,8 +165,8 @@ When something needs your answer, a line starts with `ASK` or `ALERT`, and AQUA 
 | `ALERT state` | The committed state file holds permissions or local data. | Names the fields, ignores them and offers to remove them. |
 | `ALERT visibility` | The repository was private and is now public or unknown. | Lists the commits that hold data from before version 2. |
 | `ALERT copies` | `.claude/skills/` holds hand-made copies of AQUA's skills. | Offers Adapt, which removes only those copies. |
-| `ALERT schema` | The state file has keys the schema does not, or a section of the wrong type. | Names them, offers `aqua-state.py tidy` to move unknown keys to the local store, and the commit guard blocks the file until it is fixed. |
-| `ALERT legacy` | An earlier setup left traces: references to files that are gone, your own Figma client, raw Figma files, merged branches. | Gives counts only and offers the cleanup plan of [Adapt](/docs/stages/adapt). Deletes nothing before you have seen it. |
+| `ALERT schema` | The state file has keys the schema does not, or a section of the wrong type. | Names them, offers `aqua-state.py tidy` to move unknown keys to the local store (the issue key of a queued feature goes to `tracker.map`), and the commit guard blocks the file until it is fixed. |
+| `ALERT legacy` | An earlier setup left traces: references to files that are gone, your own Figma client, raw Figma files, merged branches. Long-lived branches, branches your instructions name and test data do not count. | Gives counts only and offers the cleanup plan of [Adapt](/docs/stages/adapt). Deletes nothing before you have seen it. |
 | `ALERT map` | A flow's code changed without an update of the product map. | Names the flows and offers the update. Never blocks work. |
 | `ALERT queue` | No queue item builds some designs of the product map. | Proposes the features and queues them after your yes. |
 | `ALERT stage` | A stage is still pending although later work exists. | Finishes what it needs and marks it done. |
