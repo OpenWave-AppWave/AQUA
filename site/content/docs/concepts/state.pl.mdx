@@ -165,8 +165,8 @@ Gdy potrzebna jest twoja odpowiedź, linia zaczyna się od `ASK` albo `ALERT`. A
 | `ALERT state` | Commitowany plik stanu zawiera zgody albo dane lokalne. | Wymienia pola, pomija je i proponuje ich usunięcie. |
 | `ALERT visibility` | Repozytorium było prywatne, a teraz jest publiczne albo nieznane. | Wymienia commity z danymi sprzed wersji 2. |
 | `ALERT copies` | W `.claude/skills/` są ręcznie zrobione kopie skilli AQUA. | Proponuje etap Adapt, który usuwa tylko te kopie. |
-| `ALERT schema` | W pliku stanu są klucze spoza schematu albo sekcja złego typu. | Wymienia je i proponuje `aqua-state.py tidy`, który przenosi nieznane klucze do magazynu lokalnego. Strażnik commitów blokuje plik, dopóki nie zostanie naprawiony. |
-| `ALERT legacy` | Wcześniejszy setup zostawił ślady: odwołania do nieistniejących plików, własnego klienta Figmy, surowe pliki Figmy, scalone gałęzie. | Podaje tylko liczby i proponuje plan sprzątania z [etapu Adapt](/pl/docs/stages/adapt). Niczego nie usuwa, zanim go nie zobaczysz. |
+| `ALERT schema` | W pliku stanu są klucze spoza schematu albo sekcja złego typu. | Wymienia je i proponuje `aqua-state.py tidy`, który przenosi nieznane klucze do magazynu lokalnego (klucz zgłoszenia z kolejki trafia do `tracker.map`). Strażnik commitów blokuje plik, dopóki nie zostanie naprawiony. |
+| `ALERT legacy` | Wcześniejszy setup zostawił ślady: odwołania do nieistniejących plików, własnego klienta Figmy, surowe pliki Figmy, scalone gałęzie. Nie liczą się gałęzie stałe, gałęzie wymienione w twoich instrukcjach ani dane testowe. | Podaje tylko liczby i proponuje plan sprzątania z [etapu Adapt](/pl/docs/stages/adapt). Niczego nie usuwa, zanim go nie zobaczysz. |
 | `ALERT map` | Kod procesu zmienił się bez aktualizacji mapy produktu. | Wymienia procesy i proponuje aktualizację. Nigdy nie blokuje pracy. |
 | `ALERT queue` | Żadna pozycja kolejki nie buduje części projektów z mapy produktu. | Proponuje funkcje i dodaje je do kolejki po twoim „tak”. |
 | `ALERT stage` | Etap nadal czeka, choć powstały już późniejsze rzeczy. | Kończy to, czego brakuje, i oznacza etap jako gotowy. |

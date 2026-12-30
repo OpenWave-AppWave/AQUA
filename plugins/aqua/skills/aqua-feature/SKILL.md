@@ -43,9 +43,10 @@ First read `../aqua/references/protocol.md` and
 | the change is large | `references/large.md` |
 | the security gate or `/security-review` runs | `../aqua/references/security-stack.md`, `../aqua/references/security-method.md` |
 
-If one of the stages before the feature loop is still `pending`, put the
-request first in `features.queue`, say which stage runs first, and hand back
-to `aqua`. Stages marked `done` or `skipped` are fine.
+If adapt, discover, deploy or init is still `pending`, put the request first
+in `features.queue`, say which stage runs first, and hand back to `aqua`.
+Stages marked `done` or `skipped` are fine. Toolkit and agents never hold a
+request back: build it, and say in one line that they can wait.
 
 Three things carry every feature: **Spec Kit** for the shape of large work,
 **Ponytail** for how little code it takes, and the **security stack** for

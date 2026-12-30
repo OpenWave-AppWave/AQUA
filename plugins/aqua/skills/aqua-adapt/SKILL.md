@@ -53,8 +53,8 @@ feature loop as queued features.
   comparing against the first status, never a new one.
 - The branch `aqua/adapt` touches only AQUA's own files: `.aqua/`,
   `.specify/`, `.claude/skills/speckit-*`, one import line in CLAUDE.md, and
-  the plugin keys in `.claude/settings.json`. The one exception is the
-  Cleanup plan below, in its own commit.
+  the plugin keys in `.claude/settings.json`. The exceptions: the structure
+  check's hooks and CI step, when chosen, and the Cleanup plan, in its own commit.
 - Nothing in the product changes while adapting. Fixes and missing tooling
   become queued features. Leftovers of earlier setups in process files go
   through the Cleanup plan.

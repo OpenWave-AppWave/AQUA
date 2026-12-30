@@ -112,7 +112,7 @@ FEATURE_KEYS = {"largeSinceE2E", "lastE2E", "queue", "history"}
 ITEM_KEYS = {
     "decisions": {"stage", "question", "answer", "date"},
     "features.queue": {"id", "title", "size", "weight", "spec", "branch", "base", "screens", "steps",
-                       "map"},
+                       "map", "note"},
     "features.history": {"id", "title", "size", "weight", "spec", "branch", "pr", "tracker", "tests",
                          "screens", "steps", "traceGaps", "map", "date"},
 }
@@ -615,6 +615,13 @@ def delete_path(state, path):
     return state.pop(path)
 
 
+def named_path(state, path):
+    """The same path with the item's id in place of its number, which changes."""
+    m = re.fullmatch(r"features\.(queue|history)\[(\d+)\]\.(.+)", path)
+    item = state["features"][m.group(1)][int(m.group(2))] if m else {}
+    return "features.{}[{}].{}".format(m.group(1), item["id"], m.group(3)) if item.get("id") else path
+
+
 def cmd_tidy(root):
     spath, state = load_state(root)
     if state is None or state.get("version") != STATE_VERSION:
@@ -625,11 +632,24 @@ def cmd_tidy(root):
         return
     lpath, local = load_local(root)
     store = local.setdefault("unmapped", {})
+    linked, moved = [], []
     for path in paths:
-        store[path] = delete_path(state, path)
+        name, value = named_path(state, path), delete_path(state, path)
+        m = re.fullmatch(r"features\.queue\[(.+)\]\.tracker", name)
+        if m and isinstance(value, str) and value and isinstance(state.get("tracker", {}), dict):
+            links = state.setdefault("tracker", {}).setdefault("map", {})
+            if links.setdefault(m.group(1), value) == value:
+                linked.append("{} = {}".format(m.group(1), value))
+                continue
+        store[name] = value
+        moved.append(name)
     save_local(root, lpath, local)
     write_json(spath, ordered(state), private=False)
-    print("tidy: moved {} to the local store (`unmapped`); commit .aqua/state.json on its own".format(", ".join(paths)))
+    if linked:
+        print("tidy: kept the issue links in tracker.map: " + ", ".join(linked))
+    if moved:
+        print("tidy: moved {} to the local store (`unmapped`)".format(", ".join(moved)))
+    print("Commit .aqua/state.json on its own.")
 
 
 def misplaced_fields(state):
@@ -722,6 +742,11 @@ def version_tuple(text):
 
 REF = re.compile(r"`((?:\.claude|docs|\.aqua|specs|scripts)/[\w./-]+|[\w-]+(?:/[\w.-]+)*\.(?:md|mdx|json|py|sh|mjs))`")
 RAW_FIGMA = re.compile(rb'"type"\s*:\s*"DOCUMENT"')
+# Raw files that tests read are test data, not leftovers.
+TEST_DATA = re.compile(r"(^|/)(tests?|__tests__|e2e|fixtures?|__fixtures__)/")
+# Branches that stay although everything on them is merged.
+LASTING = re.compile(r"(main|master|trunk|develop(ment)?|dev|next|stag(e|ing)|preview|prod(uction)?|gh-pages|release([/-].*)?)$")
+PLACE = re.compile(r"`([\w.-]+(?:/[\w.-]*)+)`")
 
 
 SCRIPT_PATH = re.compile(r"(?:^|[\s=])((?:\.{1,2}/)?[\w.-]+(?:/[\w.-]+)+\.(?:js|mjs|cjs|ts|py|sh))")
@@ -733,15 +758,19 @@ def legacy_inventory(root, markers=()):
     aqua-adapt's cleanup plan completes it with git grep."""
     out = {}
     try:
-        dangling = []
+        dangling, instructions = [], str(((load_state(root)[1] or {}).get("git") or {}).get("conventions") or "")
         for name in ("CLAUDE.md", "AGENTS.md", os.path.join(".aqua", "AQUA.md")):
             try:
                 with open(os.path.join(root, name), encoding="utf-8", errors="replace") as f:
                     text = f.read(200_000)
             except OSError:
                 continue
+            instructions += "\n" + text
+            # A bare file name can mean one in a folder the same text names.
+            places = {""} | {p if p.endswith("/") else os.path.dirname(p) for p in PLACE.findall(text)}
             for ref in sorted(set(REF.findall(text))):
-                if not re.search(r"[<>*{}$~]|://|^/", ref) and not os.path.exists(os.path.join(root, ref)):
+                if not re.search(r"[<>*{}$~]|://|^/", ref) and not any(
+                        os.path.exists(os.path.join(root, d, ref)) for d in (places if "/" not in ref else {""})):
                     dangling.append("{}: `{}`".format(name, ref))
         if dangling:
             out["references to missing files or sections in the instructions"] = dangling
@@ -751,6 +780,8 @@ def legacy_inventory(root, markers=()):
             out["files that call Figma's API themselves"] = hits.split()
         raw = []
         for name in (git(root, "ls-files", "*.json") or "").split()[:3000]:
+            if TEST_DATA.search(name):
+                continue
             try:
                 with open(os.path.join(root, name), "rb") as f:
                     if RAW_FIGMA.search(f.read(400)):
@@ -765,7 +796,8 @@ def legacy_inventory(root, markers=()):
         except (OSError, ValueError, AttributeError):
             scripts = {}
         dead = ["scripts.{}: {}".format(k, m) for k, v in scripts.items() if isinstance(v, str)
-                for m in SCRIPT_PATH.findall(v) if not os.path.exists(os.path.join(root, m))]
+                for m in SCRIPT_PATH.findall(v) if not os.path.exists(os.path.join(root, m))
+                and not git(root, "check-ignore", m)]  # git ignores what a build writes
         if dead:
             out["npm scripts that point to a missing file"] = dead
         for marker in markers:
@@ -776,7 +808,8 @@ def legacy_inventory(root, markers=()):
         if git(root, "rev-parse", "--verify", "--quiet", base) is None:
             base = (git(root, "rev-parse", "--abbrev-ref", "HEAD") or "").strip() or base
         merged = [b.strip("* ") for b in (git(root, "branch", "--merged", base, "--format=%(refname:short)") or "").split()]
-        merged = [b for b in merged if b and b != base and not b.startswith("archive/")]
+        merged = [b for b in merged if b and b != base and not b.startswith("archive/") and not LASTING.match(b)
+                  and not re.search(r"(?<![\w/.-])" + re.escape(b) + r"(?![\w/-])", instructions)]
         if merged:
             out["local branches already merged into {}".format(base)] = merged
     except Exception:  # a quick look must never stop a preflight

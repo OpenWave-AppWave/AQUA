@@ -29,8 +29,9 @@ item carries the places that refer to it:
 5. **Dead entries.** npm scripts that point to a missing file, `.gitignore`
    and `tsconfig` entries for paths that are gone.
 6. **Branches.** Merged or patch-equivalent ones (`git branch --merged`,
-   `git cherry`). Only local branches are listed for deletion; a remote
-   branch is named for the user to remove.
+   `git cherry`). Never the production, integration or release branch, nor one
+   the team's instructions or `git.conventions` name. Only local branches are
+   listed for deletion; a remote branch is named for the user to remove.
 
 ## Decide each item
 
