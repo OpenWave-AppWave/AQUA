@@ -1,6 +1,6 @@
 {
   "name": "aqua",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Builds your app with you in Claude Code, step by step. Give it an idea or a project you already have: AQUA asks a few questions with recommended answers, sets the project up, and takes every large feature through a spec, a security review and tests. Open a folder in Claude Code and type /aqua:aqua to start.",
   "author": {
     "name": "AppWave",

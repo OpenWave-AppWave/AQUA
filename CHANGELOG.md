@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.1](https://github.com/OpenWave-AppWave/AQUA/compare/v0.7.0...v0.7.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **router:** keep what is in use and the issue links when tidying a project ([#183](https://github.com/OpenWave-AppWave/AQUA/issues/183)) ([af2574f](https://github.com/OpenWave-AppWave/AQUA/commit/af2574f422479243e2845c6b54e48f29b7b0ac79))
+* **site:** make the landing, docs and READMEs match the plugin ([#181](https://github.com/OpenWave-AppWave/AQUA/issues/181)) ([9bafc78](https://github.com/OpenWave-AppWave/AQUA/commit/9bafc789d7fd1996ad5ee8a5e828e59e90161cc2))
+
 ## [0.7.0](https://github.com/OpenWave-AppWave/AQUA/compare/v0.6.1...v0.7.0) (2026-12-30)
 
 
