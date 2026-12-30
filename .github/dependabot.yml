@@ -8,6 +8,10 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    # fumadocs-core, -mdx and -ui must be the same release, and Dependabot cannot
+    # see fumadocs-ui (an npm: alias of @fumadocs/base-ui). Bump the three by hand.
+    ignore:
+      - dependency-name: "fumadocs-*"
     groups:
       site-minor-and-patch:
         update-types: [minor, patch]
