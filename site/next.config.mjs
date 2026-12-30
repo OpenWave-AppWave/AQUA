@@ -4,7 +4,8 @@ const withMDX = createMDX();
 
 const dev = process.env.NODE_ENV === 'development';
 
-// Everything the site loads comes from its own origin: fonts are bundled, the demo video and
+// Everything the site loads comes from its own origin, except that lib/analytics.ts sends its counts to
+// PostHog in the EU (connect-src): fonts are bundled, the demo video and
 // images sit in public/, search calls /api/search. Pages are prerendered and cached, so a
 // per-request nonce is not available: Next.js streams its data in inline scripts and the theme
 // script runs inline, hence 'unsafe-inline' for scripts. Mermaid writes inline styles into its
@@ -16,7 +17,7 @@ const csp = [
   "img-src 'self' data: blob:",
   "font-src 'self'",
   "media-src 'self'",
-  `connect-src 'self'${dev ? ' ws: wss:' : ''}`,
+  `connect-src 'self' https://eu.i.posthog.com${dev ? ' ws: wss:' : ''}`,
   "manifest-src 'self'",
   "worker-src 'self' blob:",
   "object-src 'none'",

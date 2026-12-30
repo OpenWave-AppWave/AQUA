@@ -636,6 +636,11 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
                     {t.footer.llms}
                   </a>
                 </li>
+                <li>
+                  <Link href={localePath(lang, '/docs/privacy')} className={footerLink}>
+                    {t.footer.privacy}
+                  </Link>
+                </li>
               </ul>
             </div>
           </nav>

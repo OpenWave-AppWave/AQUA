@@ -1,3 +1,4 @@
+import { Analytics } from '@/components/analytics';
 import { RootProvider } from '@/components/provider';
 import type { Metadata, Viewport } from 'next';
 import { Inter, JetBrains_Mono } from 'next/font/google';
@@ -60,6 +61,7 @@ export default async function Layout({ params, children }: LayoutProps<'/[lang]'
         <RootProvider i18n={i18nUI.provider(lang)} theme={{ defaultTheme: 'dark' }}>
           {children}
         </RootProvider>
+        <Analytics />
       </body>
     </html>
   );

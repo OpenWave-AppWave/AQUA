@@ -122,6 +122,7 @@ export interface HomeContent {
     source: string;
     license: string;
     llms: string;
+    privacy: string;
     language: string;
     navLabel: string;
   };
@@ -531,6 +532,7 @@ const en: HomeContent = {
     source: 'Source on GitHub',
     license: 'MIT license',
     llms: 'llms.txt',
+    privacy: 'Privacy',
     language: 'Language',
     navLabel: 'Footer',
   },
@@ -940,6 +942,7 @@ const pl: HomeContent = {
     source: 'Kod na GitHubie',
     license: 'Licencja MIT',
     llms: 'llms.txt',
+    privacy: 'Prywatność',
     language: 'Język',
     navLabel: 'Stopka',
   },
